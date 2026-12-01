@@ -26,6 +26,11 @@ define KernelPackage/rtl8812eu/description
   Built for the GL.iNet GL-AR300M NAND kernel.
 endef
 
+define Build/Prepare
+	mkdir -p "$(PKG_BUILD_DIR)"
+	tar -xJf "$(DL_DIR)/$(PKG_SOURCE)" --strip-components=1 -C "$(PKG_BUILD_DIR)"
+endef
+
 define Build/Compile
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
