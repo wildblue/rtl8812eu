@@ -39,13 +39,8 @@ jobs:
           git clone https://github.com/FUjr/gl-infra-builder.git gl-infra-builder
           cd gl-infra-builder
           git checkout "$GL_INFRA_BUILDER_REVISION"
-
-          # The router reports OpenWrt commit 38ccc47687. The builder's
-          # current config points at a later 22.03.4 commit, so pin the
-          # source to the exact commit reported by the running firmware.
           sed "s/^revision:.*/revision: $OPENWRT_REVISION/" \
             configs/config-22.03.4.yml > configs/config-gl-ar300m-match.yml
-
           python3 setup.py -c configs/config-gl-ar300m-match.yml
 
       - name: Configure GL-AR300M NAND and add the driver package
@@ -55,71 +50,10 @@ jobs:
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           mkdir -p package/rtl8812eu
           cp "$GITHUB_WORKSPACE/package/rtl8812eu/Makefile" package/rtl8812eu/Makefile
-
-          # Include GL's AR300M package profile so the kernel configuration
-          # follows the vendor firmware rather than a generic ath79 default.
           ./scripts/gen_config.py target_ath79_gl-ar300m-nand glinet_ar300m
-
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
-          grep -q '^CONFIG_TARGET_ath79_nand_DEVICE_glinet_gl-ar300m-nand=y
-          make defconfig
-
-      - name: Compile the matching kernel and RTL8812EU module
-        shell: bash
-        run: |
-          set -euxo pipefail
-          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
-          make -j2 target/linux/compile V=s
-          make -j2 package/rtl8812eu/compile V=s
-
-      - name: Verify kernel ABI, module architecture and vermagic
-        shell: bash
-        run: |
-          set -euxo pipefail
-          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
-
-          IPK="$(find bin/packages -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
-          test -n "$IPK"
-          mkdir -p "$RUNNER_TEMP/ipk-control"
-          ar p "$IPK" control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
-
-          if ! grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
-            echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
-            cat "$RUNNER_TEMP/control"
-            exit 1
-          fi
-
-          MODULE="$(find build_dir -type f -path '*/rtl8812eu/8812eu.ko' -print -quit)"
-          test -n "$MODULE"
-          readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
-          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
-          grep -qi 'little endian' "$RUNNER_TEMP/module-elf.txt"
-
-          modinfo -F vermagic "$MODULE" | tee "$RUNNER_TEMP/vermagic.txt"
-          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/vermagic.txt"
-
-          mkdir -p "$GITHUB_WORKSPACE/output"
-          cp "$IPK" "$GITHUB_WORKSPACE/output/"
-          cp "$MODULE" "$GITHUB_WORKSPACE/output/8812eu.ko"
-          printf '%s\n' \
-            "Device: GL.iNet GL-AR300M NAND" \
-            "Target: ath79/nand" \
-            "Architecture: mips_24kc" \
-            "OpenWrt revision: $OPENWRT_REVISION" \
-            "Kernel package: $EXPECTED_KERNEL_PACKAGE_VERSION" \
-            "Driver source: wildblue/rtl8812eu@$GITHUB_SHA" \
-            "Module: 8812eu.ko" > "$GITHUB_WORKSPACE/output/build-info.txt"
-
-      - name: Upload verified package
-        uses: actions/upload-artifact@v4
-        with:
-          name: rtl8812eu-gl-ar300m-nand
-          path: output/
-          if-no-files-found: error
-          retention-days: 30
- .config
-
+          grep -q '^CONFIG_TARGET_ath79_nand_DEVICE_glinet_gl-ar300m-nand=y$' .config
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
 
@@ -136,27 +70,21 @@ jobs:
         run: |
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
-
           IPK="$(find bin/packages -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
           test -n "$IPK"
-          mkdir -p "$RUNNER_TEMP/ipk-control"
           ar p "$IPK" control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
-
           if ! grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
             echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
             cat "$RUNNER_TEMP/control"
             exit 1
           fi
-
           MODULE="$(find build_dir -type f -path '*/rtl8812eu/8812eu.ko' -print -quit)"
           test -n "$MODULE"
           readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
           grep -qi 'little endian' "$RUNNER_TEMP/module-elf.txt"
-
           modinfo -F vermagic "$MODULE" | tee "$RUNNER_TEMP/vermagic.txt"
           grep -q '^5\.10\.176 ' "$RUNNER_TEMP/vermagic.txt"
-
           mkdir -p "$GITHUB_WORKSPACE/output"
           cp "$IPK" "$GITHUB_WORKSPACE/output/"
           cp "$MODULE" "$GITHUB_WORKSPACE/output/8812eu.ko"
