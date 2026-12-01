@@ -52,7 +52,14 @@ jobs:
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           mkdir -p package/rtl8812eu
           cp "$GITHUB_WORKSPACE/package/rtl8812eu/Makefile" package/rtl8812eu/Makefile
-          ./scripts/gen_config.py target_ath79_gl-ar300m-nand glinet_ar300m
+          # The stock glinet_ar300m function profile adds a private GitLab feed
+          # that is unavailable to public CI and is not needed to compile a kernel module.
+          cat > "$GITHUB_WORKSPACE/gl-infra-builder/profiles/ar300m-kernel-only.yml" <<'EOF'
+          ---
+          description: Build only the GL-AR300M NAND kernel and external module
+          EOF
+          PROFILES="$GITHUB_WORKSPACE/gl-infra-builder/profiles" \
+            ./scripts/gen_config.py target_ath79_gl-ar300m-nand ar300m-kernel-only
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand_DEVICE_glinet_gl-ar300m-nand=y$' .config
