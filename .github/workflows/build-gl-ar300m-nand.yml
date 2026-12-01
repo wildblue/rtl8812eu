@@ -66,6 +66,18 @@ jobs:
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
 
+      - name: Build OpenWrt host tools and MIPS toolchain
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          # target/linux/compile expects the staged host tools (including m4)
+          # and target cross-compiler to exist. Build them in OpenWrt's normal order.
+          make -j2 tools/install V=s
+          make -j2 toolchain/install V=s
+          test -x staging_dir/host/bin/m4
+          test -x staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc
+
       - name: Compile the matching kernel and RTL8812EU module
         shell: bash
         run: |
