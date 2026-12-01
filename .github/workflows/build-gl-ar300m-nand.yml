@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
-          IPK="$(find bin/packages -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          IPK="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
           test -n "$IPK"
           ar p "$IPK" control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
           if ! grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
@@ -100,7 +100,7 @@ jobs:
             cat "$RUNNER_TEMP/control"
             exit 1
           fi
-          MODULE="$(find build_dir -type f -path '*/rtl8812eu/8812eu.ko' -print -quit)"
+          MODULE="$(find build_dir -type f -name '8812eu.ko' -print -quit)"
           test -n "$MODULE"
           readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
