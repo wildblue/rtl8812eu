@@ -39,6 +39,8 @@ jobs:
           git clone https://github.com/FUjr/gl-infra-builder.git gl-infra-builder
           cd gl-infra-builder
           git checkout "$GL_INFRA_BUILDER_REVISION"
+          git config --global user.name "OpenWrt Build Bot"
+          git config --global user.email "openwrt-build-bot@example.invalid"
           sed "s/^revision:.*/revision: $OPENWRT_REVISION/" \
             configs/config-22.03.4.yml > configs/config-gl-ar300m-match.yml
           python3 setup.py -c configs/config-gl-ar300m-match.yml
