@@ -20,14 +20,20 @@
 	#error "Shall be CONFIG_LITTLE_ENDIAN or CONFIG_BIG_ENDIAN, but not both!\n"
 #endif
 
-#if defined(CONFIG_LITTLE_ENDIAN)
+/* Use the kernel's byte-order definitions when building as a Linux module.
+ * The driver's private byteorder headers redefine __fswab* helpers already
+ * provided by modern Linux kernels (including OpenWrt 5.10).
+ */
+#if defined(PLATFORM_LINUX)
+	#include <linux/byteorder.h>
+#elif defined(CONFIG_LITTLE_ENDIAN)
 	#ifndef CONFIG_PLATFORM_MSTAR389
 		#include <byteorder/little_endian.h>
 	#endif
-#elif defined (CONFIG_BIG_ENDIAN)
+#elif defined(CONFIG_BIG_ENDIAN)
 	#include <byteorder/big_endian.h>
 #else
-	#  error "Must be LITTLE/BIG Endian Host"
+	#error "Must be LITTLE/BIG Endian Host"
 #endif
 
 #endif /* _RTL871X_BYTEORDER_H_ */
