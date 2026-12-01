@@ -1,0 +1,44 @@
+include $(INCLUDE_DIR)/kernel.mk
+include $(INCLUDE_DIR)/package.mk
+
+PKG_NAME:=rtl8812eu
+PKG_VERSION:=5.15.0.1
+PKG_RELEASE:=1
+
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=https://github.com/wildblue/rtl8812eu.git
+PKG_SOURCE_VERSION:=48e6e449e089fa954e4e15079bd864039e2960da
+PKG_MIRROR_HASH:=skip
+
+PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)
+
+define KernelPackage/rtl8812eu
+  SUBMENU:=Wireless Drivers
+  TITLE:=Realtek RTL8812EU/RTL8822EU USB wireless driver
+  DEPENDS:=@TARGET_ath79 +kmod-cfg80211 +kmod-usb-core
+  FILES:=$(PKG_BUILD_DIR)/8812eu.ko
+  AUTOLOAD:=$(call AutoProbe,8812eu)
+endef
+
+define KernelPackage/rtl8812eu/description
+  Out-of-tree Realtek RTL8812EU/RTL8822EU USB WLAN driver.
+  Built for the GL.iNet GL-AR300M NAND kernel.
+endef
+
+define Build/Compile
+	$(MAKE) -C "$(LINUX_DIR)" \
+		$(KERNEL_MAKE_FLAGS) \
+		M="$(PKG_BUILD_DIR)" \
+		ARCH="$(LINUX_KARCH)" \
+		CROSS_COMPILE="$(TARGET_CROSS)" \
+		CONFIG_RTL8822E=y \
+		CONFIG_USB_HCI=y \
+		CONFIG_PCI_HCI=n \
+		CONFIG_SDIO_HCI=n \
+		CONFIG_BT_COEXIST=n \
+		CONFIG_PLATFORM_I386_PC=n \
+		USER_EXTRA_CFLAGS="-DCONFIG_LITTLE_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
+		modules
+endef
+
+$(eval $(call KernelPackage,rtl8812eu))
