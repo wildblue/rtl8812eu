@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/build-gl-ar300m-nand.yml"
       - "package/rtl8812eu/**"
+      - "include/**"
 
 permissions:
   contents: read
