@@ -10,6 +10,8 @@ PKG_RELEASE:=1
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/wildblue/rtl8812eu.git
 PKG_SOURCE_VERSION:=48e6e449e089fa954e4e15079bd864039e2960da
+PKG_SOURCE_SUBDIR:=$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz
 
 define KernelPackage/rtl8812eu
   SUBMENU:=Wireless Drivers
