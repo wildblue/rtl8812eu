@@ -29,6 +29,9 @@ endef
 define Build/Prepare
 	mkdir -p "$(PKG_BUILD_DIR)"
 	tar -xJf "$(DL_DIR)/$(PKG_SOURCE)" --strip-components=1 -C "$(PKG_BUILD_DIR)"
+	# Linux 5.10 has no <linux/byteorder.h>; use its little-endian wrapper.
+	sed -i 's|<linux/byteorder.h>|<linux/byteorder/little_endian.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
+	grep -q '<linux/byteorder/little_endian.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 endef
 
 define Build/Compile
