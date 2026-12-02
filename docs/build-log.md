@@ -1,0 +1,72 @@
+# GL-AR300M NAND build log
+
+_Last updated: 2026-12-02 (UTC)_
+
+This is the chronological engineering log for `ci/gl-ar300m-nand`. A run is marked successful only after the workflow and uploaded package artifact have been inspected. Run IDs and outcomes below are limited to evidence recorded in the repository/session; unconfirmed runs are explicitly marked.
+
+## Target and success criteria
+
+- GL.iNet GL-AR300M NAND, QCA9533
+- OpenWrt 22.03.4, revision `r20123-38ccc47687`
+- `ath79/nand`, `mips_24kc`, big-endian MIPS
+- Linux `5.10.176`
+- Expected kernel package ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+
+Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `build-info.txt`. Verify package kernel dependency, architecture/dependencies, ELF machine and endianness, vermagic, and module identity before calling it done.
+
+## Chronological attempts
+
+### Run 13 — byte-order header failure
+
+- Result: failed.
+- Fatal issue: driver included `<linux/byteorder.h>`, which is not present in the Linux 5.10 headers used by this target.
+- Follow-up: replace the unavailable generic header with the architecture-appropriate byte-order header.
+
+### Run 14 — conflicting endianness definitions
+
+- Result: failed.
+- Fatal issue: the attempted `<linux/byteorder/little_endian.h>` replacement conflicted with the MIPS kernel's already selected big-endian byte-order definitions.
+- Follow-up: use `<asm/byteorder.h>`, select `CONFIG_BIG_ENDIAN`, and verify the resulting module ELF is big-endian.
+
+### Run 15 — obsolete configuration; do not use as current evidence
+
+- Run ID: `46756195567`
+- Tested commit: `86971a5609acedb93218437eae8e4a1e6eea1e64`
+- Result: older build using the obsolete little-endian configuration.
+- Instruction: do not use this run to judge the later big-endian fix.
+
+### Run 16 — x86 and MIPS endianness macro conflict
+
+- Run ID: `46760876979`
+- Tested commit: `79ee40ab8f2de16bb461bc7f9205a6cc686d63f2`
+- Result: failed during driver compilation.
+- First fatal error: `Shall be CONFIG_LITTLE_ENDIAN or CONFIG_BIG_ENDIAN, but not both!`
+- Cause: the Realtek driver's top-level Makefile defaults `CONFIG_PLATFORM_I386_PC=y`, injecting `CONFIG_LITTLE_ENDIAN` into the MIPS build.
+- Correction: commit `06cb004b8ff417c9f0a6bea69baa9322e270b750` passes `CONFIG_PLATFORM_I386_PC=n` to the external-module build.
+
+### Run 17 — cfg80211 backports symbol mismatch
+
+- Run ID: `46828979583`
+- Tested commit: `06cb004b8ff417c9f0a6bea69baa9322e270b750`
+- Result: failed during MODPOST after compiling driver translation units and linking `8812eu.o`.
+- First reported fatal issue: undefined symbol `regulatory_set_wiphy_regd_sync_rtnl`.
+- Evidence/context: OpenWrt 22.03 built cfg80211 from `backports-5.15.92-1` while the base kernel is 5.10.176. The vendor driver's base-kernel version check therefore selected an API not exported by the backported cfg80211 module.
+- Correction commit: `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252`, message `fix: use OpenWrt backported cfg80211 regulatory API`.
+- Target-specific patch: use `regulatory_set_wiphy_regd_sync()` and bracket it with `wiphy_lock()/wiphy_unlock()`.
+- Validation state: correction is committed, but no successful subsequent build has been verified.
+
+### Run 18 and later — not confirmed
+
+- A run was expected to be triggered by the push of `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252`.
+- Actual run ID, status, logs and artifact: **not confirmed** in the available GitHub session.
+- Do not write “started”, “running”, or “passed” without checking GitHub Actions evidence.
+
+## Current state
+
+**No successful build is verified. No installable IPK artifact is verified.**
+
+The next task is to establish whether a workflow for commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` or a later branch head exists, retrieve its complete logs, and continue from the first genuine fatal error. Compare the working OpenIPC build configuration and compatibility patches against the OpenWrt backports build rather than guessing at further changes.
+
+## Session/tooling limitation
+
+The GitHub integration used for this work can fetch repository files and logs for a known job ID, but the available actions in this session do not include listing workflow runs or dispatching a workflow. Thus an unknown later run cannot be discovered or manually dispatched through those actions here. Report this limitation plainly; do not imply that a background build is running.
