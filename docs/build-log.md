@@ -102,3 +102,16 @@ The GitHub integration used for this work can fetch repository files and logs fo
 - At 2026-12-02 13:06 UTC, job was in progress in the OpenWrt source preparation step; checkout and apt dependency installation had passed.
 - Logs were not yet downloadable while the job was active.
 - Pending: cache restore, host/toolchain, kernel, driver compile, ABI verification and artifact upload. No success is established.
+
+
+### Run 22 — cfg80211 exact-block matcher failure
+
+- Run ID: `46887834401`
+- Commit: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`
+- Result: failed in package `Build/Prepare`, not during C compilation.
+- The full job log shows the host tools, MIPS toolchain, kernel compile, and cache-save steps completed successfully. Driver source extraction and the byteorder header replacement also completed.
+- Fatal error at 2026-12-02 13:42:09 UTC: `AssertionError: expected one exact cfg80211 compatibility block, found 0`.
+- Cause: the Python string used doubled escapes for tab and newline, which represent literal backslash sequences and therefore did not match the actual tab-indented source block.
+- Fix: commit `58c16a04bf0494fe25d0ab3472396d9243da59ae` changes the Python string to single escapes, which Python decodes to actual tabs/newlines. The replacement still asserts one exact match and preserves the conditional fallback.
+- Run #23 (`46901883297`) was triggered by that commit at 2026-12-02 14:22:46 UTC. It was queued at initial inspection. Follow-up scheduled for 16:07:46 Europe/Berlin.
+- No verified IPK artifact exists yet.
