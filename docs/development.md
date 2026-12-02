@@ -23,21 +23,24 @@ These are required target constraints, not evidence of a successful package buil
 
 **No successful RTL8812EU build and no verified IPK artifact have been established.**
 
-The latest completed workflow is run #25, ID `46924758630`, tested commit `b67262892b418fbd7b424333d03db975f9dec758`. It failed before RTL8812EU compilation. The first fatal command was the package preflight:
+Latest completed workflow: run #26, ID 46931466590, job 143641008636, tested commit aa8dece51a172288651c18980e1f753cbf1b609b. The complete job log was retrieved. Steps 1–9 passed, including OpenWrt host tools, MIPS toolchain, kernel compilation, mac80211/cfg80211 backports compilation, and cache save. The first genuine failure occurred in step 10, before the driver compiler was invoked:
 
-```sh
-test -s "$KERNEL_BUILD_DIR/backports-5.15.92-1/Module.symvers"
-```
+    grep -Eq '[[:space:]]regulatory_set_wiphy_regd_sync_rtnl[[:space:]]' "$KERNEL_BUILD_DIR/symvers/mac80211.symvers"
 
-The complete log proves that the OpenWrt mac80211 backports build did generate `backports-5.15.92-1/Module.symvers` and then moved the merged file to `$KERNEL_BUILD_DIR/symvers/mac80211.symvers`. The external package recipe checked the old build-tree location after that move, so the file test failed. The driver compile and MODPOST did not run in #25; ABI/ELF/vermagic checks and artifact upload were skipped.
+The corrected merged-symbol-table path was valid: the file existed. The required legacy regulatory_set_wiphy_regd_sync_rtnl symbol was not present in the 5.15.92 backports symbol table, so the preflight correctly stopped. RTL8812EU C compilation and MODPOST did not run; ABI/ELF/vermagic checks and artifact upload were skipped.
 
-The smallest correction is commit `aa8dece51a172288651c18980e1f753cbf1b609b` (`fix: use OpenWrt merged mac80211 symbol table`). It changes the existence check, symbol grep, and `KBUILD_EXTRA_SYMBOLS` argument to `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`. The package Makefile was fetched again after the commit and the three references were verified.
+The logs and source evidence explain the API mismatch. The base kernel is 5.10.176, whose headers declare the older *_sync_rtnl API. OpenWrt 22.03 supplies cfg80211 from backports 5.15.92, whose regulatory implementation exports regulatory_set_wiphy_regd_sync and whose header supplies wiphy_lock()/wiphy_unlock(). Run #24 had already shown that calling the newer API while still compiling against the base 5.10 header fails with implicit declarations. The missing piece was to make the external module consume the staged backports headers as well as the backports symbol table.
 
-Push-triggered run #26, ID `46931466590`, is testing that correction against commit `aa8dece51a172288651c18980e1f753cbf1b609b`. At the latest check, job `143641008636` was in progress in **Build OpenWrt host tools and MIPS toolchain**. Setup, checkout, dependency installation, source preparation, target configuration, and cache restore had passed. Kernel compile, driver compile/MODPOST, ABI checks, and artifact upload had not yet run.
+Corrective commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e updates package/rtl8812eu/Makefile to:
+- Assert that the staged mac80211 cfg80211 header and backport autoconf header exist.
+- Pre-include the staged backport autoconf and cfg80211 headers for the external module.
+- Use the 5.15 synchronous regulatory API with wiphy locking, retaining the existing RTNL handling.
+- Print the regulatory exports from the actual merged symvers/mac80211.symvers and require regulatory_set_wiphy_regd_sync.
+- Continue passing that merged symbol table through KBUILD_EXTRA_SYMBOLS.
 
-Historical evidence remains important: run #17 compiled and linked the driver object but MODPOST reported `regulatory_set_wiphy_regd_sync_rtnl` undefined; run #24 showed that the attempted non-`_rtnl` API plus `wiphy_lock()/wiphy_unlock()` does not compile against the actual backports headers. The current recipe restores the vendor's Linux 5.10 `_rtnl` call and supplies the OpenWrt merged mac80211 symbol table. Run #26 must prove that the symbol is present in that file and that external-module MODPOST accepts it.
+Push-triggered run #27, ID 46935389080, job 143655526083, is testing commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e. GitHub confirmed event push. At 2026-12-02 19:02:52 Europe/Berlin, steps 1–3 had passed and step 4 (matching GL.iNet/OpenWrt source preparation) was in progress. Target configuration, cache restore, host/toolchain/kernel build, driver compile/MODPOST, ABI checks, and artifact upload had not yet run.
 
-No kernel ABI, MIPS ELF machine, big-endian ELF, vermagic, uploaded IPK, or artifact-content verification is established yet.
+The current branch head is e685ef0b597c2e64f2e3a6073f157af3eefdab9e. No kernel ABI, MIPS ELF machine, big-endian ELF, vermagic, uploaded IPK, or artifact-content verification is established yet.
 
 ## Build pipeline
 
@@ -70,10 +73,10 @@ Do not claim success based only on compilation or an artifact-upload step.
 
 ## Recent technical fixes
 
-- Linux 5.10 lacks `<linux/byteorder.h>`; target build preparation now uses `<asm/byteorder.h>`.
-- The target kernel is big-endian. The driver build explicitly sets `CONFIG_BIG_ENDIAN` and disables its default x86 platform selection with `CONFIG_PLATFORM_I386_PC=n`.
-- The driver's x86 default previously injected `CONFIG_LITTLE_ENDIAN`, conflicting with the MIPS big-endian setting.
-- OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176. The pinned vendor source therefore selects `regulatory_set_wiphy_regd_sync_rtnl()`. Run #24 proved that forcing the newer non-`_rtnl` API and wiphy lock calls fails at C compilation. The current approach keeps the vendor call and imports the OpenWrt merged backports symbols from `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`; run #25 exposed the stale pre-relocation path, and run #26 validates the corrected path.
+- Linux 5.10 lacks <linux/byteorder.h>; target build preparation uses <asm/byteorder.h>.
+- The target kernel is big-endian. The driver build sets CONFIG_BIG_ENDIAN and disables its default x86 platform selection with CONFIG_PLATFORM_I386_PC=n.
+- The driver's x86 default previously injected CONFIG_LITTLE_ENDIAN, conflicting with the MIPS big-endian setting.
+- OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176. Run #26 proved that the merged symbol table is at $(KERNEL_BUILD_DIR)/symvers/mac80211.symvers, but it does not export the old 5.10 regulatory_set_wiphy_regd_sync_rtnl name. Commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e now pre-includes the staged 5.15 backports headers/autoconf, uses regulatory_set_wiphy_regd_sync() with wiphy_lock()/wiphy_unlock(), and checks/imports the matching exported symbol. Run #27 is the first validation of this combined header/API/symbol fix.
 
 See [build-log.md](build-log.md) for the chronological run/failure record.
 
@@ -91,12 +94,12 @@ See [build-log.md](build-log.md) for the chronological run/failure record.
 
 ## Next actions
 
-1. Inspect run #26 (`46931466590`) to completion and retrieve its complete job log.
-2. Confirm that the corrected preflight finds `symvers/mac80211.symvers` and that the file contains `regulatory_set_wiphy_regd_sync_rtnl`.
-3. Inspect the external-module compiler and MODPOST output. If MODPOST still reports the symbol undefined, inspect the merged symvers line and the exact backports export before changing driver code.
-4. If the driver compiles and MODPOST passes, verify the exact kernel package ABI, MIPS machine, big-endian ELF, and Linux 5.10.176 vermagic.
-5. Download the successful run's artifact and inspect the IPK archive/control metadata, embedded module, standalone `8812eu.ko`, and `build-info.txt`. Do not claim success before this inspection.
-6. Record the exact run ID, tested commit, checks, and artifact inspection result in this file and `build-log.md`; keep `scheduled_tasks.md` aligned with the next review.
+1. Inspect run #27 (46935389080) to completion and retrieve its complete job log.
+2. Confirm that the staged backports headers/autoconf are found, the merged symvers/mac80211.symvers lists regulatory_set_wiphy_regd_sync, and the external compile sees the matching declaration and wiphy lock API.
+3. Inspect the first RTL8812EU compiler failure or success, then the external-module link and MODPOST result. Do not treat object compilation alone as success.
+4. If MODPOST passes, verify the exact kernel package ABI, MIPS machine, big-endian ELF, and Linux 5.10.176 vermagic.
+5. Download the successful run's artifact and inspect the IPK archive/control metadata, embedded module, standalone 8812eu.ko, and build-info.txt. Do not claim success before this inspection.
+6. Record exact run IDs, tested commit SHAs, checks, and artifact inspection results in this file and build-log.md; keep scheduled_tasks.md aligned with the next review.
 
 ## Access and operating constraints
 
@@ -173,12 +176,20 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - First fatal error at 2026-12-02 16:54:30 UTC: `test -s "$KERNEL_BUILD_DIR/backports-5.15.92-1/Module.symvers"` failed because the package recipe checked the pre-move path. Driver compile/MODPOST did not start. ABI checks and artifact upload were skipped; run #25 has no artifacts.
 - Corrective commit: `aa8dece51a172288651c18980e1f753cbf1b609b`, changing the preflight, required-symbol grep, and `KBUILD_EXTRA_SYMBOLS` to `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`.
 
-### Run 26 — corrected mac80211 symbol-table path
+### Run 26 — merged symvers path valid; legacy cfg80211 symbol absent
 
-- Run ID: `46931466590`; job ID: `143641008636`; tested commit: `aa8dece51a172288651c18980e1f753cbf1b609b`.
-- Trigger: push to `ci/gl-ar300m-nand`; GitHub Actions confirmed event `push`.
-- Started: 2026-12-02 17:06:14 UTC (18:06:14 Europe/Berlin).
-- Latest checked state: `in_progress`; steps 1–6 passed (setup, checkout, dependencies, source preparation, target configuration, cache restore); step 7, Build OpenWrt host tools and MIPS toolchain, was in progress. Kernel compile and all driver/verification/artifact steps remained pending.
-- No driver compile/MODPOST result, ABI/ELF/vermagic validation, artifact upload, or inspected IPK is established yet.
-- Next: retrieve the complete log after completion and continue from the first actual failure or successful check.
+- Run ID: 46931466590; job ID: 143641008636; tested commit: aa8dece51a172288651c18980e1f753cbf1b609b.
+- Result: failed in Compile RTL8812EU module. Complete job log retrieved and inspected.
+- Passed: setup, checkout, dependencies, source preparation, GL-AR300M NAND configuration, cache restore, host tools/MIPS toolchain, matching kernel compile, cache save, and mac80211/cfg80211 backports build.
+- The existence check for $(KERNEL_BUILD_DIR)/symvers/mac80211.symvers passed. The first fatal command was the grep for regulatory_set_wiphy_regd_sync_rtnl; it returned 1 because that legacy symbol is not exported by the 5.15.92 backports module. Driver C compilation and MODPOST did not start. ABI checks and artifact upload were skipped.
+- Run #24's compiler errors are explained by using the 5.15 API with the 5.10 base-kernel header: wiphy_lock and regulatory_set_wiphy_regd_sync were not declared there.
+- Corrective commit: e685ef0b597c2e64f2e3a6073f157af3eefdab9e. It asserts the staged backports headers exist, pre-includes the backport autoconf/cfg80211 headers, changes the driver call to the exported 5.15 synchronous API with wiphy locking, and checks/imports regulatory_set_wiphy_regd_sync from the merged symbol table.
 
+### Run 27 — backports header/API alignment under test
+
+- Run ID: 46935389080; job ID: 143655526083; tested commit: e685ef0b597c2e64f2e3a6073f157af3eefdab9e.
+- Trigger: confirmed push event on ci/gl-ar300m-nand.
+- Started: 2026-12-02 18:01:43 UTC (19:01:43 Europe/Berlin).
+- At 2026-12-02 19:02:52 Europe/Berlin, job status was in_progress: setup, checkout, and dependency installation passed; matching OpenWrt source preparation was in progress. The package configuration, kernel build, driver compile/MODPOST, ABI checks, and artifact upload were pending.
+- Next: retrieve the complete job log after completion. Confirm the new symbol preflight and backports header use, then inspect driver compilation/MODPOST and continue through ABI, ELF, vermagic, and actual IPK inspection.
+- No successful driver compile or IPK artifact is claimed.
