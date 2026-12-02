@@ -25,9 +25,9 @@ These are required target constraints, not evidence of a successful package buil
 
 The last failure that reached RTL8812EU C object compilation was run 17, ID `46828979583`, tested commit `06cb004b8ff417c9f0a6bea69baa9322e270b750`. It compiled the driver objects and linked `8812eu.o`, but failed during MODPOST because `regulatory_set_wiphy_regd_sync_rtnl` was undefined. The newer run #23 failed earlier, during the kernel make invocation in `Build/Compile`, before RTL8812EU C compilation.
 
-Commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` was made to address that mismatch by selecting `regulatory_set_wiphy_regd_sync()` and surrounding the call with `wiphy_lock()/wiphy_unlock()`. This is a proposed compatibility fix; it is **not yet validated by a confirmed successful subsequent workflow run**.
+Commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` addresses that mismatch by selecting `regulatory_set_wiphy_regd_sync()` and surrounding the call with `wiphy_lock()/wiphy_unlock()`. Run #23 passed the target-specific `Build/Prepare` step, so the exact source-block patch now has workflow evidence that it applies. It still needs validation through driver compilation and MODPOST.
 
-The connected GitHub tools can inspect workflow runs through the repository Actions API URL, fetch known job IDs/logs, and update repository files. A workflow dispatch action is not available. Always verify that a push-triggered run actually exists before describing it as started.
+The connected GitHub tools can list Actions runs, inspect job status, retrieve logs for known job IDs, and update repository files. Manual workflow dispatch is not available in this integration; pushing a package/workflow change triggers the configured branch workflow. Confirm the run in GitHub before describing it as started.
 
 ## Build pipeline
 
@@ -77,7 +77,7 @@ See [build-log.md](build-log.md) for the chronological run/failure record.
 - Root cause: the Python regular expression in the Makefile was over-escaped. It searched for literal backslash sequences rather than tabs, parentheses, and line breaks in the pinned source file. The source block was present; the patch matcher was wrong.
 - The OpenWrt host tools, MIPS toolchain, kernel compile, and cache-save steps all completed successfully in this run.
 - Fix committed: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`, replacing the fragile regex with an exact, asserted source-block replacement against the pinned driver revision.
-- Validation state: the fix is committed and should trigger a new push workflow. The next run must confirm that Build/Prepare passes, then evaluate the actual C compile/MODPOST result. No IPK has yet been verified.
+- Validation state: run #23 subsequently passed Build/Prepare, but failed in the kernel make command before RTL8812EU C compilation. Driver compile/MODPOST and IPK verification remain pending.
 
 ## Next actions
 
@@ -117,8 +117,9 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Run ID: `46901883297`
 - Commit: `58c16a04bf0494fe25d0ab3472396d9243da59ae`
 - Started: 2026-12-02 14:22:46 UTC (15:22:46 Europe/Berlin).
-- At the time this note was written, GitHub reported the run as queued. The 45-minute follow-up is scheduled for 2026-12-02 16:07:46 Europe/Berlin.
-- No compile or artifact result is available yet.
+- Final result: failed in `Compile RTL8812EU module` after Build/Prepare, host tools, toolchain, kernel compile and cache save had passed.
+- First fatal error: `make[3]: *** No rule to make target '\\'. Stop.` The three kernel make recipe continuation lines contained two literal backslashes, so the shell passed a backslash target.
+- Fixed in commit `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; run #24 was confirmed as the push-triggered validation run.
 
 
 ## Latest review — 2026-12-02
