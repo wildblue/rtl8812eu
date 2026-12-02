@@ -33,13 +33,23 @@ define Build/Prepare
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
-	# cfg80211 is an OpenWrt backports module; import its symbols during external-module MODPOST.
+	# The target kernel is 5.10.176, but OpenWrt 22.03 supplies cfg80211 5.15.92
+	# through mac80211 backports. Use its staged header/autoconf for this external module.
+	test -s "$(STAGING_DIR)/usr/include/mac80211/net/cfg80211.h"
+	test -s "$(STAGING_DIR)/usr/include/mac80211-backport/backport/autoconf.h"
+	# Use the backports 5.15 synchronous API while preserving RTNL + wiphy locking.
+	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="\t#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\t#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n\t#endif"; new="\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);"; assert s.count(old) == 1, f"expected one vendor cfg80211 version block, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
+	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
+	grep -q 'wiphy_lock(wiphy)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 endef
 
 define Build/Compile
-	# OpenWrt's mac80211 package moves its merged backports Module.symvers here after MODPOST.
+	# OpenWrt moves the merged cfg80211/mac80211 backports Module.symvers here after MODPOST.
 	test -s "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
-	grep -Eq '[[:space:]]regulatory_set_wiphy_regd_sync_rtnl[[:space:]]' "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
+	# The 5.15 backports API exports the non-RTNL sync helper; the 5.10 base-kernel
+	# helper is not present in the backports symbol table.
+	grep -E 'regulatory_set_wiphy_regd' "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
+	grep -Eq '[[:space:]]regulatory_set_wiphy_regd_sync[[:space:]]' "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
@@ -53,7 +63,7 @@ define Build/Compile
 		CONFIG_PCI_HCI=n \
 		CONFIG_SDIO_HCI=n \
 		CONFIG_BT_COEXIST=n \
-		USER_EXTRA_CFLAGS="-DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
+		USER_EXTRA_CFLAGS="-I$(STAGING_DIR)/usr/include/mac80211-backport -I$(STAGING_DIR)/usr/include/mac80211 -include $(STAGING_DIR)/usr/include/mac80211-backport/backport/autoconf.h -include $(STAGING_DIR)/usr/include/mac80211/net/cfg80211.h -DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
 		modules
 endef
 
