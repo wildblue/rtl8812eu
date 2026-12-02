@@ -53,3 +53,13 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - ChatGPT automation: `6b10434b447c8191b8e81412b0128de4` (confirmed updated).
 - Required: verify whether commit e098 has a push-triggered workflow run; if present, retrieve its complete logs and inspect cfg80211 symbol/header integration and driver compile/MODPOST. Continue through ABI/ELF/vermagic checks and download/inspect the actual IPK if produced. If no run exists, record the trigger blocker and ask the repository owner to dispatch the existing workflow manually.
 - Current verified status: no successful driver build and no verified IPK.
+
+
+## Review entry — 2026-12-02 20:59 Europe/Berlin
+
+- **Run #28 confirmed:** ID `46949041116`, job `143705019471`, push commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`.
+- Latest observed state: steps 1–8 passed through matching kernel compilation; step 9 cache save was still running. Driver compile/MODPOST and verification/upload steps remain pending. The live complete log endpoint was not available while the job remained active.
+- This confirms the e098 push-triggered workflow; the earlier statement that no run existed is superseded by run #28.
+- No code change in this review because the new Makefile has not yet reached driver compilation. Run #27 failed in the first C compile after the backports symvers import passed; its artifact list was empty.
+- Next action: poll run #28, inspect full logs and the first genuine failure (if any), inspect compile/MODPOST, then continue ABI, MIPS big-endian ELF, vermagic and actual IPK download/inspection. Do not claim a package before inspecting it.
+- **Verified status remains unfinished:** no successful RTL8812EU module and no inspected IPK.
