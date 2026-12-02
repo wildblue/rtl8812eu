@@ -35,7 +35,7 @@ define Build/Prepare
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	# OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176.
 	# Replace the exact vendor version-gated block from the pinned driver source.
-	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="\\t#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\\n\\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\\n\\t#else\\n\\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\\n\\t#endif"; new="#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */\\n\\twiphy_lock(wiphy);\\n\\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\\n\\twiphy_unlock(wiphy);"; assert s.count(old) == 1, f"expected one exact cfg80211 compatibility block, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
+	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="\t#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\t#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n\t#endif"; new="#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */\n\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);\n#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n#endif"; assert s.count(old) == 1, f"expected one exact cfg80211 compatibility block, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
 	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 	grep -q 'wiphy_lock(wiphy)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 endef
