@@ -19,7 +19,7 @@ Treat this as a lightweight, cron-inspired task ledger:
 |---|---|---|---|---|
 | Revisit GitHub Actions run #23 | 2026-12-02 16:07:46 | One-time at 2026-12-02 16:07:46 (cron-style minute precision: `7 16 2 12 *`; standard cron would repeat yearly) — 45 minutes after workflow run #23 started | Revisit the latest workflow and full logs; evaluate run #23; apply the smallest justified fix; verify the push-triggered follow-up run; update all progress documents. | **Completed** — run #23 inspected; recipe bug fixed and run #24 confirmed |
 
-## Active reminder
+## Reminder status
 
 The one-time follow-up for run #23 was executed. It inspected the completed run and full log, committed the justified Makefile correction, confirmed the new run #24, and updated the progress documents. The one-time reminder has served its purpose.
 
