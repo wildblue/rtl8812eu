@@ -47,6 +47,6 @@ The one-time follow-up for run #23 was executed. It inspected the completed run 
 
 - Corrective commit `b67262892b418fbd7b424333d03db975f9dec758` triggered run #25 (`46924758630`) at 2026-12-02 17:21:22 Europe/Berlin.
 - The package Makefile now uses the vendor's Linux 5.10 `regulatory_set_wiphy_regd_sync_rtnl` path and explicitly imports the OpenWrt cfg80211 backports `Module.symvers` with `KBUILD_EXTRA_SYMBOLS`. It preflights that the file exists and exports the required symbol.
-- Latest checked state: job `143616205075` was running dependency installation at 2026-12-02 17:21:49 Europe/Berlin; driver compile and all downstream checks remain pending.
+- Latest checked state: job `143616205075` was running target configuration at 2026-12-02 17:22:25 Europe/Berlin; checkout, dependency installation and source preparation had passed; driver compile and all downstream checks remain pending.
 - Follow-up automation `6b10434b447c8191b8e81412b0128de4` is active for 2026-12-02 18:06:22 Europe/Berlin. It will inspect complete logs, continue justified fixes, and update this task ledger.
 - No successful compile, ABI/ELF/vermagic verification, uploaded IPK, or inspected artifact is established.
