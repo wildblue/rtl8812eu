@@ -33,7 +33,7 @@ The complete log proves that the OpenWrt mac80211 backports build did generate `
 
 The smallest correction is commit `aa8dece51a172288651c18980e1f753cbf1b609b` (`fix: use OpenWrt merged mac80211 symbol table`). It changes the existence check, symbol grep, and `KBUILD_EXTRA_SYMBOLS` argument to `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`. The package Makefile was fetched again after the commit and the three references were verified.
 
-Push-triggered run #26, ID `46931466590`, is testing that correction against commit `aa8dece51a172288651c18980e1f753cbf1b609b`. At the latest check, job `143641008636` was in progress: setup, checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation passed; target configuration was still running. Cache restore, kernel/toolchain validation, driver compile/MODPOST, ABI checks, and artifact upload had not yet run.
+Push-triggered run #26, ID `46931466590`, is testing that correction against commit `aa8dece51a172288651c18980e1f753cbf1b609b`. At the latest check, job `143641008636` was in progress in **Build OpenWrt host tools and MIPS toolchain**. Setup, checkout, dependency installation, source preparation, target configuration, and cache restore had passed. Kernel compile, driver compile/MODPOST, ABI checks, and artifact upload had not yet run.
 
 Historical evidence remains important: run #17 compiled and linked the driver object but MODPOST reported `regulatory_set_wiphy_regd_sync_rtnl` undefined; run #24 showed that the attempted non-`_rtnl` API plus `wiphy_lock()/wiphy_unlock()` does not compile against the actual backports headers. The current recipe restores the vendor's Linux 5.10 `_rtnl` call and supplies the OpenWrt merged mac80211 symbol table. Run #26 must prove that the symbol is present in that file and that external-module MODPOST accepts it.
 
@@ -178,7 +178,7 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Run ID: `46931466590`; job ID: `143641008636`; tested commit: `aa8dece51a172288651c18980e1f753cbf1b609b`.
 - Trigger: push to `ci/gl-ar300m-nand`; GitHub Actions confirmed event `push`.
 - Started: 2026-12-02 17:06:14 UTC (18:06:14 Europe/Berlin).
-- Latest checked state: `in_progress`; setup, checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation passed; target configuration was in progress. Later steps had not started.
+- Latest checked state: `in_progress`; steps 1–6 passed (setup, checkout, dependencies, source preparation, target configuration, cache restore); step 7, Build OpenWrt host tools and MIPS toolchain, was in progress. Kernel compile and all driver/verification/artifact steps remained pending.
 - No driver compile/MODPOST result, ABI/ELF/vermagic validation, artifact upload, or inspected IPK is established yet.
 - Next: retrieve the complete log after completion and continue from the first actual failure or successful check.
 
