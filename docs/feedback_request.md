@@ -12,21 +12,24 @@ Purpose: collect decisions that genuinely require the repository owner's prefere
 
 ## Open requests
 
-_No user decision is currently blocking the next engineering step._
+_No user decision is currently blocking the engineering work. The next action is a routine, authorized CI validation of a small package-path correction._
 
 ## Engineering questions not requiring user feedback
 
-### cfg80211 regulatory API compatibility — investigation required
+### cfg80211 backports Module.symvers location — validation in progress
 
-**Status:** Engineering investigation, not a user-approval request.
+**Status:** Corrected in the package Makefile; push-triggered run #26 is validating the correction.
 
 **Evidence:**
-- Run 17 compiled and linked the RTL8812EU module object, but MODPOST failed because `regulatory_set_wiphy_regd_sync_rtnl` was undefined.
-- Run 24 failed earlier during C compilation because the attempted replacement APIs `wiphy_lock()`, `regulatory_set_wiphy_regd_sync()`, and `wiphy_unlock()` are not declared by the actual OpenWrt 22.03 cfg80211 backports headers.
+- Run #25, ID `46924758630`, commit `b67262892b418fbd7b424333d03db975f9dec758`, built the OpenWrt 5.15.92 backports modules and ran MODPOST.
+- The complete job log shows OpenWrt moving the generated backports `Module.symvers` from `backports-5.15.92-1/Module.symvers` to `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`.
+- The package Makefile checked the old path after the move, so its `test -s` preflight failed before RTL8812EU compilation.
+- Commit `aa8dece51a172288651c18980e1f753cbf1b609b` changes the preflight, symbol check, and `KBUILD_EXTRA_SYMBOLS` to the actual merged path.
+- Run #26, ID `46931466590`, job `143641008636`, was confirmed as a push-triggered run for that commit. It was still in target configuration at the latest inspection.
 
-**Required next step:** inspect the exact target backports header, implementation and exported-symbol list/`Module.symvers`, together with the driver's wiphy registration and regulatory-domain update lifecycle. Identify an API that is both declared and exported and valid at the point of use. If no such runtime API is available, determine whether a lifecycle-correct driver refactor is required.
+**Required next step:** inspect run #26's complete log. Confirm that the merged file contains `regulatory_set_wiphy_regd_sync_rtnl`, that external-module MODPOST resolves it, and that subsequent ABI/ELF/vermagic checks and artifact inspection pass.
 
-**Do not ask the user to choose an API.** This is a technical compatibility issue and should be resolved from the target source and kernel ABI evidence.
+**User feedback:** none required for this path correction or ordinary CI validation. If a later decision would change driver behavior, supported hardware scope, or release policy, create a separate open request with evidence and explicit options. Do not ask the user to select a kernel API; that remains an engineering compatibility task.
 
 ## Template for future requests
 
