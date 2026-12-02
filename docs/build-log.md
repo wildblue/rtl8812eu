@@ -134,3 +134,16 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Trigger: confirmed push event for the Makefile correction.
 - Latest observed state: `in_progress`; checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation passed; target configuration was in progress. Cache restore, host/toolchain build, kernel compile, RTL8812EU compile, ABI checks, and artifact upload were still pending.
 - No successful build or IPK artifact is verified. Next: inspect run #24's complete job log after completion and proceed from the first actual compiler/MODPOST/verification error.
+
+
+### Run 24 — Makefile recipe fixed; cfg80211 compatibility still unresolved
+
+- Run ID: `46911384169`; commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; completed with failure.
+- Complete job log retrieved for job ID `143567449173`.
+- Passed: checkout, dependency installation, GL.iNet/OpenWrt source preparation, GL-AR300M NAND configuration, cache restore, host tools/MIPS toolchain, kernel compilation, and cache save.
+- The RTL8812EU module compile started successfully and compiled numerous driver objects. This verifies that the doubled-backslash recipe defect from run 23 is fixed.
+- First compiler failure: `wifi_regd.c` reports implicit declarations for `wiphy_lock`, `regulatory_set_wiphy_regd_sync`, and `wiphy_unlock`. The Makefile's injected compatibility replacement selected APIs absent from the actual OpenWrt 22.03 backports headers.
+- Cross-check: run 17 (ID `46828979583`) compiled and linked `8812eu.o`, but MODPOST failed because `regulatory_set_wiphy_regd_sync_rtnl` was undefined. Complete relevant log retrieved from job `143281046695`.
+- Diagnosis: both candidate call paths are currently known to fail on this target: the vendor `*_rtnl` path reaches MODPOST but is not exported/resolved; the attempted non-`_rtnl` API and wiphy lock path does not compile against the actual headers. Need inspect the pinned OpenWrt cfg80211 backports source/header and symbol exports before selecting a replacement.
+- No speculative source fix committed. ABI/module architecture/endianness/vermagic checks and artifact upload were skipped. No IPK exists from this run.
+- Next: inspect the exact backports declarations, implementation and `Module.symvers`/export map, and driver registration lifecycle; implement the smallest valid API/lifecycle adjustment; push and verify the resulting Actions run.
