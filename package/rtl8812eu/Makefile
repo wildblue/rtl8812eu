@@ -33,19 +33,19 @@ define Build/Prepare
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
-	# OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176.
-	# Replace the exact vendor version-gated block from the pinned driver source.
-	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="\t#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\t#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n\t#endif"; new="#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */\n\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);\n#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n#endif"; assert s.count(old) == 1, f"expected one exact cfg80211 compatibility block, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
-	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
-	grep -q 'wiphy_lock(wiphy)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
+	# cfg80211 is an OpenWrt backports module; import its symbols during external-module MODPOST.
+
 endef
 
 define Build/Compile
+	test -s "$(KERNEL_BUILD_DIR)/backports-5.15.92-1/Module.symvers"
+	grep -Eq '[[:space:]]regulatory_set_wiphy_regd_sync_rtnl[[:space:]]' "$(KERNEL_BUILD_DIR)/backports-5.15.92-1/Module.symvers"
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
 		ARCH="$(LINUX_KARCH)" \
 		CROSS_COMPILE="$(TARGET_CROSS)" \
+		KBUILD_EXTRA_SYMBOLS="$(KERNEL_BUILD_DIR)/backports-5.15.92-1/Module.symvers" \
 		CONFIG_PLATFORM_I386_PC=n \
 		CONFIG_RTL8822E=y \
 		CONFIG_RTL8822EU=m \
