@@ -33,10 +33,30 @@ define Build/Prepare
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
-	# The target kernel is 5.10.176, but OpenWrt 22.03 supplies cfg80211 5.15.92
-	# through mac80211 backports. Use its staged header/autoconf for this external module.
+	# OpenWrt 22.03 stages cfg80211/mac80211 5.15.92 headers beside the 5.10 kernel headers.
+	# Check the public backports headers used by cfg80211 before injecting them.
 	test -s "$(STAGING_DIR)/usr/include/mac80211/net/cfg80211.h"
+	test -s "$(STAGING_DIR)/usr/include/mac80211/net/regulatory.h"
+	test -s "$(STAGING_DIR)/usr/include/mac80211/linux/ieee80211.h"
+	test -s "$(STAGING_DIR)/usr/include/mac80211/uapi/linux/nl80211.h"
 	test -s "$(STAGING_DIR)/usr/include/mac80211-backport/backport/autoconf.h"
+	# cfg80211 5.15 uses version predicates and the RFKILL reason enum absent from Linux 5.10.
+	# Define only that 5.10 compatibility surface; keep all backports headers out of -I search paths.
+	printf '%s\n' \
+		'/* OpenWrt 22.03 cfg80211 5.15 backports on Linux 5.10. */' \
+		'#include <linux/version.h>' \
+		'#ifndef LINUX_VERSION_IS_LESS' \
+		'#define LINUX_VERSION_IS_LESS(major, minor, patch) (LINUX_VERSION_CODE < KERNEL_VERSION((major), (minor), (patch)))' \
+		'#endif' \
+		'#if LINUX_VERSION_IS_LESS(5, 11, 0)' \
+		'enum rfkill_hard_block_reasons {' \
+		'    RFKILL_HARD_BLOCK_SIGNAL = 1 << 0,' \
+		'    RFKILL_HARD_BLOCK_NOT_OWNER = 1 << 1,' \
+		'};' \
+		'#endif' \
+		> "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
+	grep -q 'LINUX_VERSION_IS_LESS' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
+	grep -q 'RFKILL_HARD_BLOCK_SIGNAL' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
 	# Use the backports 5.15 synchronous API while preserving RTNL + wiphy locking.
 	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="\t#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\t#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n\t#endif"; new="\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);"; assert s.count(old) == 1, f"expected one vendor cfg80211 version block, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
 	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
@@ -63,7 +83,7 @@ define Build/Compile
 		CONFIG_PCI_HCI=n \
 		CONFIG_SDIO_HCI=n \
 		CONFIG_BT_COEXIST=n \
-		USER_EXTRA_CFLAGS="-I$(STAGING_DIR)/usr/include/mac80211-backport -I$(STAGING_DIR)/usr/include/mac80211 -include $(STAGING_DIR)/usr/include/mac80211-backport/backport/autoconf.h -include $(STAGING_DIR)/usr/include/mac80211/net/cfg80211.h -DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
+		USER_EXTRA_CFLAGS="-include $(STAGING_DIR)/usr/include/mac80211-backport/backport/autoconf.h -include $(PKG_BUILD_DIR)/cfg80211-backport-compat.h -include $(STAGING_DIR)/usr/include/mac80211/uapi/linux/nl80211.h -include $(STAGING_DIR)/usr/include/mac80211/linux/ieee80211.h -include $(STAGING_DIR)/usr/include/mac80211/net/regulatory.h -include $(STAGING_DIR)/usr/include/mac80211/net/cfg80211.h -DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
 		modules
 endef
 
