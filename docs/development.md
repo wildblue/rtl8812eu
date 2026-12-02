@@ -89,7 +89,29 @@ A successful compilation alone is not enough. The final artifact must contain th
 
 Run 17 is the first workflow run testing `CONFIG_PLATFORM_I386_PC=n`. No claim can yet be made that this change fixed the module build.
 
+### Run 17 — cfg80211 backport API mismatch
+
+- Run: [#17](https://github.com/wildblue/rtl8812eu/actions/runs/46828979583)
+- Run ID: `46828979583`
+- Tested commit: `06cb004b8ff417c9f0a6bea69baa9322e270b750`
+- Result: failed after the full host-tools/toolchain stage and during module MODPOST.
+- The driver compiled all translation units and linked `8812eu.o`; MODPOST then failed on the single undefined symbol `regulatory_set_wiphy_regd_sync_rtnl`.
+- The build log confirms that OpenWrt built `cfg80211.ko` from `backports-5.15.92-1`, although the base kernel reports Linux 5.10.176.
+- The pinned Realtek source in `os_dep/linux/wifi_regd.c` selects `regulatory_set_wiphy_regd_sync_rtnl()` for kernels older than 5.12 and `regulatory_set_wiphy_regd_sync()` for 5.12+. That test is insufficient for OpenWrt 22.03 because its cfg80211 API comes from 5.15 backports, not the 5.10 base-kernel version.
+- Upstream Linux 5.10 does export the older API; this is specifically the OpenWrt backports API mismatch, not a MIPS/endian failure.
+
+### Corrective commit for run 17
+
+- Commit: `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252`
+- Message: `fix: use OpenWrt backported cfg80211 regulatory API`
+- File changed: `package/rtl8812eu/Makefile`
+- Build preparation now patches the pinned driver source to use the backported `regulatory_set_wiphy_regd_sync()` API and brackets the call with `wiphy_lock()/wiphy_unlock()`, as required by the newer API. The patch asserts that the expected source block occurs exactly once and checks that the resulting source contains the new API and lock calls.
+- This is target-specific to the OpenWrt 22.03 build using cfg80211 backports 5.15.92. It does not alter the upstream driver source or other targets.
+- The push should trigger run 18. Verify the actual run status and logs; do not assume the trigger succeeded.
+
 ## Current status — not yet successful
+
+Run 17 has failed. The next build must verify the cfg80211 backport API correction from commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252`. No verified IPK exists yet.
 
 **No verified successful build or installable IPK exists yet.** Run 16's endian-macro conflict has a targeted correction committed on the CI branch, and run 17 is actively testing it. The latest observed state is an in-progress toolchain build, not a successful package build.
 
