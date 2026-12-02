@@ -65,7 +65,11 @@ Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `buil
 
 **No successful build is verified. No installable IPK artifact is verified.**
 
-The latest completed attempt is run #23. It passed source preparation and the OpenWrt kernel/toolchain/cache stages but failed before RTL8812EU C compilation because the package's kernel make recipe passed a literal backslash as a make target. The smallest fix is committed as `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; run #24 is the push-triggered validation attempt.
+Latest completed run: #25, ID `46924758630`, commit `b67262892b418fbd7b424333d03db975f9dec758`. It passed the OpenWrt host/toolchain/kernel and mac80211 backports build, but failed before RTL8812EU compilation because the package Makefile checked the wrong location for the generated backports symbol table. The log shows OpenWrt moving the merged file to `build_dir/target-mips_24kc_musl/linux-ath79_nand/symvers/mac80211.symvers`; the recipe checked the old `backports-5.15.92-1/Module.symvers` path.
+
+The smallest correction is commit `aa8dece51a172288651c18980e1f753cbf1b609b`, which points the existence check, required-symbol grep, and `KBUILD_EXTRA_SYMBOLS` at `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`. Push-triggered run #26, ID `46931466590`, is testing that change. At the latest inspection, job `143641008636` was in progress in target configuration after checkout, dependency installation, and source preparation passed.
+
+The driver compile/MODPOST, kernel ABI, MIPS machine, big-endian ELF, vermagic, artifact upload, and actual IPK inspection are still pending. Run #25 produced no artifact.
 
 ## Session/tooling limitation
 
@@ -149,12 +153,21 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Next: inspect the exact backports declarations, implementation and `Module.symvers`/export map, and driver registration lifecycle; implement the smallest valid API/lifecycle adjustment; push and verify the resulting Actions run.
 
 
-### Run 25 — import cfg80211 backports Module.symvers (validation pending)
+### Run 25 — OpenWrt relocates the backports Module.symvers file
 
-- Corrective commit: `b67262892b418fbd7b424333d03db975f9dec758` (`fix: import cfg80211 backports symbols for MODPOST`).
-- Push-triggered Actions run #25: ID `46924758630`, URL https://github.com/wildblue/rtl8812eu/actions/runs/46924758630.
-- The exact OpenWrt source revision pins cfg80211/mac80211 to backports `5.15.92-1`. Run 24 proved that the 5.10-compatible `regulatory_set_wiphy_regd_sync_rtnl` declaration is present in the headers (the compiler suggested it), while run 17's MODPOST reported it undefined. The previous external-module command did not supply the backports package's `Module.symvers`; the new Makefile explicitly checks the backports symvers file and the exact symbol entry, then supplies it using `KBUILD_EXTRA_SYMBOLS`.
-- The driver call's RTNL requirement is already satisfied by the original vendor code: asynchronous regulatory updates acquire RTNL in `rtw_update_wiphy_regd()`; the synchronous regulatory-notifier path enters with RTNL held and passes `rtnl_lock_needed=false`.
-- At the latest check (2026-12-02 16:22:25 UTC), run #25 job `143616205075` was in progress in target configuration. Checkout, dependency installation and matching GL.iNet/OpenWrt source preparation passed. Cache restore, kernel/toolchain and driver compilation had not yet been reached.
-- This run will determine whether the backports symbol table resolves the earlier MODPOST failure. No successful compile, ABI check, ELF endianness/architecture check, vermagic check, IPK upload, or artifact inspection is yet verified.
-- Next: retrieve the complete run #25 job log after completion; follow the first genuine error. If it passes MODPOST, verify the expected kernel package ABI, MIPS ELF big-endianness and Linux 5.10.176 vermagic, then download and inspect the actual IPK and its control metadata.
+- Run ID: `46924758630`; tested commit: `b67262892b418fbd7b424333d03db975f9dec758`; job: `143616205075`; result: failure.
+- Complete 17.28 MB job log retrieved and inspected.
+- The host tools, MIPS toolchain, kernel compile, cache save, and OpenWrt mac80211/backports package compile all passed.
+- Backports MODPOST generated `build_dir/target-mips_24kc_musl/linux-ath79_nand/backports-5.15.92-1/Module.symvers`. OpenWrt then merged and moved it to `build_dir/target-mips_24kc_musl/linux-ath79_nand/symvers/mac80211.symvers`.
+- First fatal command at 2026-12-02 16:54:30 UTC was the package preflight checking the old `backports-5.15.92-1/Module.symvers` path. Because OpenWrt had already moved the file, `test -s` returned 1. The RTL8812EU compiler and MODPOST were never invoked.
+- No ABI checks ran, no artifact was uploaded, and run #25 has no artifacts.
+- Corrective commit: `aa8dece51a172288651c18980e1f753cbf1b609b` (`fix: use OpenWrt merged mac80211 symbol table`). It changes the preflight, required-symbol grep, and `KBUILD_EXTRA_SYMBOLS` to `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`.
+
+### Run 26 — merged symvers path correction under test
+
+- Run ID: `46931466590`; tested commit: `aa8dece51a172288651c18980e1f753cbf1b609b`; job ID: `143641008636`.
+- Trigger: push to `ci/gl-ar300m-nand`; GitHub API confirms event `push`.
+- Started: 2026-12-02 17:06:14 UTC (18:06:14 Europe/Berlin).
+- Latest observed state: in progress. Setup, checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation passed; target configuration was still running. Cache restore, kernel/toolchain, driver compile/MODPOST, verification, and artifact upload were pending.
+- Next: retrieve the complete log after completion. Confirm the symvers preflight and symbol match, then inspect the first compiler/MODPOST outcome. If all build checks pass, download and inspect the actual IPK and its contents.
+- No successful driver compile, ABI/ELF/vermagic verification, or IPK artifact is claimed.
