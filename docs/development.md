@@ -23,7 +23,7 @@ These are required target constraints, not evidence of a successful package buil
 
 **No successful build and no verified IPK artifact have been established.**
 
-The last failure that reached RTL8812EU C object compilation was run 17, ID `46828979583`, tested commit `06cb004b8ff417c9f0a6bea69baa9322e270b750`. It compiled the driver objects and linked `8812eu.o`, but failed during MODPOST because `regulatory_set_wiphy_regd_sync_rtnl` was undefined. The newer run #23 failed earlier, during the kernel make invocation in `Build/Compile`, before RTL8812EU C compilation.
+The last failure that reached RTL8812EU C object compilation was run 17, ID `46828979583`, tested commit `06cb004b8ff417c9f0a6bea69baa9322e270b750`. It compiled the driver objects and linked `8812eu.o`, but failed during MODPOST because `regulatory_set_wiphy_regd_sync_rtnl` was undefined. The newer run #23 failed earlier, during the kernel make invocation in `Build/Compile`, before RTL8812EU C compilation. The recipe defect was fixed in commit `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; push-triggered run #24 (`46911384169`) is still in progress at target configuration. Driver compilation and artifact verification have not yet started.
 
 Commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` addresses that mismatch by selecting `regulatory_set_wiphy_regd_sync()` and surrounding the call with `wiphy_lock()/wiphy_unlock()`. Run #23 passed the target-specific `Build/Prepare` step, so the exact source-block patch now has workflow evidence that it applies. It still needs validation through driver compilation and MODPOST.
 
