@@ -100,3 +100,22 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Observed status at 2026-12-02 13:06 UTC: in progress; checkout and dependency installation passed; OpenWrt source preparation was still running. Later build and driver steps had not started at the time of inspection.
 - The run log endpoint was not yet available while the job was running.
 - No build success or package artifact is claimed. Continue by polling run 22 and inspecting the first driver compile/MODPOST result.
+
+
+### Run 22 — exact-block matcher still used escaped text
+
+- Run ID: `46887834401`
+- Commit: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`
+- Result: failed in `Build/Prepare` after the cache restore, host tools, toolchain, kernel compile and cache save all completed.
+- Fatal error: `AssertionError: expected one exact cfg80211 compatibility block, found 0`.
+- Root cause: the Python source contained doubled escapes (`\\t` and `\\n`), so the matcher searched for literal backslash sequences rather than actual tab/newline characters. This was the same class of mistake as the prior regex failure.
+- Corrective commit: `58c16a04bf0494fe25d0ab3472396d9243da59ae`. The Makefile now passes single Python string escapes (`\t`, `\n`) so Python interprets the expected whitespace. The replacement retains a fallback branch and asserts exactly one source-block match.
+- Next workflow: run #23, triggered by this commit. Its actual outcome must be checked before further changes.
+
+### Run 23 — corrected Python whitespace escaping
+
+- Run ID: `46901883297`
+- Commit: `58c16a04bf0494fe25d0ab3472396d9243da59ae`
+- Started: 2026-12-02 14:22:46 UTC (15:22:46 Europe/Berlin).
+- At the time this note was written, GitHub reported the run as queued. The 45-minute follow-up is scheduled for 2026-12-02 16:07:46 Europe/Berlin.
+- No compile or artifact result is available yet.
