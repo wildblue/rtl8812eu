@@ -33,6 +33,11 @@ define Build/Prepare
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
+	# OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176.
+	# The driver's LINUX_VERSION_CODE test therefore selects the removed *_sync_rtnl API.
+	python3 -c 'from pathlib import Path; p=Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="""#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n#endif"""; new="""#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */\n\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);\n#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n#endif"""; assert s.count(old) == 1, "unexpected cfg80211 compatibility block"; p.write_text(s.replace(old, new, 1))'
+	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
+	grep -q 'wiphy_lock(wiphy)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 endef
 
 define Build/Compile
