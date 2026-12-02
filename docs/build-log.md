@@ -197,3 +197,13 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - The synchronous `regulatory_set_wiphy_regd_sync()` call with wiphy locking and the merged `mac80211.symvers` preflight/import remain unchanged.
 - The commit is present on `ci/gl-ar300m-nand`. As of 2026-12-02 20:10:52 Europe/Berlin, `fetch_commit_workflow_runs(event=push)` returned no runs, the commit check-runs list was empty, and the repository's latest Actions run remained #27. A run for e098 is **not confirmed**.
 - Next: verify the push-triggered run. If it remains absent, ask the repository owner to manually dispatch the existing workflow; the current connector has no dispatch action. Once a run exists, inspect its complete logs and continue through driver compile/MODPOST, ABI/ELF/vermagic, and actual IPK download/inspection.
+
+
+## Run #28 — e098 header-isolation fix under validation
+
+- Run ID: `46949041116`; job ID: `143705019471`; tested commit: `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`; push-triggered run confirmed by GitHub.
+- At 2026-12-02 20:59 Europe/Berlin, job status was `in_progress`. Steps 1–8 had completed successfully, including matching Linux 5.10.176 kernel compilation. Step 9, cache save, was in progress; steps 10–12 (driver compile, ABI/architecture/vermagic verification, artifact upload) were pending.
+- The complete job log was not yet downloadable while the job remained active. No first failure has been observed in run #28 yet. Do not infer success from the completed preparation stages.
+- Run #27 is confirmed failed in driver compilation. Its merged cfg80211 `Module.symvers` import passed, including exported `regulatory_set_wiphy_regd_sync` and `KBUILD_EXTRA_SYMBOLS`; failure was in staged backports header integration. Run #27 artifact list was empty.
+- No new source correction is made in this review: run #28 is testing the existing e098 correction, and its module compile has not begun.
+- Next: retrieve complete logs after completion; check compatibility macro/header ordering, compiler result and MODPOST. If successful, verify kernel ABI, MIPS big-endian ELF and vermagic, then download and inspect the actual IPK. If failed, patch only the first genuine cause and verify the resulting push-triggered run.
