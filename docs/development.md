@@ -23,7 +23,7 @@ These are required target constraints, not evidence of a successful package buil
 
 **No successful build and no verified IPK artifact have been established.**
 
-The latest fully documented build failure is run 17, ID `46828979583`, tested commit `06cb004b8ff417c9f0a6bea69baa9322e270b750`. It compiled the driver objects and linked `8812eu.o`, but failed during MODPOST because `regulatory_set_wiphy_regd_sync_rtnl` was undefined. OpenWrt 22.03's cfg80211 implementation is from backports 5.15.92 despite the base kernel being 5.10.176.
+The last failure that reached RTL8812EU C object compilation was run 17, ID `46828979583`, tested commit `06cb004b8ff417c9f0a6bea69baa9322e270b750`. It compiled the driver objects and linked `8812eu.o`, but failed during MODPOST because `regulatory_set_wiphy_regd_sync_rtnl` was undefined. The newer run #23 failed earlier, during the kernel make invocation in `Build/Compile`, before RTL8812EU C compilation.
 
 Commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` was made to address that mismatch by selecting `regulatory_set_wiphy_regd_sync()` and surrounding the call with `wiphy_lock()/wiphy_unlock()`. This is a proposed compatibility fix; it is **not yet validated by a confirmed successful subsequent workflow run**.
 
@@ -81,11 +81,11 @@ See [build-log.md](build-log.md) for the chronological run/failure record.
 
 ## Next actions
 
-1. Inspect the push-triggered workflow for fix commit `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`; confirm the exact job steps and complete log.
-2. If it failed, diagnose the first genuine fatal error from the full log. Do not patch based on warnings or stale runs.
-3. Compare the working OpenIPC build configuration/source patches against this OpenWrt build, especially cfg80211/backports compatibility.
-4. Apply the smallest justified fix on this branch and ensure a new workflow is actually triggered.
-5. Continue until the full artifact and all ABI/module checks above pass.
+1. Inspect run #24 (commit `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`) through completion and retrieve its complete job log.
+2. Confirm that the corrected single-backslash recipe continuations allow the external kernel make to start; then diagnose the first real C compile or MODPOST failure, if any.
+3. Continue with the existing MIPS big-endian, exact kernel ABI, and vermagic checks.
+4. Inspect the uploaded artifact itself, including IPK control metadata, package architecture/dependencies, embedded module identity, and `build-info.txt`, before declaring success.
+5. Update this document and `build-log.md` from the actual run evidence.
 
 ## Access and operating constraints
 
@@ -119,3 +119,21 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Started: 2026-12-02 14:22:46 UTC (15:22:46 Europe/Berlin).
 - At the time this note was written, GitHub reported the run as queued. The 45-minute follow-up is scheduled for 2026-12-02 16:07:46 Europe/Berlin.
 - No compile or artifact result is available yet.
+
+
+## Latest review — 2026-12-02
+
+### Run 23 — Build/Compile recipe stopped before driver C compilation
+
+- Run ID: `46901883297`; commit: `58c16a04bf0494fe25d0ab3472396d9243da59ae`.
+- Result: failed. Checkout, dependency installation, matching OpenWrt source preparation, target configuration, cache restore, host tools/toolchain, kernel compilation, and cache save all passed. The cfg80211 source preparation no longer failed.
+- First fatal error in the complete job log: `make[3]: *** No rule to make target '\\'. Stop.`
+- Root cause: the three trailing line continuations in `Build/Compile` contained **two literal backslashes** each. The shell therefore passed a literal backslash as a make target instead of continuing the command. This is a package Makefile recipe defect, not an RTL8812EU compiler or cfg80211 error.
+- Corrective commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`, message `fix: correct kernel make recipe continuations`. Each continuation now has exactly one trailing backslash. The updated file was fetched again and the three lines were verified to contain one backslash each.
+
+### Run 24 — corrected kernel make recipe under test
+
+- Run ID: `46911384169`; commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`.
+- GitHub Actions confirmed a new push-triggered run for the corrective commit.
+- Latest observed state: job `build` is in progress; checkout succeeded and dependency installation was running. OpenWrt source preparation, driver compilation, ABI checks, and artifact upload had not yet completed.
+- No successful driver compile, ABI verification, or IPK artifact is established.
