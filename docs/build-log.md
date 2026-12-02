@@ -65,19 +65,21 @@ Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `buil
 
 **No successful RTL8812EU build is verified. No installable IPK artifact is verified.**
 
-Latest completed run: #26, ID 46931466590, job 143641008636, commit aa8dece51a172288651c18980e1f753cbf1b609b. The complete job log confirms that the OpenWrt host tools, MIPS toolchain, kernel compile, cache save, and mac80211/cfg80211 backports build passed. The corrected file path $(KERNEL_BUILD_DIR)/symvers/mac80211.symvers existed, so the path fix from run #25 was valid.
+Latest completed run is #27: ID `46935389080`, job `143655526083`, tested commit `e685ef0b597c2e64f2e3a6073f157af3eefdab9e`. The complete job log was retrieved. Steps 1–9 passed, including OpenWrt host tools, MIPS toolchain, kernel compilation, mac80211/cfg80211 backports, and cache save.
 
-Run #26's first genuine failure was the symbol preflight for regulatory_set_wiphy_regd_sync_rtnl. That legacy 5.10 API symbol is absent from the 5.15.92 backports Module.symvers. The RTL8812EU compiler and MODPOST were not invoked; all ABI/ELF/vermagic steps and artifact upload were skipped.
+The cfg80211 backports symbol import passed its preflight. The merged `symvers/mac80211.symvers` file existed, printed `regulatory_set_wiphy_regd_sync` as an `EXPORT_SYMBOL`, passed the grep, and was passed to the external module build through `KBUILD_EXTRA_SYMBOLS`.
 
-The API mismatch is now addressed in commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e: the Makefile verifies and pre-includes the staged backports autoconf/cfg80211 headers, changes the target-specific regulatory call to regulatory_set_wiphy_regd_sync() with wiphy locking, and checks/imports that matching symbol from the merged backports symvers file.
+The first genuine failure occurred in step 10 during the first C compilation: staged `net/cfg80211.h` saw `LINUX_VERSION_IS_LESS` undefined, then reported missing newer nl80211 and rfkill definitions. The global `-I.../usr/include/mac80211` path also shadowed the Realtek driver's own `include/sta_info.h` with the staged mac80211 header. Driver compilation did not complete; MODPOST and all final checks were skipped. Run #27 uploaded no artifacts.
 
-Push-triggered run #27, ID 46935389080, job 143655526083, is testing that change. At the latest inspection (2026-12-02 19:02:52 Europe/Berlin), setup, checkout and dependencies had passed; matching source preparation was in progress. Driver compile/MODPOST and all final checks remain pending.
+Commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707` updates the package Makefile with a narrow Linux 5.10 compatibility header, staged backports headers pre-included in dependency order, and no global mac80211/backport `-I` paths. It retains the synchronous 5.15 regulatory API, wiphy locking, and merged symvers import.
 
-Run #25 uploaded no artifacts; run #26 also failed before package compilation and uploaded no artifacts. Do not claim a successful build or IPK until a later workflow passes and its actual artifact is downloaded and inspected.
+The commit is present at the head of `ci/gl-ar300m-nand`. As of 2026-12-02 20:10:52 Europe/Berlin, no GitHub Actions run or check run had been registered for e098; the latest Actions run list still ended at #27. Push-trigger verification is pending. Do not claim a new run was triggered until GitHub reports it.
+
+Run #25, #26, and #27 uploaded no artifacts. Do not claim a successful build or IPK until a later workflow passes and its actual artifact is downloaded and inspected.
 
 ## Session/tooling limitation
 
-The connected GitHub integration can list Actions runs and retrieve complete logs for known job IDs. Pushes to the package Makefile path trigger this workflow automatically. Always verify run status and artifact contents rather than assuming a push succeeded.
+The connected GitHub integration can list Actions runs and retrieve complete logs for known job IDs. The workflow is configured for pushes affecting package/rtl8812eu/**, but commit e098 had no associated Actions run/check suite at the latest check (2026-12-02 20:10:52 Europe/Berlin). Verify each push-triggered run rather than assuming it exists; the current connector exposes no manual workflow-dispatch action.
 
 
 ### CI cache implementation — 2026-12-02
@@ -177,11 +179,21 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - The matching backports 5.15 API exports regulatory_set_wiphy_regd_sync; its header also provides wiphy_lock()/wiphy_unlock(). Run #24's attempt to use these APIs failed because the external driver still saw the base 5.10 header.
 - Corrective commit: e685ef0b597c2e64f2e3a6073f157af3eefdab9e. The package Makefile now checks for the staged backports header/autoconf, pre-includes them for the external module, selects the synchronous 5.15 API with wiphy locking, prints the matching regulatory exports, and requires regulatory_set_wiphy_regd_sync in the merged symvers file.
 
-### Run 27 — staged backports header/API fix under test
+### Run 27 — symvers import passed; cfg80211 header compile failed
 
-- Run ID: 46935389080; tested commit: e685ef0b597c2e64f2e3a6073f157af3eefdab9e; job ID: 143655526083.
-- Trigger: confirmed push event to ci/gl-ar300m-nand.
-- Started: 2026-12-02 18:01:43 UTC (19:01:43 Europe/Berlin).
-- At 2026-12-02 19:06:27 Europe/Berlin, steps 1–6 had passed through cache restore; host tools and the MIPS toolchain were in progress. Package configuration, host/toolchain/kernel compilation, RTL8812EU compile/MODPOST, ABI checks, and artifact upload were pending.
-- Next: retrieve the complete log after completion; verify the new symbol preflight and actual header selection; inspect the first C compiler/MODPOST result; continue through ABI, MIPS big-endian ELF, vermagic, and downloaded IPK inspection.
-- No successful build or IPK is claimed.
+- Run ID: `46935389080`; tested commit: `e685ef0b597c2e64f2e3a6073f157af3eefdab9e`; job ID: `143655526083`.
+- Trigger: confirmed push event to `ci/gl-ar300m-nand`; result: failure in step 10, `Compile RTL8812EU module`.
+- Complete job log retrieved and inspected. Steps 1–9 passed: checkout, dependencies, source preparation, target configuration, cache restore, host tools/MIPS toolchain, matching kernel compile, backports build, and cache save.
+- The package found `build_dir/target-mips_24kc_musl/linux-ath79_nand/symvers/mac80211.symvers`. The log printed the `regulatory_set_wiphy_regd_sync` line as `EXPORT_SYMBOL`; the required-symbol grep passed. The external-module command passed that same path via `KBUILD_EXTRA_SYMBOLS`.
+- First fatal compiler error at 2026-12-02 18:23:31 UTC: `LINUX_VERSION_IS_LESS` was undefined at staged `mac80211/net/cfg80211.h:14`. Follow-on errors showed incomplete `nl80211_sae_pwe_mechanism`, `nl80211_sar_type`, and `rfkill_hard_block_reasons`, plus missing `RFKILL_HARD_BLOCK_SIGNAL` and newer nl80211 commands.
+- A second independent include-order defect was visible: the global staged mac80211 include directory supplied `sta_info.h` ahead of the vendor driver's `include/sta_info.h`, producing enum/macro and structure errors in `core/rtw_cmd.o`.
+- RTL8812EU compilation did not complete; external link/MODPOST, ABI/ELF/vermagic checks, and artifact upload were skipped. Artifact list for run #27 was empty. No IPK exists from this run.
+
+### Commit e0982bdb — cfg80211 header isolation correction
+
+- Commit: `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`; parent: `7f886c8f940e33f189299fe47d6391ea208f6799`.
+- The package Makefile now generates a small compatibility header defining `LINUX_VERSION_IS_LESS` from the target's `LINUX_VERSION_CODE` and the rfkill reason enum missing from Linux 5.10 but expected by cfg80211 5.15.
+- It pre-includes staged `nl80211` UAPI, `ieee80211`, `regulatory`, and `cfg80211` headers in order. It removes the broad staged mac80211/backport `-I` paths so the vendor's `sta_info.h` is no longer shadowed.
+- The synchronous `regulatory_set_wiphy_regd_sync()` call with wiphy locking and the merged `mac80211.symvers` preflight/import remain unchanged.
+- The commit is present on `ci/gl-ar300m-nand`. As of 2026-12-02 20:10:52 Europe/Berlin, `fetch_commit_workflow_runs(event=push)` returned no runs, the commit check-runs list was empty, and the repository's latest Actions run remained #27. A run for e098 is **not confirmed**.
+- Next: verify the push-triggered run. If it remains absent, ask the repository owner to manually dispatch the existing workflow; the current connector has no dispatch action. Once a run exists, inspect its complete logs and continue through driver compile/MODPOST, ABI/ELF/vermagic, and actual IPK download/inspection.
