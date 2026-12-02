@@ -92,3 +92,13 @@ The GitHub integration used for this work can fetch repository files and logs fo
 - Host tools, MIPS toolchain, target kernel compile and cache save all completed.
 - Fix commit: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`. Replaced the regex with a literal old-block/new-block replacement and an exact occurrence-count assertion.
 - Next: verify the new push run passes preparation and reaches driver compilation. No package artifact exists yet.
+
+
+### Run 22 — exact-block matcher fix under test
+
+- Run ID: `46887834401`
+- Commit: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`
+- Push-triggered automatically by the Makefile fix.
+- At 2026-12-02 13:06 UTC, job was in progress in the OpenWrt source preparation step; checkout and apt dependency installation had passed.
+- Logs were not yet downloadable while the job was active.
+- Pending: cache restore, host/toolchain, kernel, driver compile, ABI verification and artifact upload. No success is established.
