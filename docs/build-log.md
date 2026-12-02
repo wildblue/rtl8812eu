@@ -67,7 +67,7 @@ Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `buil
 
 Latest completed run: #25, ID `46924758630`, commit `b67262892b418fbd7b424333d03db975f9dec758`. It passed the OpenWrt host/toolchain/kernel and mac80211 backports build, but failed before RTL8812EU compilation because the package Makefile checked the wrong location for the generated backports symbol table. The log shows OpenWrt moving the merged file to `build_dir/target-mips_24kc_musl/linux-ath79_nand/symvers/mac80211.symvers`; the recipe checked the old `backports-5.15.92-1/Module.symvers` path.
 
-The smallest correction is commit `aa8dece51a172288651c18980e1f753cbf1b609b`, which points the existence check, required-symbol grep, and `KBUILD_EXTRA_SYMBOLS` at `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`. Push-triggered run #26, ID `46931466590`, is testing that change. At the latest inspection, job `143641008636` was in progress in target configuration after checkout, dependency installation, and source preparation passed.
+The smallest correction is commit `aa8dece51a172288651c18980e1f753cbf1b609b`, which points the existence check, required-symbol grep, and `KBUILD_EXTRA_SYMBOLS` at `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`. Push-triggered run #26, ID `46931466590`, is testing that change. At the latest inspection, job `143641008636` was in progress in **Build OpenWrt host tools and MIPS toolchain**. Steps 1–6, including target configuration and cache restore, had passed.
 
 The driver compile/MODPOST, kernel ABI, MIPS machine, big-endian ELF, vermagic, artifact upload, and actual IPK inspection are still pending. Run #25 produced no artifact.
 
@@ -168,6 +168,6 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Run ID: `46931466590`; tested commit: `aa8dece51a172288651c18980e1f753cbf1b609b`; job ID: `143641008636`.
 - Trigger: push to `ci/gl-ar300m-nand`; GitHub API confirms event `push`.
 - Started: 2026-12-02 17:06:14 UTC (18:06:14 Europe/Berlin).
-- Latest observed state: in progress. Setup, checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation passed; target configuration was still running. Cache restore, kernel/toolchain, driver compile/MODPOST, verification, and artifact upload were pending.
+- Latest observed state: in progress. Steps 1–6 passed: setup, checkout, dependency installation, matching source preparation, target configuration, and cache restore. Step 7, Build OpenWrt host tools and MIPS toolchain, was in progress. Kernel compile, driver compile/MODPOST, verification, and artifact upload were pending.
 - Next: retrieve the complete log after completion. Confirm the symvers preflight and symbol match, then inspect the first compiler/MODPOST outcome. If all build checks pass, download and inspect the actual IPK and its contents.
 - No successful driver compile, ABI/ELF/vermagic verification, or IPK artifact is claimed.
