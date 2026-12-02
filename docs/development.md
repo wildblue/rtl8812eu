@@ -199,3 +199,13 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Branch history confirms commit e098 is present at `ci/gl-ar300m-nand`.
 - As of 2026-12-02 20:10:52 Europe/Berlin, no Actions run or check run existed for e098; the latest run list still ended at #27. Push-trigger verification is pending, not passed.
 - Next: verify a run for e098; if none appears, request a manual workflow dispatch from the repository owner. Then inspect complete logs and continue compile/MODPOST and final artifact verification.
+
+
+## Review update — 2026-12-02 20:59 Europe/Berlin
+
+- GitHub has now confirmed the push-triggered workflow for commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`: run **#28**, ID `46949041116`, job `143705019471`. This supersedes the earlier note that no run was registered; that note was accurate at its earlier observation time.
+- Run #28 is still in progress. Verified completed steps 1–8: runner setup, checkout, dependencies, matching GL source preparation, target configuration, cache restore, host tools/MIPS toolchain, and matching kernel compilation. Step 9 (cache save) was still in progress on the latest poll. Driver compile, MODPOST, ABI/ELF/vermagic checks and artifact upload have not started.
+- Live job-log retrieval is not yet available while the job runs. No new compiler failure or success can be reported. No Makefile change is justified before the run reaches the module step.
+- Current package Makefile matches commit e098: it checks/uses `symvers/mac80211.symvers`, expects exported `regulatory_set_wiphy_regd_sync`, adds a narrow 5.10 compatibility header, pre-includes staged 5.15 backports headers, and no longer adds broad mac80211 include search paths. Run #27 had verified the symbol-table path/export/import but failed in the first C compilation before this header-isolation correction.
+- Run #27 (ID `46935389080`, job `143655526083`) is conclusively failed; its artifact list was empty. No successful module or IPK is verified.
+- Next: poll run #28; when complete retrieve the entire job log, identify the first fatal diagnostic, inspect MODPOST, and only then decide whether a minimal fix is warranted. If it passes, verify kernel ABI, MIPS machine, big-endian ELF and vermagic, download the run artifact and inspect the IPK archive/control metadata and embedded module.
