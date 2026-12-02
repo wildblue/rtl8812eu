@@ -90,3 +90,13 @@ See [build-log.md](build-log.md) for the chronological run/failure record.
 ## Access and operating constraints
 
 Use only permissions actually granted by GitHub. If workflow listing, dispatch, or log retrieval is unavailable, state that exact limitation. Do not claim background execution between conversations. Do not change router firmware, merge branches, or publish releases.
+
+
+### Run 22 — exact-block matcher fix under test
+
+- Run ID: `46887834401`
+- Commit: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`
+- Trigger: push to `ci/gl-ar300m-nand` after the package Makefile fix.
+- Observed status at 2026-12-02 13:06 UTC: in progress; checkout and dependency installation passed; OpenWrt source preparation was still running. Later build and driver steps had not started at the time of inspection.
+- The run log endpoint was not yet available while the job was running.
+- No build success or package artifact is claimed. Continue by polling run 22 and inspecting the first driver compile/MODPOST result.
