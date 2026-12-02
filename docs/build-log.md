@@ -80,3 +80,15 @@ The GitHub integration used for this work can fetch repository files and logs fo
 - Split kernel compilation from external driver compilation. The cache is saved only after `make target/linux/compile` succeeds and before the driver compile begins. This preserves the expensive kernel/toolchain work even if the driver later fails at compile or MODPOST.
 - Expected effect: first run still performs the full build; later runs restore the cached build tree and let OpenWrt make rebuild only invalidated components.
 - Validation state: workflow YAML and cache behavior have not yet been exercised by a completed Actions run. Actual cache hit, cache size, and elapsed-time reduction remain to be measured. No build success or IPK is implied by this CI optimization.
+
+
+### Run 21 — cfg80211 patch matcher failure
+
+- Run ID: `46881076580`
+- Commit: `b0615433769317b511fcd41d892624f386b0ca0b`
+- Result: failed before driver C compilation in `Build/Prepare`.
+- Fatal error: `AssertionError: expected one cfg80211 compatibility block, found 0`.
+- Cause: the Python regular expression had double-escaped metacharacters and whitespace tokens. It did not match the actual tab-indented source block in the pinned `wifi_regd.c`.
+- Host tools, MIPS toolchain, target kernel compile and cache save all completed.
+- Fix commit: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`. Replaced the regex with a literal old-block/new-block replacement and an exact occurrence-count assertion.
+- Next: verify the new push run passes preparation and reaches driver compilation. No package artifact exists yet.
