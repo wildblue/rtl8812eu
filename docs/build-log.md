@@ -132,5 +132,5 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Run ID: `46911384169`
 - Commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`
 - Trigger: confirmed push event for the Makefile correction.
-- Latest observed state: `in_progress`; checkout passed and dependency installation was in progress. Later compile, ABI checks, and artifact upload were still pending.
+- Latest observed state: `in_progress`; checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation passed; target configuration was in progress. Cache restore, host/toolchain build, kernel compile, RTL8812EU compile, ABI checks, and artifact upload were still pending.
 - No successful build or IPK artifact is verified. Next: inspect run #24's complete job log after completion and proceed from the first actual compiler/MODPOST/verification error.
