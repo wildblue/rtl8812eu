@@ -136,5 +136,5 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 
 - Run ID: `46911384169`; commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`.
 - GitHub Actions confirmed a new push-triggered run for the corrective commit.
-- Latest observed state: job `build` is in progress; checkout succeeded and dependency installation was running. OpenWrt source preparation, driver compilation, ABI checks, and artifact upload had not yet completed.
+- Latest observed state: job `build` is in progress; checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation have passed. Target configuration is in progress. Cache restore, host/toolchain build, kernel compile, RTL8812EU compile, ABI checks, and artifact upload are still pending.
 - No successful driver compile, ABI verification, or IPK artifact is established.
