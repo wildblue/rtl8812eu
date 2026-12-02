@@ -35,31 +35,7 @@ define Build/Prepare
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	# OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176.
 	# Match the vendor driver's version-gated block without depending on its indentation.
-	python3 - <<'PY'
-from pathlib import Path
-import re
-
-path = Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c")
-source = path.read_text()
-pattern = re.compile(
-    r"(?m)^[ \\t]*#if \\(LINUX_VERSION_CODE >= KERNEL_VERSION\\(5, 12, 0\\)\\)[ \\t]*\\n"
-    r"[ \\t]*ret = regulatory_set_wiphy_regd_sync\\(wiphy, regd\\);[ \\t]*\\n"
-    r"[ \\t]*#else[ \\t]*\\n"
-    r"[ \\t]*ret = regulatory_set_wiphy_regd_sync_rtnl\\(wiphy, regd\\);[ \\t]*\\n"
-    r"[ \\t]*#endif"
-)
-replacement = """#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */
-	wiphy_lock(wiphy);
-	ret = regulatory_set_wiphy_regd_sync(wiphy, regd);
-	wiphy_unlock(wiphy);
-#else
-	ret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);
-#endif"""
-source, count = pattern.subn(replacement, source, count=1)
-if count != 1:
-    raise SystemExit(f"expected exactly one cfg80211 compatibility block, found {count}")
-path.write_text(source)
-PY
+	python3 -c 'import pathlib,re; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); pattern=r"(?m)^[ \\t]*#if \\(LINUX_VERSION_CODE >= KERNEL_VERSION\\(5, 12, 0\\)\\)[ \\t]*\\n[ \\t]*ret = regulatory_set_wiphy_regd_sync\\(wiphy, regd\\);[ \\t]*\\n[ \\t]*#else[ \\t]*\\n[ \\t]*ret = regulatory_set_wiphy_regd_sync_rtnl\\(wiphy, regd\\);[ \\t]*\\n[ \\t]*#endif"; replacement="#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */\\n\\twiphy_lock(wiphy);\\n\\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\\n\\twiphy_unlock(wiphy);\\n#else\\n\\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\\n#endif"; s,n=re.subn(pattern,replacement,s,count=1); assert n == 1, f"expected one cfg80211 compatibility block, found {n}"; p.write_text(s)'
 	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 	grep -q 'wiphy_lock(wiphy)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 endef
