@@ -147,3 +147,14 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Diagnosis: both candidate call paths are currently known to fail on this target: the vendor `*_rtnl` path reaches MODPOST but is not exported/resolved; the attempted non-`_rtnl` API and wiphy lock path does not compile against the actual headers. Need inspect the pinned OpenWrt cfg80211 backports source/header and symbol exports before selecting a replacement.
 - No speculative source fix committed. ABI/module architecture/endianness/vermagic checks and artifact upload were skipped. No IPK exists from this run.
 - Next: inspect the exact backports declarations, implementation and `Module.symvers`/export map, and driver registration lifecycle; implement the smallest valid API/lifecycle adjustment; push and verify the resulting Actions run.
+
+
+### Run 25 — import cfg80211 backports Module.symvers (validation pending)
+
+- Corrective commit: `b67262892b418fbd7b424333d03db975f9dec758` (`fix: import cfg80211 backports symbols for MODPOST`).
+- Push-triggered Actions run #25: ID `46924758630`, URL https://github.com/wildblue/rtl8812eu/actions/runs/46924758630.
+- The exact OpenWrt source revision pins cfg80211/mac80211 to backports `5.15.92-1`. Run 24 proved that the 5.10-compatible `regulatory_set_wiphy_regd_sync_rtnl` declaration is present in the headers (the compiler suggested it), while run 17's MODPOST reported it undefined. The previous external-module command did not supply the backports package's `Module.symvers`; the new Makefile explicitly checks the backports symvers file and the exact symbol entry, then supplies it using `KBUILD_EXTRA_SYMBOLS`.
+- The driver call's RTNL requirement is already satisfied by the original vendor code: asynchronous regulatory updates acquire RTNL in `rtw_update_wiphy_regd()`; the synchronous regulatory-notifier path enters with RTNL held and passes `rtnl_lock_needed=false`.
+- At the latest check (2026-12-02 16:21:49 UTC), run #25 job `143616205075` was in progress in dependency installation. Checkout passed. Kernel/toolchain and driver compilation had not yet been reached.
+- This run will determine whether the backports symbol table resolves the earlier MODPOST failure. No successful compile, ABI check, ELF endianness/architecture check, vermagic check, IPK upload, or artifact inspection is yet verified.
+- Next: retrieve the complete run #25 job log after completion; follow the first genuine error. If it passes MODPOST, verify the expected kernel package ABI, MIPS ELF big-endianness and Linux 5.10.176 vermagic, then download and inspect the actual IPK and its control metadata.
