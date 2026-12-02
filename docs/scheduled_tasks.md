@@ -27,3 +27,16 @@ The one-time follow-up for run #23 was executed. It inspected the completed run 
 
 - **2026-12-02 16:07:46 Europe/Berlin — completed:** Run #23 reviewed. Its first fatal error was the literal backslash make target caused by doubled recipe continuations. Fix committed as `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; push-triggered run #24 (`46911384169`) confirmed.
 - **Next engineering action:** inspect run #24 through completion. This is a live workflow follow-up, not a separately scheduled task; do not mark the project complete until its IPK artifact is downloaded and inspected.
+
+
+### Run 24 follow-up — cfg80211 backports investigation
+
+- Reviewed: 2026-12-02 17:10 Europe/Berlin.
+- Run #24 (ID `46911384169`) completed with failure. Full job log retrieved and inspected.
+- The Makefile continuation fix is confirmed: driver C compilation now starts and compiles many objects.
+- First compiler failure is in `wifi_regd.c`: `wiphy_lock`, `regulatory_set_wiphy_regd_sync`, and `wiphy_unlock` are undeclared in the actual OpenWrt 22.03 cfg80211 backports headers.
+- Historical run 17 confirms that the vendor `regulatory_set_wiphy_regd_sync_rtnl` call compiles but fails MODPOST as an undefined symbol.
+- Not yet done: no source fix committed, no new workflow triggered, no ABI checks, no IPK artifact inspection. Do not mark these complete.
+- Required next actions: inspect exact pinned backports headers/source and symbol export map/`Module.symvers`; inspect when the driver's wiphy is registered and whether its regulatory domain can be applied at that point; select a declared and exported API or a lifecycle-correct refactor; make the smallest evidence-backed change; push and verify the new run; continue through MODPOST, ABI/ELF/endianness/vermagic checks, upload, and IPK inspection.
+- User feedback: use `docs/feedback_request.md` for genuine authorization/decision questions. No user decision is currently required merely to investigate the target kernel API.
+- Next review task: one-time ChatGPT task due 2026-12-02 17:55 Europe/Berlin (45 minutes after this review). This file records the plan; the ChatGPT task automation must also be confirmed separately.
