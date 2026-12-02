@@ -182,6 +182,6 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Run ID: 46935389080; tested commit: e685ef0b597c2e64f2e3a6073f157af3eefdab9e; job ID: 143655526083.
 - Trigger: confirmed push event to ci/gl-ar300m-nand.
 - Started: 2026-12-02 18:01:43 UTC (19:01:43 Europe/Berlin).
-- At 2026-12-02 19:02:52 Europe/Berlin, setup, checkout, and dependencies had passed; source preparation was in progress. Package configuration, host/toolchain/kernel compilation, RTL8812EU compile/MODPOST, ABI checks, and artifact upload were pending.
+- At 2026-12-02 19:06:27 Europe/Berlin, steps 1–6 had passed through cache restore; host tools and the MIPS toolchain were in progress. Package configuration, host/toolchain/kernel compilation, RTL8812EU compile/MODPOST, ABI checks, and artifact upload were pending.
 - Next: retrieve the complete log after completion; verify the new symbol preflight and actual header selection; inspect the first C compiler/MODPOST result; continue through ABI, MIPS big-endian ELF, vermagic, and downloaded IPK inspection.
 - No successful build or IPK is claimed.
