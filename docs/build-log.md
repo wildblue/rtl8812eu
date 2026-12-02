@@ -70,3 +70,13 @@ The next task is to establish whether a workflow for commit `bfa16a0a6e7dd49b025
 ## Session/tooling limitation
 
 The GitHub integration used for this work can fetch repository files and logs for a known job ID, but the available actions in this session do not include listing workflow runs or dispatching a workflow. Thus an unknown later run cannot be discovered or manually dispatched through those actions here. Report this limitation plainly; do not imply that a background build is running.
+
+
+### CI cache implementation — 2026-12-02
+
+- Commit: `4dd106170c05350ee8fafd0fccc85226a823c864`
+- Added GitHub Actions cache restore/save for OpenWrt downloads, host tools, MIPS toolchain, target staging files, and host/toolchain/target build directories.
+- Cache identity is tied to runner OS, pinned OpenWrt revision, pinned GL infrastructure-builder revision, and the RTL8812EU package Makefile hash. A compatible restore prefix supports reuse when the package recipe changes.
+- Split kernel compilation from external driver compilation. The cache is saved only after `make target/linux/compile` succeeds and before the driver compile begins. This preserves the expensive kernel/toolchain work even if the driver later fails at compile or MODPOST.
+- Expected effect: first run still performs the full build; later runs restore the cached build tree and let OpenWrt make rebuild only invalidated components.
+- Validation state: workflow YAML and cache behavior have not yet been exercised by a completed Actions run. Actual cache hit, cache size, and elapsed-time reduction remain to be measured. No build success or IPK is implied by this CI optimization.
