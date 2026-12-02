@@ -27,7 +27,7 @@ The latest fully documented build failure is run 17, ID `46828979583`, tested co
 
 Commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` was made to address that mismatch by selecting `regulatory_set_wiphy_regd_sync()` and surrounding the call with `wiphy_lock()/wiphy_unlock()`. This is a proposed compatibility fix; it is **not yet validated by a confirmed successful subsequent workflow run**.
 
-The connected GitHub tools available in this session can read files and inspect individual known run/job IDs, but do not expose a workflow-run listing or workflow-dispatch action. Therefore run 18 (or any later run) has not been independently confirmed here. Do not infer that a push-triggered run started merely because a commit was pushed.
+The connected GitHub tools can inspect workflow runs through the repository Actions API URL, fetch known job IDs/logs, and update repository files. A workflow dispatch action is not available. Always verify that a push-triggered run actually exists before describing it as started.
 
 ## Build pipeline
 
@@ -67,9 +67,21 @@ Do not claim success based only on compilation or an artifact-upload step.
 
 See [build-log.md](build-log.md) for the chronological run/failure record.
 
+
+### Run 21 — cfg80211 preparation patch did not match
+
+- Run ID: `46881076580`
+- Commit: `b0615433769317b511fcd41d892624f386b0ca0b`
+- Result: failed in `Compile RTL8812EU module`, before C compilation.
+- First fatal error: `AssertionError: expected one cfg80211 compatibility block, found 0` in the package `Build/Prepare` command.
+- Root cause: the Python regular expression in the Makefile was over-escaped. It searched for literal backslash sequences rather than tabs, parentheses, and line breaks in the pinned source file. The source block was present; the patch matcher was wrong.
+- The OpenWrt host tools, MIPS toolchain, kernel compile, and cache-save steps all completed successfully in this run.
+- Fix committed: `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`, replacing the fragile regex with an exact, asserted source-block replacement against the pinned driver revision.
+- Validation state: the fix is committed and should trigger a new push workflow. The next run must confirm that Build/Prepare passes, then evaluate the actual C compile/MODPOST result. No IPK has yet been verified.
+
 ## Next actions
 
-1. Confirm whether a workflow run for commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` or later exists, and obtain its complete job log.
+1. Inspect the push-triggered workflow for fix commit `1ce8fb25a78511ddea954aa45ed08ecc86cb323e`; confirm the exact job steps and complete log.
 2. If it failed, diagnose the first genuine fatal error from the full log. Do not patch based on warnings or stale runs.
 3. Compare the working OpenIPC build configuration/source patches against this OpenWrt build, especially cfg80211/backports compatibility.
 4. Apply the smallest justified fix on this branch and ensure a new workflow is actually triggered.
