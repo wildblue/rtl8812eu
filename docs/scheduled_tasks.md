@@ -17,7 +17,7 @@ Treat this as a lightweight, cron-inspired task ledger:
 
 | Task | Due (Europe/Berlin) | Cron-style / trigger | Objective | Status |
 |---|---|---|---|---|
-| Revisit GitHub Actions run #23 | 2026-12-02 16:07:46 | One-time: `46 7 16 2 12 *` (date-scoped; not a recurring cron job) — 45 minutes after workflow run #23 started at 15:22:46 | Revisit the latest workflow and full logs; evaluate run #23; identify the first genuine failure or verify its success; apply the smallest justified bugfix; push and confirm a new workflow run when needed; continue until driver compilation, ABI/ELF/endianness/vermagic validation, and IPK artifact inspection all pass. Update `docs/development.md`, `docs/build-log.md`, and this schedule. | **Scheduled** |
+| Revisit GitHub Actions run #23 | 2026-12-02 16:07:46 | One-time at 2026-12-02 16:07:46 (cron-style minute precision: `7 16 2 12 *`; disable/remove after completion because standard cron repeats yearly) — 45 minutes after workflow run #23 started at 15:22:46 | Revisit the latest workflow and full logs; evaluate run #23; identify the first genuine failure or verify its success; apply the smallest justified bugfix; push and confirm a new workflow run when needed; continue until driver compilation, ABI/ELF/endianness/vermagic validation, and IPK artifact inspection all pass. Update `docs/development.md`, `docs/build-log.md`, and this schedule. | **In progress** — workflow #23 is currently in the configure step; revisit remains scheduled |
 
 ## Active reminder
 
