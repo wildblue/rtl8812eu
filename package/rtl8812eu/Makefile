@@ -34,18 +34,18 @@ define Build/Prepare
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	# cfg80211 is an OpenWrt backports module; import its symbols during external-module MODPOST.
-
 endef
 
 define Build/Compile
-	test -s "$(KERNEL_BUILD_DIR)/backports-5.15.92-1/Module.symvers"
-	grep -Eq '[[:space:]]regulatory_set_wiphy_regd_sync_rtnl[[:space:]]' "$(KERNEL_BUILD_DIR)/backports-5.15.92-1/Module.symvers"
+	# OpenWrt's mac80211 package moves its merged backports Module.symvers here after MODPOST.
+	test -s "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
+	grep -Eq '[[:space:]]regulatory_set_wiphy_regd_sync_rtnl[[:space:]]' "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
 		ARCH="$(LINUX_KARCH)" \
 		CROSS_COMPILE="$(TARGET_CROSS)" \
-		KBUILD_EXTRA_SYMBOLS="$(KERNEL_BUILD_DIR)/backports-5.15.92-1/Module.symvers" \
+		KBUILD_EXTRA_SYMBOLS="$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers" \
 		CONFIG_PLATFORM_I386_PC=n \
 		CONFIG_RTL8822E=y \
 		CONFIG_RTL8822EU=m \
