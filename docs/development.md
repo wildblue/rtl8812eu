@@ -33,7 +33,15 @@ The connected GitHub tools available in this session can read files and inspect 
 
 Workflow: `.github/workflows/build-gl-ar300m-nand.yml`
 
-It is configured for pushes to `ci/gl-ar300m-nand` affecting the workflow/package/include paths and for manual dispatch. It pins the OpenWrt and GL infrastructure-builder revisions, configures the GL-AR300M NAND target, builds host tools/toolchain, compiles the kernel and external module, checks ABI/ELF/vermagic, and uploads an artifact.
+It is configured for pushes to `ci/gl-ar300m-nand` affecting the workflow/package/include paths and for manual dispatch. It pins the OpenWrt and GL infrastructure-builder revisions, configures the GL-AR300M NAND target, restores compatible OpenWrt build caches, builds incrementally, checks ABI/ELF/vermagic, and uploads an artifact.
+
+### Incremental build cache (added 2026-12-02)
+
+The workflow now uses `actions/cache/restore@v4` and `actions/cache/save@v4` to preserve the OpenWrt download directory, host tools, MIPS toolchain, target staging directory, and host/toolchain/target build directories. The cache key is scoped to the runner OS, exact pinned OpenWrt and GL builder revisions, and the RTL8812EU package Makefile hash. A restore-key prefix permits reuse of a compatible toolchain/kernel cache when only the package recipe changes.
+
+The cache is saved immediately after `make target/linux/compile` succeeds and before compiling the external driver. This is deliberate: a later driver compile or MODPOST failure should not throw away the expensive completed kernel/toolchain work. Subsequent runs still execute OpenWrt's `make tools/install`, `make toolchain/install`, and `make target/linux/compile`, but these should be incremental against the restored state; only the changed driver components should need rebuilding.
+
+The first run after this change still has to populate the cache and therefore remains a full build. Cache effectiveness and actual time savings are not yet verified. GitHub Actions cache limits/eviction may require trimming cached directories if the cache becomes too large. ABI compatibility remains guarded by exact revision-scoped keys and the existing package/module verification steps.
 
 Required final artifact: `rtl8812eu-gl-ar300m-nand`, containing:
 - `kmod-rtl8812eu_*.ipk`
