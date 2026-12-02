@@ -25,7 +25,7 @@ _No user decision is currently blocking the engineering work. The next action is
 - The complete job log shows OpenWrt moving the generated backports `Module.symvers` from `backports-5.15.92-1/Module.symvers` to `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers`.
 - The package Makefile checked the old path after the move, so its `test -s` preflight failed before RTL8812EU compilation.
 - Commit `aa8dece51a172288651c18980e1f753cbf1b609b` changes the preflight, symbol check, and `KBUILD_EXTRA_SYMBOLS` to the actual merged path.
-- Run #26, ID `46931466590`, job `143641008636`, was confirmed as a push-triggered run for that commit. It was still in target configuration at the latest inspection.
+- Run #26, ID `46931466590`, job `143641008636`, was confirmed as a push-triggered run for that commit. It had passed steps 1–6 (through cache restore) and was in step 7, Build OpenWrt host tools and MIPS toolchain, at the latest inspection.
 
 **Required next step:** inspect run #26's complete log. Confirm that the merged file contains `regulatory_set_wiphy_regd_sync_rtnl`, that external-module MODPOST resolves it, and that subsequent ABI/ELF/vermagic checks and artifact inspection pass.
 
