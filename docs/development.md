@@ -77,19 +77,29 @@ The workflow is configured to:
 
 A successful compilation alone is not enough. The final artifact must contain the expected files and match the router's kernel ABI.
 
+## Run 17 — corrective build in progress
+
+- Run: [#17](https://github.com/wildblue/rtl8812eu/actions/runs/46828979583)
+- Run ID: `46828979583`
+- Tested commit: `06cb004b8ff417c9f0a6bea69baa9322e270b750`
+- Status at the latest check (2026-12-02, approximately 07:25 UTC): `in_progress`.
+- Setup, checkout, dependency installation, OpenWrt source preparation, and GL-AR300M NAND configuration have completed successfully.
+- The `Build OpenWrt host tools and MIPS toolchain` step is still running. The driver compile, ABI/module verification, and artifact upload steps are pending.
+- The partial log shows the MIPS GCC 11.2.0 toolchain build underway. Some configuration/download and optional documentation diagnostics have appeared, but the job has continued; none has yet been confirmed as the terminating failure.
+
+Run 17 is the first workflow run testing `CONFIG_PLATFORM_I386_PC=n`. No claim can yet be made that this change fixed the module build.
+
 ## Current status — not yet successful
 
-**No verified successful build or installable IPK exists yet.**
-
-Run 16 failed because both endian-selection macros were enabled. The corrective change is committed on the CI branch, but the subsequent GitHub Actions run must be inspected. Do not infer success from a commit existing, a workflow being present, or a run being queued.
+**No verified successful build or installable IPK exists yet.** Run 16's endian-macro conflict has a targeted correction committed on the CI branch, and run 17 is actively testing it. The latest observed state is an in-progress toolchain build, not a successful package build.
 
 Run 15 (`46756195567`, old commit `86971a5609acedb93218437eae8e4a1e6eea1e64`) is an older build using the obsolete little-endian configuration; do not base further fixes on that run.
 
 ## Next actions
 
-1. Check the newest push-triggered workflow run for commit `06cb004b8ff417c9f0a6bea69baa9322e270b750`.
-2. Inspect the complete job log and identify the first genuine fatal error if it fails.
-3. Make the smallest necessary correction on `ci/gl-ar300m-nand` only, then let the push-triggered workflow rebuild.
+1. Continue monitoring run 17 until it completes or fails.
+2. Inspect the complete job log. If it fails, identify the first genuine fatal error, distinguish it from non-fatal toolchain warnings, and make the smallest correction on `ci/gl-ar300m-nand` only.
+3. Let each package/workflow change trigger a fresh push build; do not create duplicate runs while a relevant build is already active.
 4. Once compilation succeeds, verify all of the following from the actual output:
    - package filename is a `kmod-rtl8812eu_*.ipk`;
    - package control metadata depends on the exact expected kernel package ABI/version;
