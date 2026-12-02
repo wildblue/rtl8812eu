@@ -34,26 +34,50 @@ define Build/Prepare
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	grep -q '<asm/byteorder.h>' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
 	# OpenWrt 22.03 uses cfg80211 backports 5.15.92 while the base kernel is 5.10.176.
-	# The driver's LINUX_VERSION_CODE test therefore selects the removed *_sync_rtnl API.
-	python3 -c 'from pathlib import Path; p=Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="""#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n#endif"""; new="""#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */\n\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);\n#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n#endif"""; assert s.count(old) == 1, "unexpected cfg80211 compatibility block"; p.write_text(s.replace(old, new, 1))'
+	# Match the vendor driver's version-gated block without depending on its indentation.
+	python3 - <<'PY'
+from pathlib import Path
+import re
+
+path = Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c")
+source = path.read_text()
+pattern = re.compile(
+    r"(?m)^[ \\t]*#if \\(LINUX_VERSION_CODE >= KERNEL_VERSION\\(5, 12, 0\\)\\)[ \\t]*\\n"
+    r"[ \\t]*ret = regulatory_set_wiphy_regd_sync\\(wiphy, regd\\);[ \\t]*\\n"
+    r"[ \\t]*#else[ \\t]*\\n"
+    r"[ \\t]*ret = regulatory_set_wiphy_regd_sync_rtnl\\(wiphy, regd\\);[ \\t]*\\n"
+    r"[ \\t]*#endif"
+)
+replacement = """#if 1 /* OpenWrt 22.03 cfg80211 backports 5.15 API */
+	wiphy_lock(wiphy);
+	ret = regulatory_set_wiphy_regd_sync(wiphy, regd);
+	wiphy_unlock(wiphy);
+#else
+	ret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);
+#endif"""
+source, count = pattern.subn(replacement, source, count=1)
+if count != 1:
+    raise SystemExit(f"expected exactly one cfg80211 compatibility block, found {count}")
+path.write_text(source)
+PY
 	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 	grep -q 'wiphy_lock(wiphy)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 endef
 
 define Build/Compile
-	$(MAKE) -C "$(LINUX_DIR)" \
-		$(KERNEL_MAKE_FLAGS) \
-		M="$(PKG_BUILD_DIR)" \
-		ARCH="$(LINUX_KARCH)" \
-		CROSS_COMPILE="$(TARGET_CROSS)" \
-		CONFIG_PLATFORM_I386_PC=n \
-		CONFIG_RTL8822E=y \
-		CONFIG_RTL8822EU=m \
-		CONFIG_USB_HCI=y \
-		CONFIG_PCI_HCI=n \
-		CONFIG_SDIO_HCI=n \
-		CONFIG_BT_COEXIST=n \
-		USER_EXTRA_CFLAGS="-DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
+	$(MAKE) -C "$(LINUX_DIR)" \\
+		$(KERNEL_MAKE_FLAGS) \\
+		M="$(PKG_BUILD_DIR)" \\
+		ARCH="$(LINUX_KARCH)" \\
+		CROSS_COMPILE="$(TARGET_CROSS)" \\
+		CONFIG_PLATFORM_I386_PC=n \\
+		CONFIG_RTL8822E=y \\
+		CONFIG_RTL8822EU=m \\
+		CONFIG_USB_HCI=y \\
+		CONFIG_PCI_HCI=n \\
+		CONFIG_SDIO_HCI=n \\
+		CONFIG_BT_COEXIST=n \\
+		USER_EXTRA_CFLAGS="-DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \\
 		modules
 endef
 
