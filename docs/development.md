@@ -38,7 +38,7 @@ Corrective commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e updates package/rtl88
 - Print the regulatory exports from the actual merged symvers/mac80211.symvers and require regulatory_set_wiphy_regd_sync.
 - Continue passing that merged symbol table through KBUILD_EXTRA_SYMBOLS.
 
-Push-triggered run #27, ID 46935389080, job 143655526083, is testing commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e. GitHub confirmed event push. At 2026-12-02 19:02:52 Europe/Berlin, steps 1–3 had passed and step 4 (matching GL.iNet/OpenWrt source preparation) was in progress. Target configuration, cache restore, host/toolchain/kernel build, driver compile/MODPOST, ABI checks, and artifact upload had not yet run.
+Push-triggered run #27, ID 46935389080, job 143655526083, is testing commit e685ef0b597c2e64f2e3a6073f157af3eefdab9e. GitHub confirmed event push. At 2026-12-02 19:06:27 Europe/Berlin, steps 1–6 had passed (setup, checkout, dependencies, source preparation, target configuration, and cache restore); step 7 (Build OpenWrt host tools and MIPS toolchain) was in progress. Kernel compilation, driver compile/MODPOST, ABI checks, and artifact upload were pending.
 
 The current branch head is e685ef0b597c2e64f2e3a6073f157af3eefdab9e. No kernel ABI, MIPS ELF machine, big-endian ELF, vermagic, uploaded IPK, or artifact-content verification is established yet.
 
@@ -190,6 +190,6 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Run ID: 46935389080; job ID: 143655526083; tested commit: e685ef0b597c2e64f2e3a6073f157af3eefdab9e.
 - Trigger: confirmed push event on ci/gl-ar300m-nand.
 - Started: 2026-12-02 18:01:43 UTC (19:01:43 Europe/Berlin).
-- At 2026-12-02 19:02:52 Europe/Berlin, job status was in_progress: setup, checkout, and dependency installation passed; matching OpenWrt source preparation was in progress. The package configuration, kernel build, driver compile/MODPOST, ABI checks, and artifact upload were pending.
+- At 2026-12-02 19:06:27 Europe/Berlin, job status was in_progress: steps 1–6 passed through cache restore; step 7 (Build OpenWrt host tools and MIPS toolchain) was in progress. Kernel compilation, driver compile/MODPOST, ABI checks, and artifact upload were pending.
 - Next: retrieve the complete job log after completion. Confirm the new symbol preflight and backports header use, then inspect driver compilation/MODPOST and continue through ABI, ELF, vermagic, and actual IPK inspection.
 - No successful driver compile or IPK artifact is claimed.
