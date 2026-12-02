@@ -65,11 +65,11 @@ Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `buil
 
 **No successful build is verified. No installable IPK artifact is verified.**
 
-The next task is to establish whether a workflow for commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` or a later branch head exists, retrieve its complete logs, and continue from the first genuine fatal error. Compare the working OpenIPC build configuration and compatibility patches against the OpenWrt backports build rather than guessing at further changes.
+The latest completed attempt is run #23. It passed source preparation and the OpenWrt kernel/toolchain/cache stages but failed before RTL8812EU C compilation because the package's kernel make recipe passed a literal backslash as a make target. The smallest fix is committed as `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; run #24 is the push-triggered validation attempt.
 
 ## Session/tooling limitation
 
-The GitHub integration used for this work can fetch repository files and logs for a known job ID, but the available actions in this session do not include listing workflow runs or dispatching a workflow. Thus an unknown later run cannot be discovered or manually dispatched through those actions here. Report this limitation plainly; do not imply that a background build is running.
+The connected GitHub integration can list Actions runs and retrieve complete logs for known job IDs. Pushes to the package Makefile path trigger this workflow automatically. Always verify run status and artifact contents rather than assuming a push succeeded.
 
 
 ### CI cache implementation — 2026-12-02
@@ -115,3 +115,22 @@ The GitHub integration used for this work can fetch repository files and logs fo
 - Fix: commit `58c16a04bf0494fe25d0ab3472396d9243da59ae` changes the Python string to single escapes, which Python decodes to actual tabs/newlines. The replacement still asserts one exact match and preserves the conditional fallback.
 - Run #23 (`46901883297`) was triggered by that commit at 2026-12-02 14:22:46 UTC. It was queued at initial inspection. Follow-up scheduled for 16:07:46 Europe/Berlin.
 - No verified IPK artifact exists yet.
+
+
+### Run 23 — kernel make recipe passed a literal backslash target
+
+- Run ID: `46901883297`
+- Commit: `58c16a04bf0494fe25d0ab3472396d9243da59ae`
+- Result: failed in workflow step `Compile RTL8812EU module`.
+- Completed successfully before failure: checkout, dependency installation, GL.iNet/OpenWrt source preparation, GL-AR300M NAND configuration, cache restore, host tools/MIPS toolchain, matching kernel compile, and cache save. The corrected cfg80211 source-block replacement passed Build/Prepare.
+- First fatal log line: `make[3]: *** No rule to make target '\\'. Stop.`
+- Diagnosis: `Build/Compile` in `package/rtl8812eu/Makefile` ended each of its three continued command lines with two literal backslashes. That escapes the backslash itself and breaks the intended shell continuation; make receives a standalone `\` target. No RTL8812EU C source compilation or MODPOST result can be inferred from this run.
+- Fix: commit `ca09399163e4a99fc2e789edd9d9dc1135e94bc8` reduces each trailing pair to one backslash. The resulting three lines were fetched and checked after commit.
+
+### Run 24 — single-backslash continuation fix
+
+- Run ID: `46911384169`
+- Commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`
+- Trigger: confirmed push event for the Makefile correction.
+- Latest observed state: `in_progress`; checkout passed and dependency installation was in progress. Later compile, ABI checks, and artifact upload were still pending.
+- No successful build or IPK artifact is verified. Next: inspect run #24's complete job log after completion and proceed from the first actual compiler/MODPOST/verification error.
