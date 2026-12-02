@@ -67,24 +67,65 @@ jobs:
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
 
+      # Reuse the expensive OpenWrt build products across workflow runs.
+      # The cache is scoped to the exact OpenWrt/GL builder revisions and driver
+      # package recipe. A changed recipe gets a new cache key but may restore the
+      # compatible toolchain/kernel cache through the restore prefix.
+      - name: Restore OpenWrt build cache
+        id: openwrt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-
+
       - name: Build OpenWrt host tools and MIPS toolchain
         shell: bash
         run: |
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
-          # target/linux/compile expects the staged host tools (including m4)
-          # and target cross-compiler to exist. Build them in OpenWrt's normal order.
+          # Cached directories make these install targets incremental.
           make -j2 tools/install V=s
           make -j2 toolchain/install V=s
           test -x staging_dir/host/bin/m4
           test -x staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc
 
-      - name: Compile the matching kernel and RTL8812EU module
+      - name: Compile the matching OpenWrt kernel
         shell: bash
         run: |
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           make -j2 target/linux/compile V=s
+
+      # Save the completed kernel/toolchain cache before the driver build.
+      # Thus even a later driver/MODPOST failure does not waste the kernel build.
+      - name: Save OpenWrt build cache
+        if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+
+      - name: Compile RTL8812EU module
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           make -j2 package/rtl8812eu/compile V=s
 
       - name: Verify kernel ABI, module architecture and vermagic
