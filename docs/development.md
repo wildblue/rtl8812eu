@@ -138,3 +138,16 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - GitHub Actions confirmed a new push-triggered run for the corrective commit.
 - Latest observed state: job `build` is in progress; checkout, dependency installation, and matching GL.iNet/OpenWrt source preparation have passed. Target configuration is in progress. Cache restore, host/toolchain build, kernel compile, RTL8812EU compile, ABI checks, and artifact upload are still pending.
 - No successful driver compile, ABI verification, or IPK artifact is established.
+
+
+### Run 24 — driver C compilation reached; cfg80211 API mismatch
+
+- Run ID: `46911384169`; tested commit: `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`.
+- Result: failed in `Compile RTL8812EU module`. All preceding workflow stages passed, including source preparation, target configuration, cache restore, host tools/toolchain, matching kernel compilation, and cache save.
+- The corrected shell recipe worked: the build compiled many RTL8812EU objects, including `os_dep/linux/wifi_regd.o` attempt, before the compiler stopped.
+- First fatal diagnostics in `os_dep/linux/wifi_regd.c`: implicit declarations for `wiphy_lock`, `regulatory_set_wiphy_regd_sync`, and `wiphy_unlock`.
+- The injected `#if 1` compatibility block from commit `bfa16a0a6e7dd49b02540c6fbf5064bb083d3252` was therefore not valid for the actual OpenWrt 22.03 cfg80211 backports headers. Those three APIs are not declared in the build's headers.
+- Historical run 17 (ID `46828979583`) did compile/link the driver object, but MODPOST rejected `regulatory_set_wiphy_regd_sync_rtnl` as undefined. Thus simply restoring the vendor's old branch would repeat a known MODPOST failure.
+- No ABI checks ran and no IPK was uploaded. Run #24's complete job log and run 17's MODPOST log were both retrieved and inspected.
+- **No source-code correction is committed from this evidence alone.** The next technically justified step is to inspect the exact cfg80211 backports headers, implementation, export list/`Module.symvers`, and the driver's registration/self-managed regulatory lifecycle in the matching OpenWrt build tree. Select an API that is both declared and exported and is valid at the call's lifecycle point. Do not paper over this with warning flags or a fabricated symbol.
+- The official cfg80211 API documentation distinguishes `wiphy_apply_custom_regulatory()` (must be called before wiphy registration) from the synchronous self-managed regulatory update API. Do not substitute the former at this runtime update call without restructuring the driver lifecycle.
