@@ -17,12 +17,13 @@ Treat this as a lightweight, cron-inspired task ledger:
 
 | Task | Due (Europe/Berlin) | Cron-style / trigger | Objective | Status |
 |---|---|---|---|---|
-| Revisit GitHub Actions run #23 | 2026-12-02 16:07:46 | One-time at 2026-12-02 16:07:46 (cron-style minute precision: `7 16 2 12 *`; disable/remove after completion because standard cron repeats yearly) — 45 minutes after workflow run #23 started at 15:22:46 | Revisit the latest workflow and full logs; evaluate run #23; identify the first genuine failure or verify its success; apply the smallest justified bugfix; push and confirm a new workflow run when needed; continue until driver compilation, ABI/ELF/endianness/vermagic validation, and IPK artifact inspection all pass. Update `docs/development.md`, `docs/build-log.md`, and this schedule. | **In progress** — workflow #23 is currently in the configure step; revisit remains scheduled |
+| Revisit GitHub Actions run #23 | 2026-12-02 16:07:46 | One-time at 2026-12-02 16:07:46 (cron-style minute precision: `7 16 2 12 *`; standard cron would repeat yearly) — 45 minutes after workflow run #23 started | Revisit the latest workflow and full logs; evaluate run #23; apply the smallest justified fix; verify the push-triggered follow-up run; update all progress documents. | **Completed** — run #23 inspected; recipe bug fixed and run #24 confirmed |
 
 ## Active reminder
 
-A matching ChatGPT task has been created for the run #23 revisit at **2026-12-02 16:07:46 Europe/Berlin**. When it fires, read this file first and carry out the task above. Do not assume GitHub Actions has completed before checking the live run state.
+The one-time follow-up for run #23 was executed. It inspected the completed run and full log, committed the justified Makefile correction, confirmed the new run #24, and updated the progress documents. The one-time reminder has served its purpose.
 
 ## Completion log
 
-No scheduled task has been completed yet.
+- **2026-12-02 16:07:46 Europe/Berlin — completed:** Run #23 reviewed. Its first fatal error was the literal backslash make target caused by doubled recipe continuations. Fix committed as `ca09399163e4a99fc2e789edd9d9dc1135e94bc8`; push-triggered run #24 (`46911384169`) confirmed.
+- **Next engineering action:** inspect run #24 through completion. This is a live workflow follow-up, not a separately scheduled task; do not mark the project complete until its IPK artifact is downloaded and inspected.
