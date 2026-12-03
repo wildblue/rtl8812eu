@@ -37,7 +37,7 @@ These are required target constraints, not evidence of a successful package buil
 
 ## Current verified state
 
-<badge color="success">Build and artifact verified</badge>
+**Build and artifact verified.**
 
 The latest completed workflow is run #33, ID `47075451090`, job `144145376063`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`. Every workflow step passed. The driver compiled and passed MODPOST; the generated IPK passed exact kernel ABI, architecture, endianness, and vermagic checks; the artifact was uploaded, downloaded, and inspected.
 
