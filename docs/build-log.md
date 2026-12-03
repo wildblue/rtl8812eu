@@ -352,3 +352,13 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Do not simply edit the expected ABI string or rewrite IPK metadata. First reconstruct the actual device's effective kernel config and make the build's computed `.vermagic` equal `bcd3946ab03a646ea54610bdb622252d`.
 - Next evidence request: actual router `opkg list-installed | grep '^kmod-'` output and whether `/proc/config.gz` exists/is readable. Then update the CI configuration to reproduce the confirmed kernel config and add an early exact ABI preflight.
 - No workflow or driver source changes were made in this investigation. Existing run #33 artifact remains not installable on the actual router.
+
+
+## 2026-12-03 — Router kmod inventory and missing config.gz
+
+- User checked `[ -r /proc/config.gz ]`; it returned false and printed `/proc/config.gz unavailable`.
+- User supplied the full `opkg list-installed | grep '^kmod-' | sort` output from the GL-AR300M NAND running GL.iNet 4.3.31 / OpenWrt 22.03.4 / kernel 5.10.176.
+- Inventory confirms installed wireless/backports, USB host/storage/network/serial, filesystem, crypto, netfilter/nftables, PPP, WireGuard and GL-specific kernel-module packages. Standard kernel modules mostly show `5.10.176-1`; wireless backports show `5.10.176+5.15.92-1-1`; GL-specific modules have separate release strings.
+- The installed-package inventory is a useful constraint for reconstructing the firmware profile, but it does not uniquely determine the enabled kernel config symbols and cannot independently reproduce `.vermagic`/ABI `bcd3946ab03a646ea54610bdb622252d`.
+- The pasted terminal output appears to have lost line breaks between `kmod-slhc`/`kmod-tun` and `kmod-usb2`/`kmod-wifidog-ng`; do not infer combined package names from those display joins.
+- No source, workflow or package changes were made. Next: inspect the supplied firmware SquashFS root for package status/config artifacts and compare the actual inventory with the GL builder's `glinet_ar300m.yml` and diffconfig. Treat profile omission as a hypothesis until the computed `.vermagic` matches the router's ABI.
