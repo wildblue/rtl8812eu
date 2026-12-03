@@ -243,3 +243,12 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 - At the latest check, source preparation, configuration, and cache restore passed; host-tools/toolchain installation was in progress. Kernel ABI result is still pending.
 - Builder profile review clarified that the target profile already enables public GL feeds (common, 22.03.2); the separate product profile adds a private SDK4 feed and additional package/diffconfig choices. Do not treat this as proof of the required kernel config.
 - Next action: inspect run 47198459110 after toolchain/kernel progress, record the actual .vermagic, and proceed only if it equals bcd3946ab03a646ea54610bdb622252d.
+
+
+## One-time ABI-gate follow-up — 2026-12-03 22:59 Europe/Berlin
+
+- Latest run review: run 47198459110 / job 144583075366 and run 47198283366 / job 144582447848 both failed at the deliberate kernel ABI gate after the kernel build completed. Both generated `dfa12458efebcf50327079c65701d158`, not the router-required `bcd3946ab03a646ea54610bdb622252d`. Complete job logs were retrieved and inspected; no earlier genuine build error was found. Driver compile, MODPOST and artifact upload did not run.
+- Package Makefile comparison found no justified driver-source change: the failed step is upstream of package compilation. Do not weaken the ABI gate, relabel the package, or install an incompatible artifact.
+- Next technical action: recover the exact GL.iNet 4.3.31 kernel `.config`/`.config.set` or matching build manifest/SDK, reproduce its enabled kernel symbols and require the generated ABI to equal `bcd3946ab03a646ea54610bdb622252d`. Only then proceed to driver compilation and package validation.
+- No new workflow was dispatched: the current branch has no technically justified build fix, and repeating the identical failing configuration would not advance the investigation. Documentation commits do not match the workflow's configured push path filters.
+- Next review: 2026-12-03 23:39 Europe/Berlin, one-time. Recheck for newly available firmware build metadata and any new Actions runs; do not make speculative config changes.
