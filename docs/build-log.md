@@ -226,3 +226,14 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
 - The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
 - Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
+
+
+### Run 29 — include guard fixed; next cfg80211 API mismatch
+
+- Run ID: `47006014950`; commit: `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; job: `143911223731`; result: **failure**.
+- Retrieved the complete 17.3 MB job log. Steps 1–9 passed. The compatibility-header include guard resolved run #28's duplicate enum declaration: the driver compiled numerous objects, including core, crypto and OS-dependent objects, before reaching `os_dep/linux/ioctl_cfg80211.c`.
+- First fatal error: line 532 calls `cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0)`; staged `mac80211/net/cfg80211.h` declares the backports 5.15 function with four arguments (`dev`, `chandef`, `count`, `quiet`). The vendor code chooses the three-argument pre-5.11 branch because the base kernel reports 5.10.176, although the active cfg80211 API is backported from 5.15.
+- No driver link/MODPOST, ABI/ELF/vermagic verification, or package upload. Run #29 artifact list was empty.
+- Minimal correction: commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89` patches exactly one legacy channel-switch call in Build/Prepare to supply `false` for the backports API's quiet argument; exact match count and post-patch grep are enforced.
+- Push-triggered run #30 confirmed: ID `47013072552`, job status was `in_progress` at 2026-12-03 02:36 Europe/Berlin. [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). Await its complete logs and proceed from its first genuine result.
+- Still no successful RTL8812EU module and no inspected IPK.
