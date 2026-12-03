@@ -138,3 +138,13 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - The ABI expectation correction is committed and its push-triggered workflow is confirmed. No additional code change is justified until run #32 produces further evidence.
 - **Next review: 2026-12-03 10:21:58 Europe/Berlin**, one-time trigger, automation `6b10bbbf652c81919a358780efa146e4` (enabled/active). Objective: inspect the full latest job log, identify the first genuine failure if any, continue minimal fixes, and download/inspect the artifact if all checks pass.
 - This current one-time schedule supersedes older follow-up times recorded above. It is not a recurring task.
+
+
+## One-time review — 2026-12-03 10:21 Europe/Berlin
+
+- Run #32 (`47068483502`), job `144121529443`, commit `abb8ca7532e86f9ffd6216d56f1143039c423ae6`, completed with failure. Full job log (17,349,912 characters) inspected.
+- Driver compile, link, MODPOST, module link and IPK creation all passed. First failure is only a strict verifier formatting defect: actual control metadata has `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`, while the grep expected a space after `=`. The expected ABI itself is correct.
+- Workflow-only fix: keep exact ABI equality but allow optional whitespace after `=`. No Makefile changes.
+- New commit triggers run #33; verify it reaches ELF, vermagic, upload and then download/inspect the artifact.
+- Next ChatGPT review: **2026-12-03 11:01:56 Europe/Berlin**, one-time trigger (40 minutes from this review). The repository task entry records this follow-up; actual automation schedule is updated separately.
+- Current state: module compilation/MODPOST and IPK generation pass; package verification and artifact inspection remain incomplete.
