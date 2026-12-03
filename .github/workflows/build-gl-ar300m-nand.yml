@@ -109,7 +109,7 @@ jobs:
           # Stop here unless it exactly matches the real router's kernel ABI.
           VERMAGIC_FILE="$(find build_dir -type f -path '*/linux-5.10.176/.vermagic' -print -quit)"
           test -n "$VERMAGIC_FILE"
-          ACTUAL_VERMAGIC="$(tr -d '\\r\\n' < "$VERMAGIC_FILE")"
+          ACTUAL_VERMAGIC="$(tr -d '\r\n' < "$VERMAGIC_FILE")"
           EXPECTED_VERMAGIC="${EXPECTED_KERNEL_PACKAGE_VERSION##*-}"
           if [ "$ACTUAL_VERMAGIC" != "$EXPECTED_VERMAGIC" ]; then
             echo "::error::Kernel config ABI mismatch: expected $EXPECTED_VERMAGIC, got $ACTUAL_VERMAGIC"
