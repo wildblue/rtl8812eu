@@ -218,3 +218,11 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - No module/MODPOST success, ABI/ELF/vermagic verification, or uploaded artifact. Run #28 artifact list was empty.
 - Corrective commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee` adds `RTL8812EU_CFG80211_BACKPORT_COMPAT_H` include guards and a preparation check. The next required evidence is a push-triggered workflow run for this commit and its complete log.
 - No successful RTL8812EU build or verified IPK exists as of 2026-12-03 01:45 Europe/Berlin.
+
+
+## Run #29 — include-guard correction under test (2026-12-03 01:46 Europe/Berlin)
+
+- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47006014950).
+- Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
+- The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
+- Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
