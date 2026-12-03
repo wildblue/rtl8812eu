@@ -340,3 +340,15 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - The ABI hash was not recovered from the archive. The running router's installed kernel package record remains the source of truth for the required ABI.
 - `jcleng/gl-ar300m-ext-nand` is an ImmortalWrt 25.12.2 build and is not a matching GL.iNet firmware source. The public GL.iNet `ath79-1907` SDK is based on OpenWrt 19.07.7 and is not a match either.
 - Next: find/reproduce the exact GL.iNet 4.3.31 build/package environment, then rebuild and check exact ABI equality. No forced install, router firmware change, merge, or release.
+
+
+## 2026-12-03 — ABI generation and GL profile investigation
+
+- Inspected the pinned OpenWrt 22.03.4 source at `38ccc4768719c4a5f67e04383a299e17b6b825cb`.
+- `include/kernel-defaults.mk` generates `$(LINUX_DIR)/.vermagic` as the MD5 of the sorted kernel configuration entries enabled as `=y` or `=m` in `.config.set`.
+- `include/kernel.mk` uses that `LINUX_VERMAGIC` value in the exact kernel dependency string for kmod packages. Therefore ABI differences can arise from kernel config differences even when kernel version, source revision, target and compiler appear to match.
+- Inspected GL builder revision `54419b12e8cc08116ab8c3138e93de00ccd2afe9`. Its target profile `profiles/target_ath79_gl-ar300m-nand.yml` selects the GL-AR300M NAND board. Its separate `profiles/glinet_ar300m.yml` profile contains many package selections and diffconfig overrides and references a GL.iNet GitLab feed.
+- The current CI workflow invokes the target profile plus a minimal custom `ar300m-kernel-only` profile; it does not merge `glinet_ar300m.yml`. The omitted profile's package/config selections are a plausible cause of the CI `dfa124...` ABI differing from the router's `bcd394...` ABI. This is a hypothesis pending reproduction, not a confirmed root cause.
+- Do not simply edit the expected ABI string or rewrite IPK metadata. First reconstruct the actual device's effective kernel config and make the build's computed `.vermagic` equal `bcd3946ab03a646ea54610bdb622252d`.
+- Next evidence request: actual router `opkg list-installed | grep '^kmod-'` output and whether `/proc/config.gz` exists/is readable. Then update the CI configuration to reproduce the confirmed kernel config and add an early exact ABI preflight.
+- No workflow or driver source changes were made in this investigation. Existing run #33 artifact remains not installable on the actual router.
