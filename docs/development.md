@@ -284,3 +284,11 @@ A one-time review is scheduled for 2026-12-03 10:21:58 Europe/Berlin (automation
 - First genuine failure: the package ABI verifier used `grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)"`, which incorrectly required a space after the equals sign. Actual OpenWrt control metadata is `Depends: kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158), ...`. The ABI value itself exactly matches the expected value; this is a verifier formatting bug, not an ABI mismatch.
 - Minimal patch plan: keep strict exact-version matching, but accept zero or more whitespace characters after `=` using an anchored token regex. No package Makefile changes are justified. After this check, continue with MIPS big-endian ELF, 5.10.176 vermagic, artifact upload, and actual artifact inspection.
 - Run #32 uploaded no artifacts because the verifier exited before ELF checks. Compilation and MODPOST are now verified; end-to-end package validation is not.
+
+
+## Run #33 — whitespace-tolerant ABI verifier under test (2026-12-03 10:22 Europe/Berlin)
+
+- GitHub confirmed push-triggered run #33: ID `47075451090`, job `144145376063`, workflow-fix commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- The verifier now uses an extended regular expression accepting optional whitespace after `=` while still matching the complete expected kernel ABI token.
+- At review time, setup, checkout, and dependency installation passed; OpenWrt source preparation was in progress. Target configuration, cache/toolchain/kernel, driver build, verification, and upload were pending. No new log/failure is available yet.
+- Do not infer the verifier fix has passed until run #33 reaches and completes step 11. If it passes, inspect MIPS ELF endianness and vermagic, then download and inspect the uploaded IPK.
