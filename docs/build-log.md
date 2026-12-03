@@ -308,3 +308,18 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Artifact `rtl8812eu-gl-ar300m-nand` (ID `15705782391`) uploaded successfully; digest `sha256:a08f83767144de496fb805f7be3c8915c65a8cfba855d49776c39a1730258fe4`. Package/IPK inspection recorded in the build log passed. The router's physical installation and wireless operation are still outside CI and remain unverified.
 - Later branch commits are documentation/status changes; no workflow run is returned for them yet. The known-good tested driver commit is unchanged. No speculative code patch was made.
 - Next: check the workflow triggered by the documentation commit, then prioritize a controlled on-device test with the exact OpenWrt 22.03.4 / kernel 5.10.176 / mips_24kc package match. Never treat a successful cross-build as proof of hardware operation.
+
+
+## Latest re-check — 2026-12-03 20:42 Europe/Berlin (run #33, attempt 2)
+
+- Latest workflow attempt: run ID `47075451090`, run number 33, attempt 2; job ID `144325635967`; commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [GitHub Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- GitHub reports the job completed successfully. All substantive steps 1–8 and 10–12 passed; cache save was skipped because a cache was restored. RTL8812EU compile, module link/MODPOST, package creation, ABI/ELF/vermagic verification and artifact upload all passed.
+- Complete job log retrieved: 17,355,370 characters. The first genuine failure in the previous failed run remains run #32's whitespace-sensitive ABI grep; no new failure occurred in this successful attempt.
+- Control metadata: kernel dependency `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; architecture `mips_24kc`; dependencies `kmod-cfg80211`, `kmod-usb-core`.
+- Module: ELF32, MIPS R3000, big-endian; vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`.
+- Artifact `rtl8812eu-gl-ar300m-nand`, ID `15739385744`, uploaded size 1,738,930 bytes. GitHub ZIP digest: `sha256:a343525eb4c420f37a1e907f2f71d1d805cbcd0ad70610ec709e9d9c7bf039ac`. Downloaded ZIP SHA-256 matched exactly.
+- Artifact contents: `build-info.txt`, `8812eu.ko`, and `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- IPK outer archive contains `debian-binary` (2.0), `control.tar.gz`, and `data.tar.gz`; data contains `etc/modules.d/rtl8812eu` and `lib/modules/5.10.176/8812eu.ko`. Embedded module reports ELF32/MIPS/big-endian, name `8812eu`, dependencies `usbcore,cfg80211`, and the expected vermagic.
+- IPK SHA-256: `91fedd55a867910c15826a49b9c6ecea554c2b1156a7e304f32e2916e59fcedb`.
+- Package Makefile comparison: no change warranted; this exact recipe passed. No source patch was made.
+- **Result:** build and package artifact verified for the pinned GL-AR300M NAND target. Physical installation and wireless operation remain untested.
