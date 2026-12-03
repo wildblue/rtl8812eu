@@ -1,15 +1,24 @@
 # RTL8812EU OpenWrt development status
 
-## Latest verified result — run #32 (2026-12-03 10:21 Europe/Berlin)
+## Latest verified result — run #33 (2026-12-03 13:46 Europe/Berlin)
 
-Run #32 (`47068483502`, job `144121529443`, commit `abb8ca7532e86f9ffd6216d56f1143039c423ae6`) completed with failure only in the package ABI verifier. The complete 17,349,912-character job log confirms source preparation, host tools, MIPS toolchain, kernel build, RTL8812EU compilation, external link, MODPOST, module link, and IPK creation all succeeded. The generated package is `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+Run #33 (`47075451090`, job `144145376063`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`) completed successfully. The complete 17,353,563-character job log was retrieved and inspected. All workflow steps passed, including OpenWrt preparation, host tools, MIPS toolchain, kernel build, RTL8812EU compilation, external link, MODPOST, IPK creation, ABI verification, ELF checks, vermagic, and artifact upload.
 
-The first fatal check was a formatting mismatch: the verifier searched for `kernel (= 5.10.176-1-dfa12458efebcf50327079c65701d158)`, but OpenWrt writes `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)` without whitespace after `=`. The ABI value is correct. The strict check must be retained while allowing optional whitespace after the equals sign. No package Makefile change is warranted.
+The first genuine failure in run #32 was a verifier formatting defect: the grep required a space after the equals sign in the kernel dependency. OpenWrt emits `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`. Commit `2ccceb23071234f85dd10d5db3074e566d1176a2` changed the workflow regex to allow optional whitespace while retaining an exact ABI match. No package Makefile changes were warranted.
 
-The minimal workflow-only correction is now committed below; the next push-triggered run must pass this check, then establish MIPS big-endian ELF, Linux 5.10.176 vermagic, artifact upload, and downloaded IPK inspection. No verified package artifact exists yet.
+Run #33 verified:
+- Package dependency: `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; architecture `mips_24kc`; dependencies `kmod-cfg80211` and `kmod-usb-core`.
+- Module ELF: ELF32, MIPS R3000, big-endian.
+- Module vermagic: `5.10.176 mod_unload MIPS32_R2 32BIT`.
+- Artifact upload succeeded: `rtl8812eu-gl-ar300m-nand`, artifact ID `15705782391`, ZIP SHA-256 `a08f83767144de496fb805f7be3c8915c65a8cfba855d49776c39a1730258fe4`.
 
+The artifact was downloaded and inspected. Its IPK outer archive contains `debian-binary` (2.0), `control.tar.gz`, and `data.tar.gz`; the data archive contains `etc/modules.d/rtl8812eu` and `lib/modules/5.10.176/8812eu.ko`. The embedded module independently reports ELF32/MIPS/big-endian, the same 5.10.176 vermagic, module name `8812eu`, and dependencies `usbcore,cfg80211`. The packaged module is smaller and has no debug sections because OpenWrt's package stripping step removes debug information; therefore its SHA-256 differs from the separately supplied pre-strip `8812eu.ko`. Architecture and module metadata match.
+
+IPK SHA-256: `97f09746566a4d7e254936a6b7aa5f7c188d01416fcf9701b9b394d2625a2fa4`. Artifact download archive SHA-256 matches GitHub's published artifact digest. The build/package is verified for the pinned GL-AR300M NAND target. Actual installation and Wi-Fi operation on physical router hardware have not yet been tested.
 
 ## Goal and scope
+
+
 
 Build a verified, installable OpenWrt kernel-module package (`kmod-rtl8812eu`) for the GL.iNet GL-AR300M NAND router. All work stays on `ci/gl-ar300m-nand`. Do not merge to the default branch, publish a release, or change router firmware.
 
@@ -28,17 +37,24 @@ These are required target constraints, not evidence of a successful package buil
 
 ## Current verified state
 
-**Driver compilation and MODPOST are verified; package verification and artifact inspection are not yet complete.**
+<badge color="success">Build and artifact verified</badge>
 
-Latest completed workflow: run #31, ID `47060341876`, job `144093971922`, commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`. The complete 17,350,224-character job log confirms steps 1–10 passed: OpenWrt preparation, MIPS toolchain, matching kernel, driver compilation, external link, MODPOST, `8812eu.ko` link, and IPK creation.
+The latest completed workflow is run #33, ID `47075451090`, job `144145376063`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`. Every workflow step passed. The driver compiled and passed MODPOST; the generated IPK passed exact kernel ABI, architecture, endianness, and vermagic checks; the artifact was uploaded, downloaded, and inspected.
 
-The first failure was the exact ABI check in step 11. The generated package control metadata reports kernel dependency `5.10.176-1-dfa12458efebcf50327079c65701d158`, but the workflow expected the stale value `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The strict check correctly stopped before ELF, vermagic, and upload. Run #31 has no artifact.
+Verified artifact:
+- GitHub artifact: `rtl8812eu-gl-ar300m-nand`, ID `15705782391`.
+- IPK: `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- IPK SHA-256: `97f09746566a4d7e254936a6b7aa5f7c188d01416fcf9701b9b394d2625a2fa4`.
+- Embedded module: ELF32 MIPS big-endian, vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`, name `8812eu`, dependencies `usbcore,cfg80211`.
+- Package control: architecture `mips_24kc`; exact kernel ABI `5.10.176-1-dfa12458efebcf50327079c65701d158`; dependencies include `kmod-cfg80211` and `kmod-usb-core`.
 
-Workflow correction committed as `abb8ca7532e86f9ffd6216d56f1143039c423ae6`: update only the expected ABI constant to `5.10.176-1-dfa12458efebcf50327079c65701d158`. GitHub confirmed push-triggered run #32, ID `47068483502`, job `144121529443`. At 2026-12-03 09:42 Europe/Berlin, checkout, dependency installation, and OpenWrt source preparation passed; target configuration is in progress. Cache restore, toolchain/kernel build, driver compile, and verifier have not yet run. [Run #32](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
+The downloaded artifact ZIP SHA-256 matched GitHub's artifact digest. The module inside the IPK was inspected separately. Its hash differs from the standalone artifact module because OpenWrt strips debug sections while packaging; ELF architecture, byte order, vermagic, name, and dependencies match.
 
-No successful end-to-end workflow, MIPS big-endian ELF check, vermagic check, uploaded artifact, or inspected IPK is established yet.
+**Build/package verification is complete for the pinned target. Physical installation and wireless operation on the GL-AR300M have not been tested.** Do not describe the driver as hardware-tested until that separate validation is performed.
 
 ## Build pipeline
+
+
 
 Workflow: `.github/workflows/build-gl-ar300m-nand.yml`
 
