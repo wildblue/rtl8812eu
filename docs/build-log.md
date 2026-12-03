@@ -282,3 +282,18 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - The verifier now uses an extended regular expression accepting optional whitespace after `=` while still matching the complete expected kernel ABI token.
 - At review time, setup, checkout, and dependency installation passed; OpenWrt source preparation was in progress. Target configuration, cache/toolchain/kernel, driver build, verification, and upload were pending. No new log/failure is available yet.
 - Do not infer the verifier fix has passed until run #33 reaches and completes step 11. If it passes, inspect MIPS ELF endianness and vermagic, then download and inspect the uploaded IPK.
+
+
+## Run #33 — successful build, verification, download and IPK inspection (2026-12-03 13:46 Europe/Berlin)
+
+- Commit: `2ccceb23071234f85dd10d5db3074e566d1176a2`; run ID `47075451090`; job ID `144145376063`; [GitHub Actions run #33](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- The complete job log was retrieved (17,353,563 characters). All steps completed successfully: source preparation, target configuration, cache restore, host tools, MIPS toolchain, kernel build, RTL8812EU compile, external module link, MODPOST, final module link, ABI/ELF/vermagic verification, and artifact upload.
+- The previous run #32's first genuine failure was a whitespace-sensitive ABI grep. The package's exact ABI value was correct; OpenWrt formats the dependency without a space after `=`. Commit `2ccceb23071234f85dd10d5db3074e566d1176a2` fixed only the verifier expression to accept optional whitespace while retaining exact version matching. No package Makefile change was required.
+- Run #33 control metadata: `Package: kmod-rtl8812eu`; `Version: 5.10.176+5.15.0.1-1`; `Architecture: mips_24kc`; dependency `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`, `kmod-cfg80211`, and `kmod-usb-core`.
+- Build-time module checks passed: ELF32, MIPS R3000, big-endian; vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`.
+- Artifact `rtl8812eu-gl-ar300m-nand` uploaded successfully, ID `15705782391`, size 1,739,048 bytes. GitHub digest: `sha256:a08f83767144de496fb805f7be3c8915c65a8cfba855d49776c39a1730258fe4`.
+- Downloaded ZIP SHA-256 matched GitHub's artifact digest. Archive contains `8812eu.ko`, `build-info.txt`, and `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- Inspected IPK: outer gzip-tar members are `debian-binary` (value `2.0`), `data.tar.gz`, and `control.tar.gz`. Package data includes `etc/modules.d/rtl8812eu` and `lib/modules/5.10.176/8812eu.ko`.
+- Embedded module independently reports ELF32/MIPS/big-endian, vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`, name `8812eu`, and dependencies `usbcore,cfg80211`. The embedded copy is smaller and lacks debug sections because OpenWrt's package stripping step removes debug information; its byte hash therefore differs from the standalone pre-strip module, while architecture and module metadata match.
+- IPK SHA-256: `97f09746566a4d7e254936a6b7aa5f7c188d01416fcf9701b9b394d2625a2fa4`.
+- **Result: successful reproducible build/package verification for the pinned GL-AR300M NAND target.** Physical installation and Wi-Fi operation on router hardware remain untested.
