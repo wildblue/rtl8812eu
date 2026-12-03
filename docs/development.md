@@ -4,12 +4,12 @@
 
 Run #31 (`47060341876`, job `144093971922`, commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`) completed with failure only in the package-verification step. The full job log (17,350,224 characters) confirms all source preparation, host tools, MIPS toolchain, kernel build, RTL8812EU compilation, external link, MODPOST, module link, and IPK creation succeeded. The generated package is `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
 
-The first and only observed fatal check was the exact kernel ABI dependency comparison: package control metadata reports `5.10.176-1-dfa12458efebcf50327079c65701d158`, while the workflow's expected constant was stale (`5.10.176-1-dfa12458efebcf50327079c65701d158`). The strict verifier stopped before readelf, vermagic, output staging, and artifact upload. No artifact exists for run #31.
+The first and only observed fatal check was the exact kernel ABI dependency comparison: package control metadata reports `5.10.176-1-dfa12458efebcf50327079c65701d158`, while the workflow's expected constant was stale (`5.10.176-1-bcd3946ab03a646ea54610bdb622252d`). The strict verifier stopped before readelf, vermagic, output staging, and artifact upload. No artifact exists for run #31.
 
 Corrective patch: change the workflow's expected ABI constant to the exact observed package dependency `5.10.176-1-dfa12458efebcf50327079c65701d158`. No package Makefile change is warranted: it correctly builds and packages the module, and the control metadata is the authoritative value to compare. The next push-triggered run must establish ELF MIPS/big-endian, vermagic 5.10.176, upload, and actual artifact inspection before the package can be called verified.
 
 
-_Last updated: 2026-12-03 (Europe/Berlin)_
+_Last updated: 2026-12-03 09:42 Europe/Berlin_
 
 ## Goal and scope
 
@@ -36,7 +36,7 @@ Latest completed workflow: run #31, ID `47060341876`, job `144093971922`, commit
 
 The first failure was the exact ABI check in step 11. The generated package control metadata reports kernel dependency `5.10.176-1-dfa12458efebcf50327079c65701d158`, but the workflow expected the stale value `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The strict check correctly stopped before ELF, vermagic, and upload. Run #31 has no artifact.
 
-Workflow correction committed as `abb8ca7532e86f9ffd6216d56f1143039c423ae6`: update only the expected ABI constant to `5.10.176-1-dfa12458efebcf50327079c65701d158`. GitHub confirmed push-triggered run #32, ID `47068483502`, job `144121529443`. At 2026-12-03 09:38 Europe/Berlin, checkout and job setup passed and dependency installation was in progress; the driver compile and verifier have not yet rerun. [Run #32](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
+Workflow correction committed as `abb8ca7532e86f9ffd6216d56f1143039c423ae6`: update only the expected ABI constant to `5.10.176-1-dfa12458efebcf50327079c65701d158`. GitHub confirmed push-triggered run #32, ID `47068483502`, job `144121529443`. At 2026-12-03 09:42 Europe/Berlin, checkout, dependency installation, and OpenWrt source preparation passed; target configuration is in progress. Cache restore, toolchain/kernel build, driver compile, and verifier have not yet run. [Run #32](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
 
 No successful end-to-end workflow, MIPS big-endian ELF check, vermagic check, uploaded artifact, or inspected IPK is established yet.
 
@@ -268,3 +268,12 @@ The recurring ChatGPT follow-up has been configured for daily review at an appro
 - Minimal workflow correction committed: `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`. It validates `debian-binary` via `tar -xzOf` and extracts the inner control archive using `tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control`.
 - Push-triggered Actions run for `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` was not yet returned by GitHub's commit-run query at review time. Trigger confirmation remains pending; do not assume it exists.
 - Run #30 produced the IPK in the runner workspace but uploaded no artifact because verification stopped first. ABI dependency, MIPS ELF endianness, vermagic, and full package content have not yet been verified. No installable artifact is available for download yet.
+
+
+## Follow-up review — 2026-12-03 09:42 Europe/Berlin
+
+Run #32 remains in progress. GitHub reports job `144121529443` on commit `abb8ca7532e86f9ffd6216d56f1143039c423ae`; steps 1–4 (job setup, checkout, dependency installation, and matching OpenWrt source preparation) passed. Step 5 (target configuration) is running; subsequent cache, toolchain, kernel, driver, ABI/ELF/vermagic, and artifact steps are pending. The job log endpoint is not yet available while the job runs. No new failure is established and no new code change is justified at this point.
+
+The package recipe at `package/rtl8812eu/Makefile` was reviewed. It retains the narrowly scoped cfg80211 compatibility preparation, backports symvers import, MIPS big-endian build flags, and kernel module package metadata. The current failure being addressed is in the workflow's expected ABI constant, not the package Makefile; no Makefile change is warranted without new build evidence.
+
+A one-time review is scheduled for 2026-12-03 10:21:58 Europe/Berlin (automation `6b10bbbf652c81919a358780efa146e4`). The automation is enabled and will re-check the full run logs and artifact if available.
