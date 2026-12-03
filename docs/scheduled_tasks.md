@@ -129,3 +129,12 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 
 - The active **RTL8812EU CI follow-up** ChatGPT task was updated to an enabled one-time trigger at **2026-12-03 10:18:17 Europe/Berlin** (automation ID `6b10bbbf652c81919a358780efa146e4`). This replaces its previous schedule for the next review.
 - GitHub Actions run #32 is confirmed and actively building the ABI-verifier correction at the time of this entry. The 10:18 review must inspect its complete logs and, if successful, download and inspect the artifact.
+
+
+## Current one-time follow-up — 2026-12-03 09:42 Europe/Berlin
+
+- Active review: run #32, ID `47068483502`, commit `abb8ca7532e86f9ffd6216d56f1143039c423ae6`.
+- Current GitHub state: job `144121529443` is in progress. Steps 1–4 passed; target configuration is in progress; all build and verification steps after that are pending. No new failure log is available yet.
+- The ABI expectation correction is committed and its push-triggered workflow is confirmed. No additional code change is justified until run #32 produces further evidence.
+- **Next review: 2026-12-03 10:21:58 Europe/Berlin**, one-time trigger, automation `6b10bbbf652c81919a358780efa146e4` (enabled/active). Objective: inspect the full latest job log, identify the first genuine failure if any, continue minimal fixes, and download/inspect the artifact if all checks pass.
+- This current one-time schedule supersedes older follow-up times recorded above. It is not a recurring task.
