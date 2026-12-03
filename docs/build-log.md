@@ -1,6 +1,6 @@
 # GL-AR300M NAND build log
 
-_Last updated: 2026-12-02 (UTC)_
+_Last updated: 2026-12-03 (Europe/Berlin)_
 
 This is the chronological engineering log for `ci/gl-ar300m-nand`. A run is marked successful only after the workflow and uploaded package artifact have been inspected. Run IDs and outcomes below are limited to evidence recorded in the repository/session; unconfirmed runs are explicitly marked.
 
@@ -10,7 +10,7 @@ This is the chronological engineering log for `ci/gl-ar300m-nand`. A run is mark
 - OpenWrt 22.03.4, revision `r20123-38ccc47687`
 - `ath79/nand`, `mips_24kc`, big-endian MIPS
 - Linux `5.10.176`
-- Expected kernel package ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+- Expected kernel package ABI: `5.10.176-1-dfa12458efebcf50327079c65701d158`
 
 Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `build-info.txt`. Verify package kernel dependency, architecture/dependencies, ELF machine and endianness, vermagic, and module identity before calling it done.
 
