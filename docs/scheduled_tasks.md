@@ -103,3 +103,14 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Push-triggered run #30 confirmed by GitHub: ID `47013072552`, commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). It was `in_progress` at the time of this review.
 - Run #29 uploaded no artifacts. MODPOST, ABI, MIPS big-endian ELF, vermagic, package dependency checks, and actual IPK inspection remain pending. No successful build or package is claimed.
 - Next action: after run #30 completes, retrieve its complete job log and artifact list. If the driver compiles, inspect MODPOST first, then all target ABI/ELF/vermagic/dependency checks and download/inspect the actual IPK. Otherwise fix only the first verified failure and verify the push-triggered run.
+
+
+## One-time review — 2026-12-03 08:42 Europe/Berlin
+
+- Re-read this schedule and the current package Makefile, development status, build log, and workflow on `ci/gl-ar300m-nand`.
+- Run #30: ID `47013072552`; job `143935599840`; commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; completed with failure in verification step 11. Full 17,351,540-character job log inspected.
+- Major milestone: RTL8812EU compiled, linked into `8812eu.o`, passed kernel MODPOST, compiled `8812eu.mod.o`, and linked `8812eu.ko`. OpenWrt generated `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- First genuine failure: the workflow assumed IPK was an ar archive and ran `ar p`. The OpenWrt 22.03 ipkg-build format is gzip-compressed tar with `debian-binary`, `data.tar.gz`, and `control.tar.gz`. The package ABI, MIPS big-endian ELF, and vermagic checks therefore never ran; upload was skipped.
+- Minimal workflow-only fix committed: `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`. It validates `debian-binary == 2.0` and extracts the nested control archive with tar.
+- Push-triggered workflow for `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` was not yet visible in the commit-run query. Re-query GitHub and confirm the new run before considering the fix validated.
+- Run #30 has no uploaded artifacts. Do not claim successful ABI/ELF/vermagic checks or a verified IPK. Next action: inspect the new run's full logs, then validate package dependency, MIPS ELF class/machine/endianness, vermagic, package contents, and actual artifact download.
