@@ -139,7 +139,7 @@ jobs:
           # debian-binary, data.tar.gz and control.tar.gz (not a Debian ar archive).
           test "$(tar -xzOf "$IPK" ./debian-binary)" = "2.0"
           tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
-          if ! grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
+          if ! grep -Eq "kernel \\(=[[:space:]]*$EXPECTED_KERNEL_PACKAGE_VERSION\\)" "$RUNNER_TEMP/control"; then
             echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
             cat "$RUNNER_TEMP/control"
             exit 1
