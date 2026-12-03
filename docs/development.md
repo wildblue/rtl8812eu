@@ -414,3 +414,10 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 - Review caught an escaping defect in the newly added newline-trimming command: the first version emitted a double-escaped character set. Corrected in commit `e7b6b4b227aaf8be7980a00258a8d17cddd836c6` to use the shell expression `tr -d '\\r\\n'`. The corrected workflow file was fetched and the exact line verified.
 - Run `47198283366` is based on the earlier `87030f...` workflow revision and therefore does not include the newline-trimming correction. It must not be used to claim a successful ABI check. A new push-triggered run for `e7b6b4...` has not yet been confirmed.
 - The guard is intentionally strict: the current minimal profile must stop before driver compilation unless its generated `.vermagic` equals the router's `bcd394...`. No driver package artifact from the current workflow is considered device-compatible until this exact comparison and the downstream package/ELF/vermagic checks pass.
+
+
+## GL profile feed distinction — 2026-12-03
+
+A closer read of the pinned builder's two profile files clarifies the feed split. The target profile target_ath79_gl-ar300m-nand.yml itself declares the public gl-inet/gl-feeds branches common and 22.03.2. The separate function/product profile glinet_ar300m.yml adds the private gl.sdk4.0/gl.router/gl-sdk4-collect.git feed, a large product package selection, and product diffconfig. Therefore the current workflow's comment that the stock function profile adds the inaccessible private feed is accurate, but it should not be read as meaning the build has no GL feed at all: the target profile's public GL feeds are already part of source preparation.
+
+This distinction does not resolve the ABI mismatch. The current workflow still deliberately omits the function/product profile and its package/diffconfig selection. The router's installed package inventory can guide reconstruction, but package presence alone does not prove the exact kernel config. Keep the .vermagic equality gate against bcd3946ab03a646ea54610bdb622252d; do not add the private feed or apply the full product profile blindly.
