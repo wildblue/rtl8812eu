@@ -148,3 +148,10 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - New commit triggers run #33; verify it reaches ELF, vermagic, upload and then download/inspect the artifact.
 - Next ChatGPT review: **2026-12-03 11:01:56 Europe/Berlin**, one-time trigger (40 minutes from this review). The repository task entry records this follow-up; actual automation schedule is updated separately.
 - Current state: module compilation/MODPOST and IPK generation pass; package verification and artifact inspection remain incomplete.
+
+
+## Run #33 review reminder — 2026-12-03 10:22 Europe/Berlin
+
+- Run #33: `47075451090`, job `144145376063`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; push trigger confirmed. At this check, source preparation was running and the later build/verification steps were pending.
+- Planned next review: **2026-12-03 11:01:56 Europe/Berlin** (40 minutes after the 10:21:56 review), one-time.
+- Important limitation: the ChatGPT automation update endpoint returned “This task is no longer available” for the active task ID, despite the task appearing in the automation listing. The repository reminder is recorded, but the one-time ChatGPT schedule change could not be confirmed. No new automation was created.
