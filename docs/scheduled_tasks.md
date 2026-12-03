@@ -272,3 +272,11 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 ### Decision and blocker
 
 No source/config patch or new build was started in this review: the only justified action is to preserve the safety gate. The missing exact GL.iNet 4.3.31 kernel configuration/build metadata remains the blocker. Run #35 produced no driver object or IPK artifact. Continue only on `ci/gl-ar300m-nand`.
+
+
+## Next one-time review — 2026-12-04 00:21 Europe/Berlin
+
+- Revisit the latest Actions state and any newly available exact GL.iNet 4.3.31 kernel configuration/build metadata.
+- Recheck the newest complete job log and preserve the hard router ABI gate (`bcd3946ab03a646ea54610bdb622252d`).
+- If authoritative config provenance is still unavailable, make no speculative package/workflow changes; record the blocker and current run state.
+- The ChatGPT follow-up is enabled as a one-time exact-schedule task for 2026-12-04 00:21 Europe/Berlin.
