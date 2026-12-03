@@ -44,6 +44,8 @@ define Build/Prepare
 	# Define only that 5.10 compatibility surface; keep all backports headers out of -I search paths.
 	printf '%s\n' \
 		'/* OpenWrt 22.03 cfg80211 5.15 backports on Linux 5.10. */' \
+		'#ifndef RTL8812EU_CFG80211_BACKPORT_COMPAT_H' \
+		'#define RTL8812EU_CFG80211_BACKPORT_COMPAT_H' \
 		'#include <linux/version.h>' \
 		'#ifndef LINUX_VERSION_IS_LESS' \
 		'#define LINUX_VERSION_IS_LESS(major, minor, patch) (LINUX_VERSION_CODE < KERNEL_VERSION((major), (minor), (patch)))' \
@@ -54,7 +56,9 @@ define Build/Prepare
 		'    RFKILL_HARD_BLOCK_NOT_OWNER = 1 << 1,' \
 		'};' \
 		'#endif' \
+		'#endif /* RTL8812EU_CFG80211_BACKPORT_COMPAT_H */' \
 		> "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
+	grep -q 'RTL8812EU_CFG80211_BACKPORT_COMPAT_H' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
 	grep -q 'LINUX_VERSION_IS_LESS' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
 	grep -q 'RFKILL_HARD_BLOCK_SIGNAL' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
 	# Use the backports 5.15 synchronous API while preserving RTNL + wiphy locking.
