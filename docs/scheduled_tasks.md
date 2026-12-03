@@ -155,3 +155,12 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Run #33: `47075451090`, job `144145376063`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; push trigger confirmed. At this check, source preparation was running and the later build/verification steps were pending.
 - Planned next review: **2026-12-03 11:01:56 Europe/Berlin** (40 minutes after the 10:21:56 review), one-time.
 - Important limitation: the ChatGPT automation update endpoint returned “This task is no longer available” for the active task ID, despite the task appearing in the automation listing. The repository reminder is recorded, but the one-time ChatGPT schedule change could not be confirmed. No new automation was created.
+
+
+## Verified build follow-up — 2026-12-03 13:49 Europe/Berlin
+
+- Run #33 (`47075451090`), job `144145376063`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`, completed successfully. Full job log inspected; driver compile, link, MODPOST, ABI/ELF/vermagic checks, and artifact upload all passed.
+- Artifact `rtl8812eu-gl-ar300m-nand` (ID `15705782391`) was downloaded. The IPK control archive, package architecture/dependencies, embedded module path, embedded ELF32/MIPS/big-endian identity, vermagic, module name, and module dependencies were inspected. Downloaded ZIP SHA-256 matched GitHub's artifact digest. The embedded module is stripped of debug sections by OpenWrt packaging, so it is smaller and not byte-identical to the standalone module; its ABI and module metadata match.
+- Build/package verification for the pinned GL-AR300M NAND target is complete. Physical installation and wireless operation on the router remain a separate, untested step.
+- **Next review:** `2026-12-03 14:29:18 Europe/Berlin`, one-time trigger. Review any new Actions activity, confirm there are no regressions, and decide whether to proceed with a controlled on-device installation/test.
+- ChatGPT task: **RTL8812EU CI follow-up**, automation ID `6b10bbbf652c81919a358780efa146e4`; updated successfully, enabled, exact one-time schedule, timezone `Europe/Berlin`; next run `2026-12-03T14:29:18+01:00`. This replaces the earlier paused schedule and is not recurring.
