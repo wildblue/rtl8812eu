@@ -386,3 +386,13 @@ The user ran the requested checks on the actual GL-AR300M NAND router.
 - The terminal paste visually joins `kmod-slhc` with `kmod-tun` and `kmod-usb2` with `kmod-wifidog-ng` on two lines; treat those as likely missing line breaks in the pasted output, not as package-name evidence.
 
 **Conclusion:** the new evidence confirms `/proc/config.gz` cannot be used for direct ABI reproduction and supplies the actual installed kmod inventory. It does not establish that the omitted `glinet_ar300m.yml` profile alone caused the hash mismatch. Do not modify the kernel profile based only on package-name inference. Next, inspect the firmware root filesystem/package metadata and GL profile/diffconfig, and look for another device-side source of the original kernel config. Keep the early CI ABI check pinned to `bcd3946ab03a646ea54610bdb622252d`; no force-install or ABI relabeling.
+
+## Router kernel-config search result — 2026-12-03
+
+The user checked the usual configuration locations on the GL-AR300M NAND running GL.iNet firmware 4.3.31 / OpenWrt 22.03.4 / Linux 5.10.176. No readable file was found at `/boot/config-$(uname -r)`, `/boot/config`, `/etc/kernel.config`, `/lib/modules/$(uname -r)/build/.config`, `/lib/modules/$(uname -r)/.config`, or `/proc/config.gz`. A recursive search under `/boot`, `/etc`, `/lib/modules/$(uname -r)`, and `/rom/etc` also found no `.config`, `.config.set`, `config.gz`, `config-*`, or `kernel.config` files.
+
+The router's `opkg status kernel` output reconfirmed:
+`Version: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+with architecture `mips_24kc`. This remains the authoritative required ABI. No kernel configuration has yet been recovered; the package inventory alone cannot reproduce the hash.
+
+Next: inspect/extract the supplied firmware SquashFS root for package and build metadata, and compare the installed kmod inventory with the GL infrastructure builder's `glinet_ar300m.yml` profile/diffconfig. Seek an exact kernel `.config` or `.config.set` from the matching GL firmware build. Do not infer the ABI from package names, alter the ABI label, force-install, or modify router firmware. Continue only on `ci/gl-ar300m-nand`.
