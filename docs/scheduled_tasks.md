@@ -207,3 +207,13 @@ Before changing the build profile, collect the router's installed `kmod-*` packa
 - The inventory confirms a broad GL firmware module/package set, including USB host/storage/network modules, ext4/exFAT/VFAT, ath9k/mac80211/cfg80211 backports, netfilter/nftables, PPP, WireGuard and GL-specific modules. It is not sufficient to derive the exact enabled kernel config or ABI hash.
 - Next engineering review: inspect the firmware SquashFS root for package/config metadata; compare its installed package state and the router kmod inventory against the GL infrastructure builder's `glinet_ar300m.yml` and diffconfig; identify a source for the exact kernel `.config`/`.config.set`; only then adjust CI configuration and verify computed `.vermagic` equals `bcd3946ab03a646ea54610bdb622252d` before any driver package build/upload.
 - Do not install the `dfa124...` IPK, do not force opkg dependencies, do not relabel package metadata, and do not change router firmware. Work remains restricted to branch `ci/gl-ar300m-nand`.
+
+## Router kernel-config search result — 2026-12-03
+
+The user checked the usual configuration locations on the GL-AR300M NAND running GL.iNet firmware 4.3.31 / OpenWrt 22.03.4 / Linux 5.10.176. No readable file was found at `/boot/config-$(uname -r)`, `/boot/config`, `/etc/kernel.config`, `/lib/modules/$(uname -r)/build/.config`, `/lib/modules/$(uname -r)/.config`, or `/proc/config.gz`. A recursive search under `/boot`, `/etc`, `/lib/modules/$(uname -r)`, and `/rom/etc` also found no `.config`, `.config.set`, `config.gz`, `config-*`, or `kernel.config` files.
+
+The router's `opkg status kernel` output reconfirmed:
+`Version: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+with architecture `mips_24kc`. This remains the authoritative required ABI. No kernel configuration has yet been recovered; the package inventory alone cannot reproduce the hash.
+
+Next: inspect/extract the supplied firmware SquashFS root for package and build metadata, and compare the installed kmod inventory with the GL infrastructure builder's `glinet_ar300m.yml` profile/diffconfig. Seek an exact kernel `.config` or `.config.set` from the matching GL firmware build. Do not infer the ABI from package names, alter the ABI label, force-install, or modify router firmware. Continue only on `ci/gl-ar300m-nand`.
