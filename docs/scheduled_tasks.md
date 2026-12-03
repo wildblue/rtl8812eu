@@ -123,3 +123,9 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Patch plan: replace the workflow's expected ABI value with the exact observed target ABI; retain strict equality. No Makefile changes are justified by this failure.
 - No artifact was uploaded because verification stopped at ABI. ELF, endianness, vermagic and artifact inspection remain pending.
 - A one-time follow-up is scheduled for **2026-12-03 10:18:17 Europe/Berlin** to inspect the new run's complete logs, finish ABI/ELF/vermagic checks, and download/inspect the artifact if uploaded.
+
+
+### Follow-up automation schedule update — 2026-12-03
+
+- The active **RTL8812EU CI follow-up** ChatGPT task was updated to an enabled one-time trigger at **2026-12-03 10:18:17 Europe/Berlin** (automation ID `6b10bbbf652c81919a358780efa146e4`). This replaces its previous schedule for the next review.
+- GitHub Actions run #32 is confirmed and actively building the ABI-verifier correction at the time of this entry. The 10:18 review must inspect its complete logs and, if successful, download and inspect the artifact.
