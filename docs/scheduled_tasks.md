@@ -114,3 +114,12 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Minimal workflow-only fix committed: `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`. It validates `debian-binary == 2.0` and extracts the nested control archive with tar.
 - Push-triggered workflow for `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` was not yet visible in the commit-run query. Re-query GitHub and confirm the new run before considering the fix validated.
 - Run #30 has no uploaded artifacts. Do not claim successful ABI/ELF/vermagic checks or a verified IPK. Next action: inspect the new run's full logs, then validate package dependency, MIPS ELF class/machine/endianness, vermagic, package contents, and actual artifact download.
+
+
+## One-time review — 2026-12-03 09:38 Europe/Berlin
+
+- Run #31: ID `47060341876`; job `144093971922`; commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`; completed with failure in verification step 11. Complete 17.35 MB job log inspected.
+- Driver compile, link, MODPOST, `8812eu.ko` link, and IPK generation all passed. First fatal check was stale expected kernel ABI: package metadata says `5.10.176-1-dfa12458efebcf50327079c65701d158`, but workflow expected `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`.
+- Patch plan: replace the workflow's expected ABI value with the exact observed target ABI; retain strict equality. No Makefile changes are justified by this failure.
+- No artifact was uploaded because verification stopped at ABI. ELF, endianness, vermagic and artifact inspection remain pending.
+- A one-time follow-up is scheduled for **2026-12-03 10:18:17 Europe/Berlin** to inspect the new run's complete logs, finish ABI/ELF/vermagic checks, and download/inspect the artifact if uploaded.
