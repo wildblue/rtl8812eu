@@ -63,3 +63,25 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - No code change in this review because the new Makefile has not yet reached driver compilation. Run #27 failed in the first C compile after the backports symvers import passed; its artifact list was empty.
 - Next action: poll run #28, inspect full logs and the first genuine failure (if any), inspect compile/MODPOST, then continue ABI, MIPS big-endian ELF, vermagic and actual IPK download/inspection. Do not claim a package before inspecting it.
 - **Verified status remains unfinished:** no successful RTL8812EU module and no inspected IPK.
+
+
+## Scheduler correction and active follow-up — 2026-12-03
+
+### Run #28 completed review
+
+- Run #28: ID `46949041116`, job `143705019471`, commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`; completed with failure.
+- Complete job log inspected (30.1 MB). Steps 1–9 passed; driver compile failed on duplicate declarations from the generated cfg80211 compatibility header. No artifact was uploaded.
+- Corrective commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee` adds an include guard. Its push-triggered run still needs confirmation.
+
+### Active ChatGPT automation
+
+- An enabled recurring ChatGPT task, **RTL8812EU CI follow-up**, is configured for a daily approximate 08:00 Europe/Berlin review, starting 2026-12-03.
+- Each run must inspect the latest workflow and full logs, make evidence-based fixes only on `ci/gl-ar300m-nand`, verify push-triggered runs, and update `development.md`, `build-log.md`, and this file. Continue until the actual IPK is downloaded and inspected; do not claim success earlier.
+- **Cadence limitation:** ChatGPT automations currently support once, daily, weekly, or monthly schedules. A recurring 45-minute cadence is not available. The daily task is therefore a practical fallback, not a promise of 45-minute monitoring. GitHub Actions remains event-triggered by pushes; it is not itself a ChatGPT monitoring loop.
+- Next scheduled review: daily, approximate 08:00 Europe/Berlin. The task is enabled; its schedule is separate from this repository document.
+
+### Current blocker/status
+
+- Run #28 failed during first RTL8812EU translation-unit compilation due to the missing include guard in `cfg80211-backport-compat.h`.
+- Include-guard correction committed as `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; confirm the new workflow run and inspect it.
+- No successful module build, MODPOST, ABI/MIPS big-endian ELF/vermagic verification, or inspected IPK is established.
