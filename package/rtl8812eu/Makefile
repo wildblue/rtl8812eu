@@ -61,6 +61,10 @@ define Build/Prepare
 	grep -q 'RTL8812EU_CFG80211_BACKPORT_COMPAT_H' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
 	grep -q 'LINUX_VERSION_IS_LESS' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
 	grep -q 'RFKILL_HARD_BLOCK_SIGNAL' "$(PKG_BUILD_DIR)/cfg80211-backport-compat.h"
+	# The base kernel reports 5.10, but OpenWrt supplies the cfg80211 5.15 backports API.
+	# Its channel-switch notification takes the 5.11+ quiet argument.
+	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/ioctl_cfg80211.c"); s=p.read_text(); old="\t\tcfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0);\n#endif"; new="\t\tcfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0, false);\n#endif"; assert s.count(old) == 1, f"expected one legacy channel-switch call, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
+	grep -q 'cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0, false)' "$(PKG_BUILD_DIR)/os_dep/linux/ioctl_cfg80211.c"
 	# Use the backports 5.15 synchronous API while preserving RTNL + wiphy locking.
 	python3 -c 'import pathlib; p=pathlib.Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); old="\t#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\t#else\n\tret = regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd);\n\t#endif"; new="\twiphy_lock(wiphy);\n\tret = regulatory_set_wiphy_regd_sync(wiphy, regd);\n\twiphy_unlock(wiphy);"; assert s.count(old) == 1, f"expected one vendor cfg80211 version block, found {s.count(old)}"; p.write_text(s.replace(old,new,1))'
 	grep -q 'regulatory_set_wiphy_regd_sync(wiphy, regd)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
