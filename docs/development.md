@@ -244,3 +244,16 @@ The recurring ChatGPT follow-up has been configured for daily review at an appro
 - Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
 - The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
 - Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
+
+
+## Latest review — 2026-12-03 02:36 Europe/Berlin
+
+### Run #29 — include guard fixed; build reached deeper driver compilation
+
+- Run ID: `47006014950`; job ID: `143911223731`; tested commit: `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; result: **failure**.
+- Retrieved and inspected the complete 17.3 MB job log. Steps 1–9 passed, including OpenWrt source preparation, MIPS 24kc toolchain, Linux 5.10.176 kernel, and the backports symvers preflight/import. The include-guard fix worked: the prior duplicate `rfkill_hard_block_reasons` declaration did not recur.
+- The driver compiled many objects, reaching `os_dep/linux/ioctl_cfg80211.c`. First fatal error: `cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0)` has too few arguments for the staged OpenWrt cfg80211 5.15 backports declaration, which takes a fourth `bool quiet` argument. The external module sees the 5.15 header while the vendor driver's version conditional selects its 5.10 three-argument branch.
+- Corrective Makefile commit: `dd0820f1e457c59e5348d20426a0cbd8a5339e89`. Build/Prepare now makes an exact, occurrence-count-checked replacement of that one legacy call with the 5.11+ API form and `quiet=false`, and verifies the replacement. No unrelated source changes.
+- GitHub confirmed push-triggered run #30: ID `47013072552`, commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). At review time it was `in_progress`; its build result is not yet known.
+- Run #29 artifacts: none. Driver compilation did not complete; MODPOST, kernel ABI, MIPS big-endian ELF, vermagic, package dependency verification, and IPK inspection remain pending.
+- No successful build or verified IPK is claimed.
