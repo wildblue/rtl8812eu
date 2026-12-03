@@ -10,7 +10,7 @@ This is the chronological engineering log for `ci/gl-ar300m-nand`. A run is mark
 - OpenWrt 22.03.4, revision `r20123-38ccc47687`
 - `ath79/nand`, `mips_24kc`, big-endian MIPS
 - Linux `5.10.176`
-- Expected kernel package ABI: `5.10.176-1-dfa12458efebcf50327079c65701d158`
+- Required kernel package ABI reported by the running router: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The earlier CI build used a different ABI (`dfa124...`) and is not device-compatible.
 
 Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `build-info.txt`. Verify package kernel dependency, architecture/dependencies, ELF machine and endianness, vermagic, and module identity before calling it done.
 
@@ -61,21 +61,27 @@ Deliverable must be a `kmod-rtl8812eu_*.ipk` with matching `8812eu.ko` and `buil
 - Actual run ID, status, logs and artifact: **not confirmed** in the available GitHub session.
 - Do not write “started”, “running”, or “passed” without checking GitHub Actions evidence.
 
-## Current state
+## Current state — router ABI mismatch discovered
 
-**No successful RTL8812EU build is verified. No installable IPK artifact is verified.**
+**The CI build passed, but the produced IPK does not match the actual router ABI. Do not install it.**
 
-Latest completed run is #27: ID `46935389080`, job `143655526083`, tested commit `e685ef0b597c2e64f2e3a6073f157af3eefdab9e`. The complete job log was retrieved. Steps 1–9 passed, including OpenWrt host tools, MIPS toolchain, kernel compilation, mac80211/cfg80211 backports, and cache save.
+Run #33 built an IPK declaring `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`. The user's running GL-AR300M reports installed kernel package `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The `mips_24kc` architecture matches, but the kernel ABI dependency does not. The earlier conclusion that run #33 was verified for the real device is withdrawn.
 
-The cfg80211 backports symbol import passed its preflight. The merged `symvers/mac80211.symvers` file existed, printed `regulatory_set_wiphy_regd_sync` as an `EXPORT_SYMBOL`, passed the grep, and was passed to the external module build through `KBUILD_EXTRA_SYMBOLS`.
+The router details are: GL.iNet firmware 4.3.31; OpenWrt 22.03.4, revision `r20123-38ccc47687`; target `ath79/nand`; Linux 5.10.176; MIPS big-endian; architecture `mips_24kc`. Installed `kmod-cfg80211` and `kmod-mac80211` are `5.10.176+5.15.92-1-1` and depend on the router's `bcd394...` ABI. `opkg update` succeeded against the configured GL.iNet feeds but did not change the installed ABI or establish a matching public SDK.
 
-The first genuine failure occurred in step 10 during the first C compilation: staged `net/cfg80211.h` saw `LINUX_VERSION_IS_LESS` undefined, then reported missing newer nl80211 and rfkill definitions. The global `-I.../usr/include/mac80211` path also shadowed the Realtek driver's own `include/sta_info.h` with the staged mac80211 header. Driver compilation did not complete; MODPOST and all final checks were skipped. Run #27 uploaded no artifacts.
+### Firmware archive evidence
 
-Commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707` updates the package Makefile with a narrow Linux 5.10 compatibility header, staged backports headers pre-included in dependency order, and no global mac80211/backport `-I` paths. It retains the synchronous 5.15 regulatory API, wiphy locking, and merged symvers import.
+User-supplied archive: `ar300m-4.3.31_release1-484-1124-1795455077.tar`; size 14,951,279 bytes; SHA-256 `7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b`.
 
-The commit is present at the head of `ci/gl-ar300m-nand`. As of 2026-12-02 20:10:52 Europe/Berlin, no GitHub Actions run or check run had been registered for e098; the latest Actions run list still ended at #27. Push-trigger verification is pending. Do not claim a new run was triggered until GitHub reports it.
+Archive entries: `sysupgrade-glinet_gl-ar300m-nand/CONTROL`, `kernel`, and `root`. CONTROL identifies `BOARD=glinet_gl-ar300m-nand`. The kernel is a MIPS uImage containing Linux 5.10.176, OpenWrt revision `r20123-38ccc47687`, GCC 11.2.0, binutils 2.37, build timestamp 2023-04-09 12:27:46 UTC. The root image is SquashFS 4.0, XZ-compressed. The kernel payload was decompressed and inspected; the ABI hash was not found in the kernel payload. The archive therefore confirms kernel lineage but does not independently reveal the package ABI.
 
-Run #25, #26, and #27 uploaded no artifacts. Do not claim a successful build or IPK until a later workflow passes and its actual artifact is downloaded and inspected.
+### External build-source check
+
+`jcleng/gl-ar300m-ext-nand` builds ImmortalWrt 25.12.2, not GL.iNet 4.3.31. It is not a compatible source/SDK for this target. The public GL.iNet SDK's documented `ath79-1907` target is based on OpenWrt 19.07.7 and is likewise not the required 22.03.4 `ath79/nand` build environment.
+
+### Required next step
+
+Locate or reconstruct the exact GL.iNet 4.3.31 kernel/package build environment that produces ABI `bcd3946ab03a646ea54610bdb622252d`. Rebuild the module against it and verify exact package dependency equality before considering installation. Do not force dependencies or architecture. Do not install the current IPK. Hardware testing remains pending.
 
 ## Session/tooling limitation
 
@@ -323,3 +329,14 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - IPK SHA-256: `91fedd55a867910c15826a49b9c6ecea554c2b1156a7e304f32e2916e59fcedb`.
 - Package Makefile comparison: no change warranted; this exact recipe passed. No source patch was made.
 - **Result:** build and package artifact verified for the pinned GL-AR300M NAND target. Physical installation and wireless operation remain untested.
+
+
+## 2026-12-03 — Actual router ABI and firmware archive inspection
+
+- Router output established the installed kernel package ABI as `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`.
+- This contradicts the CI builder ABI assumed by the previous target docs. The run #33 package declares `5.10.176-1-dfa12458efebcf50327079c65701d158`. Architecture is `mips_24kc` in both cases, but opkg kernel ABI dependency is different. **The run #33 IPK is not compatible with the running router and must not be installed.**
+- User-provided firmware archive SHA-256: `7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b`; size 14,951,279 bytes.
+- TAR contains the GL-AR300M NAND CONTROL, kernel, and root entries. Kernel uImage payload confirms Linux 5.10.176, OpenWrt revision `r20123-38ccc47687`, GCC 11.2.0, binutils 2.37, and 2023-04-09 12:27:46 UTC build timestamp. Root is SquashFS 4.0 XZ.
+- The ABI hash was not recovered from the archive. The running router's installed kernel package record remains the source of truth for the required ABI.
+- `jcleng/gl-ar300m-ext-nand` is an ImmortalWrt 25.12.2 build and is not a matching GL.iNet firmware source. The public GL.iNet `ath79-1907` SDK is based on OpenWrt 19.07.7 and is not a match either.
+- Next: find/reproduce the exact GL.iNet 4.3.31 build/package environment, then rebuild and check exact ABI equality. No forced install, router firmware change, merge, or release.
