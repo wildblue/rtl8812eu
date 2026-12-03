@@ -185,3 +185,10 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Compared `package/rtl8812eu/Makefile` with `docs/development.md` and `docs/build-log.md`: no additional source change is justified.
 - **Build/package validation is complete.** Hardware installation and Wi-Fi operation on the GL-AR300M remain to be tested separately.
 - **Next review:** 2026-12-03 21:22:25 Europe/Berlin, one-time ChatGPT task (automation ID `6b10bbbf652c81919a358780efa146e4`, confirmed enabled with exact schedule). Recheck for new Actions activity and assess whether a controlled on-device test has been performed or can proceed. Do not start a redundant build without a code/configuration change.
+
+
+## Status correction — 2026-12-03
+
+Run #33 did pass CI compilation, packaging, and artifact inspection, but its package ABI (`dfa124...`) differs from the ABI reported by the actual router (`bcd394...`). Therefore the run #33 artifact is not suitable for installation on the user's GL-AR300M. The previous task objective phrased as “router-test readiness” is superseded: first obtain/reproduce the matching GL.iNet 4.3.31 build environment and produce an IPK whose kernel dependency exactly matches `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. Do not schedule or perform on-device installation testing until this condition is met.
+
+The supplied firmware archive confirms Linux 5.10.176 / OpenWrt revision `r20123-38ccc47687`, but its ABI hash was not extracted. The `jcleng/gl-ar300m-ext-nand` repository is an ImmortalWrt 25.12.2 build, not a matching GL.iNet source tree; the public `ath79-1907` SDK is also not a match. Existing one-time schedule entries above are historical records; verify the live automation state separately before asserting that a follow-up is currently scheduled or enabled.
