@@ -352,7 +352,7 @@ The first genuine failure remains the earlier run #32 ABI-verifier whitespace mi
 
 Artifact attempt 2, `rtl8812eu-gl-ar300m-nand`, ID `15739385744`, was downloaded and inspected. ZIP SHA-256 matches GitHub's uploaded digest `a343525eb4c420f37a1e907f2f71d1d805cbcd0ad70610ec709e9d9c7bf039ac`. It contains the IPK, standalone `8812eu.ko`, and `build-info.txt`. The IPK control metadata confirms architecture `mips_24kc` and dependencies on the exact kernel ABI, `kmod-cfg80211`, and `kmod-usb-core`; its embedded module is ELF32/MIPS/big-endian, name `8812eu`, dependencies `usbcore,cfg80211`, and the expected 5.10.176 vermagic. IPK SHA-256: `91fedd55a867910c15826a49b9c6ecea554c2b1156a7e304f32e2916e59fcedb`.
 
-The package Makefile was compared with this result and the build/scheduling records. It is the same recipe that passed compile, MODPOST and package checks; no code or Makefile change is justified. Build/package verification is complete for the pinned GL-AR300M NAND target. Physical installation and wireless operation are still untested. This entry supersedes older pending-action notes below.
+The package Makefile was compared with this result and the build/scheduling records. It is the same recipe that passed compile, MODPOST and CI package checks; no code or Makefile change was justified by that CI run. **This was CI-environment verification only, not verification for the running router.** The later router ABI comparison established that the generated IPK uses `dfa124...` while the device requires `bcd394...`; it must not be installed. The current target assessment at the beginning of this document supersedes this historical conclusion.
 
 
 ## Router ABI correction and firmware archive analysis — 2026-12-03
