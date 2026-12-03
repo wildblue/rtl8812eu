@@ -14,6 +14,7 @@ This file is the persistent schedule and action register for follow-up work on w
 
 | Task | Due (Europe/Berlin) | Trigger | Objective | Status |
 |---|---|---|---|---|
+| Review verified run #33 and router-test readiness | 2026-12-03 14:29:18 | One-time; 40 minutes after artifact verification | Recheck Actions/artifact status and determine whether to proceed with a controlled on-device test. | **Scheduled** — automation `6b10bbbf652c81919a358780efa146e4` |
 | Revisit GitHub Actions run #23 | 2026-12-02 16:07:46 | One-time; 45 minutes after run #23 started | Inspect run #23, correct the first genuine failure, verify the push-triggered run, update progress documents. | **Completed** — Makefile continuation fix ca09399163e4a99fc2e789edd9d9dc1135e94bc8; run #24 confirmed |
 | Revisit GitHub Actions run #25 | 2026-12-02 18:06:22 | One-time; 45 minutes after run #25 started | Inspect full run #25 logs, validate backports symvers path, correct and verify. | **Completed** — stale path fixed in aa8dece51a172288651c18980e1f753cbf1b609b; run #26 confirmed |
 | Revisit GitHub Actions run #26 | 2026-12-02 18:52:52 | One-time; 45 minutes after run #25 follow-up | Inspect full run #26 logs, validate the symbol import and driver compile/MODPOST, continue to ABI/artifact checks. | **Completed** — merged symvers path passed; legacy *_sync_rtnl symbol absent; API/header correction committed as e685ef0b597c2e64f2e3a6073f157af3eefdab9e; run #27 confirmed |
