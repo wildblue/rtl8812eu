@@ -416,3 +416,23 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 ### Current decision
 
 No code/configuration patch is justified yet: changing package metadata, weakening the gate, or blindly enabling the public `glinet_ar300m.yml` profile would risk producing another incompatible package and the latter also introduces an inaccessible private feed. The exact matching GL firmware kernel configuration/build metadata is the outstanding technical input. The two failed runs produced no driver IPK artifact. Continue only on `ci/gl-ar300m-nand`.
+
+
+## Latest CI review — 2026-12-03 23:40 Europe/Berlin
+
+- Latest push-triggered workflow run: #35, run ID `47198459110`, job ID `144583075366`, tested commit `e7b6b4b227aaf8be7980a00258a8d17cddd836c6`; final state: **failure**.
+- Retrieved the complete available job log (14,045,314 characters; 54,680 lines) and the job step summary. Steps 1–7 passed: setup, checkout, dependency installation, source preparation, GL-AR300M NAND configuration, cache restore, and host tools/MIPS toolchain. Step 8, kernel compile plus the deliberate ABI gate, failed. Cache save, RTL8812EU compilation, module verification, and artifact upload were skipped.
+- First genuine fatal condition: the kernel build completed, then the explicit ABI gate read `.vermagic` as `dfa12458efebcf50327079c65701d158`; required router ABI is `bcd3946ab03a646ea54610bdb622252d`. The corrected `tr -d '\\r\\n'` command works. No earlier compiler or build failure was found.
+- Recompared `package/rtl8812eu/Makefile`: its byte-order, cfg80211 compatibility, backports symvers import, and external module recipe are downstream of this gate. They were not executed. No evidence supports changing this Makefile for the present failure.
+- Compared this result with the prior entries in `docs/development.md` and `docs/scheduled_tasks.md`: it reproduces the same minimal-profile ABI mismatch recorded for runs #34 and #35. The current workflow still intentionally omits the private GL product/function profile; guessing config changes or weakening the ABI guard could create an unusable IPK.
+
+### Development plan
+
+1. Keep the hard `bcd394...` ABI gate; do not build, label, upload, or install a package against `dfa124...`.
+2. Recover authoritative GL.iNet 4.3.31 kernel configuration provenance: exact `.config`/`.config.set`, build manifest/diffconfig, or matching SDK output.
+3. Reproduce that configuration using accessible sources and verify generated `.vermagic` equals `bcd3946ab03a646ea54610bdb622252d` before proceeding.
+4. Only then validate the package Makefile's driver compile/MODPOST path, package dependency, MIPS big-endian ELF, vermagic, and downloaded IPK contents.
+
+### Decision and blocker
+
+No source/config patch or new build was started in this review: the only justified action is to preserve the safety gate. The missing exact GL.iNet 4.3.31 kernel configuration/build metadata remains the blocker. Run #35 produced no driver object or IPK artifact. Continue only on `ci/gl-ar300m-nand`.
