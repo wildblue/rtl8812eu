@@ -374,3 +374,15 @@ The target profile `profiles/target_ath79_gl-ar300m-nand.yml` itself selects the
 **Next evidence needed:** obtain the actual device's installed `kmod-*` package list and determine whether `/proc/config.gz` exposes the running kernel configuration. Use those facts to reconstruct the GL firmware kernel config, then have CI print and compare the computed `.vermagic` before compiling the external module. The expected value must remain the router's `bcd3946ab03a646ea54610bdb622252d`; do not change it back to the CI-generated `dfa124...` or relabel an incompatible module package.
 
 No build workflow or driver source was changed as part of this investigation. The run #33 artifact remains unsuitable for installation.
+
+
+## Router evidence received — 2026-12-03
+
+The user ran the requested checks on the actual GL-AR300M NAND router.
+
+- `/proc/config.gz` is unavailable/read-protected or not present (`[ -r /proc/config.gz ]` returned false). The kernel's enabled configuration therefore cannot be hashed directly from this interface.
+- `opkg list-installed | grep '^kmod-' | sort` returned the installed kernel-module package set. It confirms the GL firmware includes a broad module selection: ath9k/mac80211/cfg80211; USB core, EHCI/OHCI/UHCI/USB2, storage, serial and network adapters; ext4/exFAT/VFAT; crypto; netfilter/nftables; PPP; WireGuard; GL-specific `kmod-gl-sdk4-hw-info` and `kmod-gl-sdk4-tertf`; and other networking/system modules. The complete raw output is in the 2026-12-03 project conversation.
+- Most standard modules use package release `5.10.176-1`; wireless backports use `5.10.176+5.15.92-1-1`; GL-specific packages have their own release strings. This list is useful evidence of the firmware package selection, but installed packages do not uniquely identify every enabled kernel config symbol or prove the precise `.config.set` used to calculate the ABI.
+- The terminal paste visually joins `kmod-slhc` with `kmod-tun` and `kmod-usb2` with `kmod-wifidog-ng` on two lines; treat those as likely missing line breaks in the pasted output, not as package-name evidence.
+
+**Conclusion:** the new evidence confirms `/proc/config.gz` cannot be used for direct ABI reproduction and supplies the actual installed kmod inventory. It does not establish that the omitted `glinet_ar300m.yml` profile alone caused the hash mismatch. Do not modify the kernel profile based only on package-name inference. Next, inspect the firmware root filesystem/package metadata and GL profile/diffconfig, and look for another device-side source of the original kernel config. Keep the early CI ABI check pinned to `bcd3946ab03a646ea54610bdb622252d`; no force-install or ABI relabeling.
