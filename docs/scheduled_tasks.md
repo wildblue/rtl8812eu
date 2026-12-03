@@ -85,3 +85,11 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Run #28 failed during first RTL8812EU translation-unit compilation due to the missing include guard in `cfg80211-backport-compat.h`.
 - Include-guard correction committed as `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; confirm the new workflow run and inspect it.
 - No successful module build, MODPOST, ABI/MIPS big-endian ELF/vermagic verification, or inspected IPK is established.
+
+
+## Run #29 — include-guard correction under test (2026-12-03 01:46 Europe/Berlin)
+
+- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47006014950).
+- Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
+- The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
+- Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
