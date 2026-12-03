@@ -237,3 +237,13 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Minimal correction: commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89` patches exactly one legacy channel-switch call in Build/Prepare to supply `false` for the backports API's quiet argument; exact match count and post-patch grep are enforced.
 - Push-triggered run #30 confirmed: ID `47013072552`, job status was `in_progress` at 2026-12-03 02:36 Europe/Berlin. [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). Await its complete logs and proceed from its first genuine result.
 - Still no successful RTL8812EU module and no inspected IPK.
+
+
+### Run 30 — RTL8812EU module linked; package verifier used the wrong IPK container format
+
+- Run ID `47013072552`; job ID `143935599840`; commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; completed with failure in verification step 11.
+- Full job log retrieved and inspected (17,351,540 characters). The driver compile succeeded: all objects compiled, `8812eu.o` linked, MODPOST completed, `8812eu.mod.o` compiled, and `8812eu.ko` linked. OpenWrt also built `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- First fatal error: `ar p "$IPK" control.tar.gz` returned “file format not recognized”. The pinned OpenWrt 22.03 ipkg-build format is gzip(tar) with `debian-binary`, `data.tar.gz`, and `control.tar.gz`, not a Debian ar container. Therefore the ABI/control extraction stopped before the kernel dependency check, readelf, vermagic, or artifact copy/upload.
+- Workflow fix: commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` replaces the ar assumption with outer-tar extraction, validates the inner `debian-binary` value is `2.0`, then extracts `./control` from the nested `control.tar.gz`.
+- Push-triggered run for `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` is not yet confirmed by the GitHub commit-run query. No source or Makefile change was made in this review.
+- No verified package artifact exists yet. The IPK was created only inside the failed run's workspace; upload was skipped.
