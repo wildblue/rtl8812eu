@@ -362,3 +362,15 @@ The running router's package metadata supersedes the earlier CI target assumptio
 The user-provided 4.3.31 firmware archive was inspected. Its kernel image confirms Linux 5.10.176 and the same OpenWrt revision/compiler/build timestamp reported by the router. The archive's SquashFS root was identified, but its package ABI hash was not extracted from the archive. Do not imply that the archive inspection independently proved the ABI.
 
 The external `jcleng/gl-ar300m-ext-nand` project builds ImmortalWrt 25.12.2 and is not a matching GL.iNet 4.3.31 build tree. The public GL.iNet `ath79-1907` SDK is also not a match. Further work must locate/reproduce the precise GL.iNet firmware build environment or obtain a matching SDK/build output.
+
+## Kernel ABI reproduction investigation — 2026-12-03
+
+The OpenWrt 22.03.4 source at the pinned revision explains how the kernel package ABI is generated. In `include/kernel-defaults.mk`, `Kernel/Configure/Default` builds `$(LINUX_DIR)/.config.set` and writes `.vermagic` as an MD5 of the sorted kernel config entries enabled as `=y` or `=m`. In `include/kernel.mk`, kernel-module package dependencies use `$(LINUX_VERSION)-$(LINUX_RELEASE)-$(LINUX_VERMAGIC)`. Therefore matching Linux version, source commit, target, and toolchain does not guarantee matching package ABI: the effective kernel configuration must also match.
+
+The current CI workflow generates configuration using only `target_ath79_gl-ar300m-nand` plus a minimal `ar300m-kernel-only` profile. It does not merge the builder's standard `profiles/glinet_ar300m.yml`. That standard profile contains a substantial package selection list and kernel/package diffconfig overrides, and references a GL.iNet GitLab feed. The workflow intentionally avoids that profile/feed because the private feed is not accessible to public CI. The omitted profile's package/config selections are a plausible source of the different `.vermagic`, but this has not yet been proven to be the only cause.
+
+The target profile `profiles/target_ath79_gl-ar300m-nand.yml` itself selects the correct board/subtarget and lists GL feeds. The separate `glinet_ar300m.yml` profile is where the extra device package set and diffconfig are defined. Both files were inspected at GL infrastructure-builder revision `54419b12e8cc08116ab8c3138e93de00ccd2afe9`.
+
+**Next evidence needed:** obtain the actual device's installed `kmod-*` package list and determine whether `/proc/config.gz` exposes the running kernel configuration. Use those facts to reconstruct the GL firmware kernel config, then have CI print and compare the computed `.vermagic` before compiling the external module. The expected value must remain the router's `bcd3946ab03a646ea54610bdb622252d`; do not change it back to the CI-generated `dfa124...` or relabel an incompatible module package.
+
+No build workflow or driver source was changed as part of this investigation. The run #33 artifact remains unsuitable for installation.
