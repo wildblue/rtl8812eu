@@ -4,12 +4,12 @@
 
 Run #31 (`47060341876`, job `144093971922`, commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`) completed with failure only in the package-verification step. The full job log (17,350,224 characters) confirms all source preparation, host tools, MIPS toolchain, kernel build, RTL8812EU compilation, external link, MODPOST, module link, and IPK creation succeeded. The generated package is `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
 
-The first and only observed fatal check was the exact kernel ABI dependency comparison: package control metadata reports `5.10.176-1-dfa12458efebcf50327079c65701d158`, while the workflow's expected constant was stale (`5.10.176-1-bcd3946ab03a646ea54610bdb622252d`). The strict verifier stopped before readelf, vermagic, output staging, and artifact upload. No artifact exists for run #31.
+The first and only observed fatal check was the exact kernel ABI dependency comparison: package control metadata reports `5.10.176-1-dfa12458efebcf50327079c65701d158`, while the workflow's expected constant was stale (`5.10.176-1-dfa12458efebcf50327079c65701d158`). The strict verifier stopped before readelf, vermagic, output staging, and artifact upload. No artifact exists for run #31.
 
 Corrective patch: change the workflow's expected ABI constant to the exact observed package dependency `5.10.176-1-dfa12458efebcf50327079c65701d158`. No package Makefile change is warranted: it correctly builds and packages the module, and the control metadata is the authoritative value to compare. The next push-triggered run must establish ELF MIPS/big-endian, vermagic 5.10.176, upload, and actual artifact inspection before the package can be called verified.
 
 
-_Last updated: 2026-12-02 (UTC)_
+_Last updated: 2026-12-03 (Europe/Berlin)_
 
 ## Goal and scope
 
@@ -24,29 +24,21 @@ Build a verified, installable OpenWrt kernel-module package (`kmod-rtl8812eu`) f
 - Package architecture: `mips_24kc`
 - CPU ELF: MIPS, big-endian
 - Kernel: `5.10.176`
-- Expected kernel package ABI/version: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+- Expected kernel package ABI/version: `5.10.176-1-dfa12458efebcf50327079c65701d158`
 
 These are required target constraints, not evidence of a successful package build.
 
 ## Current verified state
 
-**No successful RTL8812EU build and no verified IPK artifact have been established.**
+**Driver compilation and MODPOST are verified; package verification and artifact inspection are not yet complete.**
 
-Latest completed workflow: run #27, ID `46935389080`, job `143655526083`, tested commit `e685ef0b597c2e64f2e3a6073f157af3eefdab9e`. The complete job log was retrieved and inspected. Steps 1–9 passed, including OpenWrt host tools, the MIPS toolchain, the matching Linux 5.10.176 kernel, mac80211/cfg80211 backports, and cache save.
+Latest completed workflow: run #31, ID `47060341876`, job `144093971922`, commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`. The complete 17,350,224-character job log confirms steps 1–10 passed: OpenWrt preparation, MIPS toolchain, matching kernel, driver compilation, external link, MODPOST, `8812eu.ko` link, and IPK creation.
 
-The cfg80211 symbol-table import is now verified at the preflight level: `$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers` existed, the grep passed, and the file printed `regulatory_set_wiphy_regd_sync` as an `EXPORT_SYMBOL`. The external-module command passed that same file via `KBUILD_EXTRA_SYMBOLS`.
+The first failure was the exact ABI check in step 11. The generated package control metadata reports kernel dependency `5.10.176-1-dfa12458efebcf50327079c65701d158`, but the workflow expected the stale value `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The strict check correctly stopped before ELF, vermagic, and upload. Run #31 has no artifact.
 
-The first genuine failure was in step 10, during the first driver C compilation. At 2026-12-02 18:23:31 UTC, the staged backports `net/cfg80211.h` failed because `LINUX_VERSION_IS_LESS` was undefined. Follow-on diagnostics showed missing 5.15 nl80211 and rfkill definitions. The global `-I$(STAGING_DIR)/usr/include/mac80211` also selected the staged mac80211 `sta_info.h` ahead of the Realtek driver's own `include/sta_info.h`, causing additional driver-header conflicts. The module did not finish compiling; MODPOST, ABI/ELF/vermagic checks, and artifact upload were skipped. Run #27 has no uploaded artifacts.
+Workflow correction committed as `abb8ca7532e86f9ffd6216d56f1143039c423ae6`: update only the expected ABI constant to `5.10.176-1-dfa12458efebcf50327079c65701d158`. GitHub confirmed push-triggered run #32, ID `47068483502`, job `144121529443`. At 2026-12-03 09:38 Europe/Berlin, checkout and job setup passed and dependency installation was in progress; the driver compile and verifier have not yet rerun. [Run #32](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
 
-Corrective commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707` updates the package Makefile to:
-- Generate a narrow compatibility header for the Linux 5.10 version predicate and the rfkill reason enum expected by cfg80211 5.15.
-- Pre-include the staged backports nl80211 UAPI, ieee80211, regulatory, and cfg80211 headers in dependency order.
-- Remove the broad mac80211/backport `-I` search paths that shadowed the Realtek driver's own headers.
-- Retain the synchronous `regulatory_set_wiphy_regd_sync()` call with wiphy locking and the verified merged symvers path/import.
-
-The commit is present at the head of `ci/gl-ar300m-nand`. However, as of 2026-12-02 20:10:52 Europe/Berlin, GitHub Actions had not registered a run for commit `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`: the latest run list still ended at #27, the commit-specific push-run query returned no runs, and its check-runs list was empty. Do not claim that a new workflow was triggered. The next review must verify this again; if it remains absent, a manual Actions workflow dispatch by the repository owner may be required because the current GitHub connector exposes no dispatch action.
-
-No kernel ABI, MIPS ELF machine, big-endian ELF, vermagic, IPK upload, or artifact-content verification is established yet.
+No successful end-to-end workflow, MIPS big-endian ELF check, vermagic check, uploaded artifact, or inspected IPK is established yet.
 
 ## Build pipeline
 
