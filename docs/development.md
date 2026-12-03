@@ -257,3 +257,13 @@ The recurring ChatGPT follow-up has been configured for daily review at an appro
 - GitHub confirmed push-triggered run #30: ID `47013072552`, commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). At review time it was `in_progress`; its build result is not yet known.
 - Run #29 artifacts: none. Driver compilation did not complete; MODPOST, kernel ABI, MIPS big-endian ELF, vermagic, package dependency verification, and IPK inspection remain pending.
 - No successful build or verified IPK is claimed.
+
+
+## Run #30 — driver compile/MODPOST passed; IPK verification script failed
+
+- Run ID: `47013072552`; job ID: `143935599840`; tested commit: `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; result: failed in verification step 11, after module build step 10 succeeded.
+- Complete job log retrieved (17,351,540 characters). All compile stages completed. RTL8812EU objects linked into `8812eu.o`; kernel MODPOST ran; `8812eu.mod.o` compiled; final `8812eu.ko` linked successfully. OpenWrt's package builder created `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk` in the runner workspace.
+- First fatal error: verification called `ar p "$IPK" control.tar.gz`; GNU ar rejected the IPK as “file format not recognized”. This is a verification-script format assumption, not a driver build failure. OpenWrt 22.03 `scripts/ipkg-build` creates IPKs as gzip-compressed tar archives containing `./debian-binary`, `./data.tar.gz`, and `./control.tar.gz` (format 2.0), not ar archives.
+- Minimal workflow correction committed: `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`. It validates `debian-binary` via `tar -xzOf` and extracts the inner control archive using `tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control`.
+- Push-triggered Actions run for `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` was not yet returned by GitHub's commit-run query at review time. Trigger confirmation remains pending; do not assume it exists.
+- Run #30 produced the IPK in the runner workspace but uploaded no artifact because verification stopped first. ABI dependency, MIPS ELF endianness, vermagic, and full package content have not yet been verified. No installable artifact is available for download yet.
