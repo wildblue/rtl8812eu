@@ -135,7 +135,10 @@ jobs:
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           IPK="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
           test -n "$IPK"
-          ar p "$IPK" control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          # OpenWrt 22.03 ipkg-build emits a gzip-compressed tar containing
+          # debian-binary, data.tar.gz and control.tar.gz (not a Debian ar archive).
+          test "$(tar -xzOf "$IPK" ./debian-binary)" = "2.0"
+          tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
           if ! grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
             echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
             cat "$RUNNER_TEMP/control"
