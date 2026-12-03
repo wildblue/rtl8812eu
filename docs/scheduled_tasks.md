@@ -235,3 +235,11 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 - Review caught an escaping defect in the newly added newline-trimming command: the first version emitted a double-escaped character set. Corrected in commit `e7b6b4b227aaf8be7980a00258a8d17cddd836c6` to use the shell expression `tr -d '\\r\\n'`. The corrected workflow file was fetched and the exact line verified.
 - Run `47198283366` is based on the earlier `87030f...` workflow revision and therefore does not include the newline-trimming correction. It must not be used to claim a successful ABI check. A new push-triggered run for `e7b6b4...` has not yet been confirmed.
 - The guard is intentionally strict: the current minimal profile must stop before driver compilation unless its generated `.vermagic` equals the router's `bcd394...`. No driver package artifact from the current workflow is considered device-compatible until this exact comparison and the downstream package/ELF/vermagic checks pass.
+
+
+## Active engineering run — 2026-12-03
+
+- Corrected workflow run 47198459110, job 144583075366, is building on ci/gl-ar300m-nand with the exact router ABI as a hard pre-driver-build gate.
+- At the latest check, source preparation, configuration, and cache restore passed; host-tools/toolchain installation was in progress. Kernel ABI result is still pending.
+- Builder profile review clarified that the target profile already enables public GL feeds (common, 22.03.2); the separate product profile adds a private SDK4 feed and additional package/diffconfig choices. Do not treat this as proof of the required kernel config.
+- Next action: inspect run 47198459110 after toolchain/kernel progress, record the actual .vermagic, and proceed only if it equals bcd3946ab03a646ea54610bdb622252d.
