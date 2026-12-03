@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     env:
-      EXPECTED_KERNEL_PACKAGE_VERSION: "5.10.176-1-dfa12458efebcf50327079c65701d158"
+      EXPECTED_KERNEL_PACKAGE_VERSION: "5.10.176-1-bcd3946ab03a646ea54610bdb622252d"
       OPENWRT_REVISION: "38ccc4768719c4a5f67e04383a299e17b6b825cb"
       GL_INFRA_BUILDER_REVISION: "54419b12e8cc08116ab8c3138e93de00ccd2afe9"
     steps:
@@ -104,6 +104,18 @@ jobs:
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           make -j2 target/linux/compile V=s
+          # OpenWrt derives the kernel package ABI from the MD5 of sorted
+          # CONFIG_* entries enabled as =y or =m in the effective kernel config.
+          # Stop here unless it exactly matches the real router's kernel ABI.
+          VERMAGIC_FILE="$(find build_dir -type f -path '*/linux-5.10.176/.vermagic' -print -quit)"
+          test -n "$VERMAGIC_FILE"
+          ACTUAL_VERMAGIC="$(tr -d '\\r\\n' < "$VERMAGIC_FILE")"
+          EXPECTED_VERMAGIC="${EXPECTED_KERNEL_PACKAGE_VERSION##*-}"
+          if [ "$ACTUAL_VERMAGIC" != "$EXPECTED_VERMAGIC" ]; then
+            echo "::error::Kernel config ABI mismatch: expected $EXPECTED_VERMAGIC, got $ACTUAL_VERMAGIC"
+            exit 1
+          fi
+          echo "Kernel config ABI verified: $ACTUAL_VERMAGIC"
 
       # Save the completed kernel/toolchain cache before the driver build.
       # Thus even a later driver/MODPOST failure does not waste the kernel build.
