@@ -93,3 +93,13 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
 - The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
 - Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
+
+
+## One-time review — 2026-12-03 02:36 Europe/Berlin
+
+- Read this schedule file and the current package Makefile, development status, and build log before acting.
+- Run #29 (ID `47006014950`), commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`, job `143911223731`, completed with failure. Full 17.3 MB job log inspected. The include guard fixed the duplicate enum issue and compilation advanced through numerous objects. First fatal error was the 3-argument `cfg80211_ch_switch_started_notify` call against the 4-argument cfg80211 5.15 backports declaration; vendor conditional selection followed base kernel 5.10.
+- Minimal fix committed: `dd0820f1e457c59e5348d20426a0cbd8a5339e89`. Build/Prepare patches one exact legacy call to include `quiet=false`, asserts exactly one replacement, and verifies the resulting source.
+- Push-triggered run #30 confirmed by GitHub: ID `47013072552`, commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). It was `in_progress` at the time of this review.
+- Run #29 uploaded no artifacts. MODPOST, ABI, MIPS big-endian ELF, vermagic, package dependency checks, and actual IPK inspection remain pending. No successful build or package is claimed.
+- Next action: after run #30 completes, retrieve its complete job log and artifact list. If the driver compiles, inspect MODPOST first, then all target ABI/ELF/vermagic/dependency checks and download/inspect the actual IPK. Otherwise fix only the first verified failure and verify the push-triggered run.
