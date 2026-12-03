@@ -256,3 +256,12 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - First genuine failure: verification step 11 rejected the package control dependency. Actual control metadata says `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; workflow expected `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. This is a stale expected ABI constant, not a compiler or driver failure. Because the check stopped there, MIPS ELF endianness, vermagic, and artifact upload were not reached. Run #31 has no uploaded artifacts.
 - Minimal correction: update only `EXPECTED_KERNEL_PACKAGE_VERSION` in the workflow to the exact kernel ABI emitted by this pinned OpenWrt build. Preserve the strict exact dependency check; do not weaken it or accept a wildcard.
 - Next run must pass ABI check, then verify ELF machine/endianness and vermagic, upload the artifact, and inspect the downloaded IPK contents and embedded module. The driver compile/MODPOST success is now established; a verified installable package is not.
+
+
+## 2026-12-03 review — run #31 ABI check and run #32 validation
+
+- Run #31: ID `47060341876`; job `144093971922`; tested commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`; conclusion: failure in package verification. Full job log inspected (17,350,224 characters). Driver compilation, external link, MODPOST, `8812eu.ko` link, and IPK creation passed. The first fatal check was the kernel ABI comparison: package control metadata reports `5.10.176-1-dfa12458efebcf50327079c65701d158`, while the workflow expected stale `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The verifier stopped before ELF/vermagic and upload; no artifact was produced.
+- Minimal correction: workflow-only update of `EXPECTED_KERNEL_PACKAGE_VERSION` to the exact package metadata value. Commit `abb8ca7532e86f9ffd6216d56f1143039c423ae6`.
+- Run #32: ID `47068483502`; job `144121529443`; push-triggered on the correction commit. At 2026-12-03 09:42 Europe/Berlin, job setup, checkout, dependency installation, and OpenWrt source preparation passed; target configuration was in progress. Remaining steps were pending. Job logs were not yet available during execution.
+- Package Makefile `package/rtl8812eu/Makefile` reviewed; no changes warranted by the ABI verifier failure.
+- Outstanding: inspect run #32's complete log after completion; verify ABI, MIPS big-endian ELF, 5.10.176 vermagic, artifact upload, then download and inspect the actual IPK, including package control and embedded module identity. No end-to-end success or artifact is claimed.
