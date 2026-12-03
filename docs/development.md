@@ -236,3 +236,11 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - No successful build and no verified IPK exist.
 
 The recurring ChatGPT follow-up has been configured for daily review at an approximate 08:00 Europe/Berlin target. The scheduler does not support a 45-minute recurring cadence; this limitation is recorded in `scheduled_tasks.md`.
+
+
+## Run #29 — include-guard correction under test (2026-12-03 01:46 Europe/Berlin)
+
+- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47006014950).
+- Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
+- The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
+- Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
