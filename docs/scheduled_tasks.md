@@ -176,3 +176,12 @@ A one-time follow-up is scheduled for **2026-12-02 20:55:52 Europe/Berlin** usin
 - No code bugfix is needed. The branch's latest commits are documentation/status updates after the tested build commit; no new Actions run was returned for those later commits. Do not start a redundant rebuild solely to manufacture activity.
 - **Next review:** 2026-12-03 15:07:29 Europe/Berlin, one-time. Recheck Actions after this documentation update, inspect any new full job logs and artifacts, and decide whether controlled GL-AR300M installation testing is ready.
 - ChatGPT automation `6b10bbbf652c81919a358780efa146e4` was successfully updated and enabled as an exact one-time trigger for **2026-12-03 15:07:29 Europe/Berlin**.
+
+
+## One-time CI recheck — 2026-12-03 20:42 Europe/Berlin
+
+- Latest GitHub Actions run #33, attempt 2: run `47075451090`, job `144325635967`, commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; successful. Complete job log inspected; compile, MODPOST, ABI, MIPS big-endian ELF, vermagic and upload all passed.
+- Artifact `rtl8812eu-gl-ar300m-nand`, ID `15739385744`, was downloaded. ZIP digest matched GitHub. The IPK and embedded module were inspected; exact kernel ABI, `mips_24kc`, dependencies, ELF32/MIPS/big-endian, module name/dependencies and 5.10.176 vermagic were confirmed. See `docs/build-log.md` for hashes and contents.
+- Compared `package/rtl8812eu/Makefile` with `docs/development.md` and `docs/build-log.md`: no additional source change is justified.
+- **Build/package validation is complete.** Hardware installation and Wi-Fi operation on the GL-AR300M remain to be tested separately.
+- **Next review:** 2026-12-03 21:22:25 Europe/Berlin, one-time ChatGPT task. Recheck for new Actions activity and assess whether a controlled on-device test has been performed or can proceed. Do not start a redundant build without a code/configuration change.
