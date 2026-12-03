@@ -265,3 +265,12 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Run #32: ID `47068483502`; job `144121529443`; push-triggered on the correction commit. At 2026-12-03 09:42 Europe/Berlin, job setup, checkout, dependency installation, and OpenWrt source preparation passed; target configuration was in progress. Remaining steps were pending. Job logs were not yet available during execution.
 - Package Makefile `package/rtl8812eu/Makefile` reviewed; no changes warranted by the ABI verifier failure.
 - Outstanding: inspect run #32's complete log after completion; verify ABI, MIPS big-endian ELF, 5.10.176 vermagic, artifact upload, then download and inspect the actual IPK, including package control and embedded module identity. No end-to-end success or artifact is claimed.
+
+
+## Run #32 — ABI verifier whitespace mismatch (2026-12-03 10:21 Europe/Berlin)
+
+- Run ID: `47068483502`; job ID: `144121529443`; commit: `abb8ca7532e86f9ffd6216d56f1143039c423ae6`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
+- Complete job log retrieved and inspected (17,349,912 characters). OpenWrt preparation, host tools, MIPS toolchain, kernel compile, RTL8812EU object compilation, external link, MODPOST, `8812eu.ko` link, and IPK creation all passed.
+- First genuine failure: the package ABI verifier used `grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)"`, which incorrectly required a space after the equals sign. Actual OpenWrt control metadata is `Depends: kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158), ...`. The ABI value itself exactly matches the expected value; this is a verifier formatting bug, not an ABI mismatch.
+- Minimal patch plan: keep strict exact-version matching, but accept zero or more whitespace characters after `=` using an anchored token regex. No package Makefile changes are justified. After this check, continue with MIPS big-endian ELF, 5.10.176 vermagic, artifact upload, and actual artifact inspection.
+- Run #32 uploaded no artifacts because the verifier exited before ELF checks. Compilation and MODPOST are now verified; end-to-end package validation is not.
