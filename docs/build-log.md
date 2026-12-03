@@ -247,3 +247,12 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Workflow fix: commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` replaces the ar assumption with outer-tar extraction, validates the inner `debian-binary` value is `2.0`, then extracts `./control` from the nested `control.tar.gz`.
 - Push-triggered run for `1ab4d4fdd4994d00868a6b76272c89abcca55ae0` is not yet confirmed by the GitHub commit-run query. No source or Makefile change was made in this review.
 - No verified package artifact exists yet. The IPK was created only inside the failed run's workspace; upload was skipped.
+
+
+## Run #31 — package built; verifier exposed stale expected kernel ABI (2026-12-03 09:38 Europe/Berlin)
+
+- GitHub confirmed push-triggered run #31 for commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`: run ID `47060341876`, job ID `144093971922`. [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47060341876).
+- Complete job log retrieved and inspected (17,350,224 characters). Steps 1–10 passed. RTL8812EU compiled all objects, linked `8812eu.o`, passed MODPOST, linked `8812eu.ko`, and OpenWrt produced `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- First genuine failure: verification step 11 rejected the package control dependency. Actual control metadata says `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; workflow expected `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. This is a stale expected ABI constant, not a compiler or driver failure. Because the check stopped there, MIPS ELF endianness, vermagic, and artifact upload were not reached. Run #31 has no uploaded artifacts.
+- Minimal correction: update only `EXPECTED_KERNEL_PACKAGE_VERSION` in the workflow to the exact kernel ABI emitted by this pinned OpenWrt build. Preserve the strict exact dependency check; do not weaken it or accept a wildcard.
+- Next run must pass ABI check, then verify ELF machine/endianness and vermagic, upload the artifact, and inspect the downloaded IPK contents and embedded module. The driver compile/MODPOST success is now established; a verified installable package is not.
