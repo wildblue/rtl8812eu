@@ -207,3 +207,14 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - Run #27 is confirmed failed in driver compilation. Its merged cfg80211 `Module.symvers` import passed, including exported `regulatory_set_wiphy_regd_sync` and `KBUILD_EXTRA_SYMBOLS`; failure was in staged backports header integration. Run #27 artifact list was empty.
 - No new source correction is made in this review: run #28 is testing the existing e098 correction, and its module compile has not begun.
 - Next: retrieve complete logs after completion; check compatibility macro/header ordering, compiler result and MODPOST. If successful, verify kernel ABI, MIPS big-endian ELF and vermagic, then download and inspect the actual IPK. If failed, patch only the first genuine cause and verify the resulting push-triggered run.
+
+
+## Run #28 — generated cfg80211 compatibility header redeclared its enum
+
+- Run ID: `46949041116`; job ID: `143705019471`; commit: `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`.
+- Result: failed in workflow step `Compile RTL8812EU module`. Steps 1–9 passed, including matching kernel compilation, cache save, and the merged cfg80211/mac80211 `Module.symvers` preflight/import. The log showed `regulatory_set_wiphy_regd_sync` as `EXPORT_SYMBOL` and its required-symbol grep passed.
+- First fatal diagnostics: redeclaration of `enum rfkill_hard_block_reasons` and its enumerators `RFKILL_HARD_BLOCK_SIGNAL` and `RFKILL_HARD_BLOCK_NOT_OWNER`, all reported from the generated `cfg80211-backport-compat.h` during compilation of `core/rtw_cmd.o`.
+- Diagnosis: the generated compatibility header lacked an include guard. Repeated forced inclusion caused its compatibility enum to be declared more than once. Earlier run #27's missing version predicate and staged-header shadowing errors were no longer the first failure in this run.
+- No module/MODPOST success, ABI/ELF/vermagic verification, or uploaded artifact. Run #28 artifact list was empty.
+- Corrective commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee` adds `RTL8812EU_CFG80211_BACKPORT_COMPAT_H` include guards and a preparation check. The next required evidence is a push-triggered workflow run for this commit and its complete log.
+- No successful RTL8812EU build or verified IPK exists as of 2026-12-03 01:45 Europe/Berlin.
