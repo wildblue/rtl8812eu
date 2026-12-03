@@ -308,3 +308,14 @@ A one-time review is scheduled for 2026-12-03 10:21:58 Europe/Berlin (automation
 - The verifier now uses an extended regular expression accepting optional whitespace after `=` while still matching the complete expected kernel ABI token.
 - At review time, setup, checkout, and dependency installation passed; OpenWrt source preparation was in progress. Target configuration, cache/toolchain/kernel, driver build, verification, and upload were pending. No new log/failure is available yet.
 - Do not infer the verifier fix has passed until run #33 reaches and completes step 11. If it passes, inspect MIPS ELF endianness and vermagic, then download and inspect the uploaded IPK.
+
+
+## Verification review — 2026-12-03 14:27 Europe/Berlin
+
+- Latest completed workflow remains run #33: ID `47075451090`, job `144145376063`, tested driver commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; GitHub reports success for every job step, including module compilation, MODPOST, final link, ABI/ELF/vermagic checks, and artifact upload.
+- The complete job log (17,353,563 characters) was retrieved again. The corrected ABI verifier accepted the actual dependency token `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; ELF output confirms ELF32, MIPS R3000, big-endian; vermagic is `5.10.176 mod_unload MIPS32_R2 32BIT`.
+- The earlier first genuine failure remains run #32's verifier-only whitespace mismatch, not a C compilation defect. Run #33 resolves it without changing the package recipe.
+- The package Makefile was compared with this development record and `docs/build-log.md`: its staged cfg80211 compatibility shim, guarded declarations, single-call API adaptation, wiphy lock around the synchronous regulatory API, merged symvers import, and target build flags are the exact changes exercised by the successful build. No further Makefile modification is warranted.
+- Artifact `rtl8812eu-gl-ar300m-nand` (ID `15705782391`) uploaded successfully; digest `sha256:a08f83767144de496fb805f7be3c8915c65a8cfba855d49776c39a1730258fe4`. Package/IPK inspection recorded in the build log passed. The router's physical installation and wireless operation are still outside CI and remain unverified.
+- Later branch commits are documentation/status changes; no workflow run is returned for them yet. The known-good tested driver commit is unchanged. No speculative code patch was made.
+- Next: check the workflow triggered by the documentation commit, then prioritize a controlled on-device test with the exact OpenWrt 22.03.4 / kernel 5.10.176 / mips_24kc package match. Never treat a successful cross-build as proof of hardware operation.
