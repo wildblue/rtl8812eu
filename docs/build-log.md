@@ -390,3 +390,10 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 - Review caught an escaping defect in the newly added newline-trimming command: the first version emitted a double-escaped character set. Corrected in commit `e7b6b4b227aaf8be7980a00258a8d17cddd836c6` to use the shell expression `tr -d '\\r\\n'`. The corrected workflow file was fetched and the exact line verified.
 - Run `47198283366` is based on the earlier `87030f...` workflow revision and therefore does not include the newline-trimming correction. It must not be used to claim a successful ABI check. A new push-triggered run for `e7b6b4...` has not yet been confirmed.
 - The guard is intentionally strict: the current minimal profile must stop before driver compilation unless its generated `.vermagic` equals the router's `bcd394...`. No driver package artifact from the current workflow is considered device-compatible until this exact comparison and the downstream package/ELF/vermagic checks pass.
+
+
+### 2026-12-03 — Confirmed GL builder feed split and corrected ABI-guard run
+
+- Re-read the pinned builder profile files directly. The target profile target_ath79_gl-ar300m-nand.yml includes public GL feeds gl-inet/gl-feeds branches common and 22.03.2. The separate glinet_ar300m.yml product/function profile adds the private GL SDK4 collection feed, extensive product package selections, and diffconfig.
+- This confirms that public GL target feeds are already present in the current workflow; the omitted element is the separate product/function profile, not all GL feed configuration.
+- Corrected ABI-guard workflow run 47198459110 / job 144583075366: source preparation, target configuration, and cache restore passed. Host-tools/toolchain installation is currently running; kernel compile and the exact bcd3946ab03a646ea54610bdb622252d ABI comparison have not yet completed. No package is approved.
