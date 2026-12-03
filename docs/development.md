@@ -1,5 +1,14 @@
 # RTL8812EU OpenWrt development status
 
+## Latest verified result — run #31 (2026-12-03 09:38 Europe/Berlin)
+
+Run #31 (`47060341876`, job `144093971922`, commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`) completed with failure only in the package-verification step. The full job log (17,350,224 characters) confirms all source preparation, host tools, MIPS toolchain, kernel build, RTL8812EU compilation, external link, MODPOST, module link, and IPK creation succeeded. The generated package is `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+
+The first and only observed fatal check was the exact kernel ABI dependency comparison: package control metadata reports `5.10.176-1-dfa12458efebcf50327079c65701d158`, while the workflow's expected constant was stale (`5.10.176-1-bcd3946ab03a646ea54610bdb622252d`). The strict verifier stopped before readelf, vermagic, output staging, and artifact upload. No artifact exists for run #31.
+
+Corrective patch: change the workflow's expected ABI constant to the exact observed package dependency `5.10.176-1-dfa12458efebcf50327079c65701d158`. No package Makefile change is warranted: it correctly builds and packages the module, and the control metadata is the authoritative value to compare. The next push-triggered run must establish ELF MIPS/big-endian, vermagic 5.10.176, upload, and actual artifact inspection before the package can be called verified.
+
+
 _Last updated: 2026-12-02 (UTC)_
 
 ## Goal and scope
