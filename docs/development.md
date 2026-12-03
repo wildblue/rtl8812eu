@@ -209,3 +209,30 @@ Use only permissions actually granted by GitHub. If workflow listing, dispatch, 
 - Current package Makefile matches commit e098: it checks/uses `symvers/mac80211.symvers`, expects exported `regulatory_set_wiphy_regd_sync`, adds a narrow 5.10 compatibility header, pre-includes staged 5.15 backports headers, and no longer adds broad mac80211 include search paths. Run #27 had verified the symbol-table path/export/import but failed in the first C compilation before this header-isolation correction.
 - Run #27 (ID `46935389080`, job `143655526083`) is conclusively failed; its artifact list was empty. No successful module or IPK is verified.
 - Next: poll run #28; when complete retrieve the entire job log, identify the first fatal diagnostic, inspect MODPOST, and only then decide whether a minimal fix is warranted. If it passes, verify kernel ABI, MIPS machine, big-endian ELF and vermagic, download the run artifact and inspect the IPK archive/control metadata and embedded module.
+
+
+## Latest review — 2026-12-03 01:45 Europe/Berlin
+
+### Run #28 — compatibility-header guard was missing
+
+- Run ID: `46949041116`; job ID: `143705019471`; tested commit: `e0982bdb28ae8f8bfe74b071ad39fe1e1f7f3707`; result: **failure**.
+- The complete 30.1 MB job log was retrieved. Steps 1–9 passed, including the matching OpenWrt 22.03.4 source, MIPS 24kc toolchain, Linux 5.10.176 kernel, cache save, and cfg80211 backports symbol-table preflight/import. The merged `mac80211.symvers` exported `regulatory_set_wiphy_regd_sync` and the package's required-symbol check passed.
+- Driver compilation began, then failed on the first translation unit with repeated declarations of `enum rfkill_hard_block_reasons`, `RFKILL_HARD_BLOCK_SIGNAL`, and `RFKILL_HARD_BLOCK_NOT_OWNER` originating from the generated `cfg80211-backport-compat.h`. The generated compatibility header had no include guard, so repeated forced inclusion caused its declarations to be processed more than once.
+- This is a new, distinct failure from run #27: run #28 got past the earlier undefined `LINUX_VERSION_IS_LESS` and staged-header/include-path errors far enough to reach the next compile-time defect.
+- No driver module/MODPOST completion, ABI/ELF/vermagic checks, or artifact upload occurred. Run #28 has no artifacts.
+
+### Corrective commit — include guard
+
+- Commit: `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee` (`fix: guard generated cfg80211 compatibility header`).
+- The Makefile now wraps the generated compatibility header in `RTL8812EU_CFG80211_BACKPORT_COMPAT_H` and checks for the guard during preparation. This is the smallest correction supported by the duplicate-declaration diagnostics.
+- Push-triggered Actions run for this commit is **not yet confirmed** at the time of this update. Re-check the branch's latest runs before assuming the workflow started.
+
+### Current verified status
+
+- OpenWrt toolchain/kernel preparation: passed in run #28.
+- cfg80211 merged symvers import and required symbol: passed in run #28.
+- RTL8812EU C compilation: still failing; include-guard fix committed but not yet validated.
+- MODPOST, kernel ABI, MIPS big-endian ELF, vermagic, IPK upload/download/inspection: pending.
+- No successful build and no verified IPK exist.
+
+The recurring ChatGPT follow-up has been configured for daily review at an approximate 08:00 Europe/Berlin target. The scheduler does not support a 45-minute recurring cadence; this limitation is recorded in `scheduled_tasks.md`.
