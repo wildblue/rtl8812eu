@@ -421,3 +421,22 @@ Next: reconstruct the product kernel config from the firmware's installed packag
 A closer read of the pinned builder's two profile files clarifies the feed split. The target profile target_ath79_gl-ar300m-nand.yml itself declares the public gl-inet/gl-feeds branches common and 22.03.2. The separate function/product profile glinet_ar300m.yml adds the private gl.sdk4.0/gl.router/gl-sdk4-collect.git feed, a large product package selection, and product diffconfig. Therefore the current workflow's comment that the stock function profile adds the inaccessible private feed is accurate, but it should not be read as meaning the build has no GL feed at all: the target profile's public GL feeds are already part of source preparation.
 
 This distinction does not resolve the ABI mismatch. The current workflow still deliberately omits the function/product profile and its package/diffconfig selection. The router's installed package inventory can guide reconstruction, but package presence alone does not prove the exact kernel config. Keep the .vermagic equality gate against bcd3946ab03a646ea54610bdb622252d; do not add the private feed or apply the full product profile blindly.
+
+
+## ABI gate result and next-step plan — 2026-12-03 22:59 Europe/Berlin
+
+- Inspected both latest recorded push-triggered runs: 47198459110 (job 144583075366) and 47198283366 (job 144582447848). Both completed with failure at workflow step 8, “Compile the matching OpenWrt kernel”; steps 1–7 succeeded. The driver compile, package verification and artifact upload were correctly skipped by the fail-fast gate.
+- Read the complete available job logs (14,045,314 characters each). Neither log contains an earlier genuine compiler/build failure. The OpenWrt kernel itself completed its compile/link work; the first and only fatal condition is the explicit ABI comparison: generated `.vermagic` = `dfa12458efebcf50327079c65701d158`, while the router requires `bcd3946ab03a646ea54610bdb622252d` (kernel package `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`).
+- The newline trimming command works in the corrected run; this is not a shell escaping defect. The same mismatch in both runs confirms the current minimal profile deterministically generates the wrong kernel configuration ABI.
+- Compared `package/rtl8812eu/Makefile` with this workflow and the prior development/build records. The package recipe's byte-order adaptation, cfg80211 backports compatibility, symbol import and API adaptations concern driver compilation, which has not been reached in these runs. No evidence supports changing the package Makefile to address this kernel ABI failure.
+
+### Structured plan
+
+1. Preserve the hard ABI gate and do not compile/upload or install a package against the wrong ABI.
+2. Obtain authoritative configuration provenance for GL.iNet firmware 4.3.31: the exact kernel `.config` / `.config.set`, matching build manifest/diffconfig, or an exact SDK/build output. The installed kmod inventory and public builder profile are constraints, not a reproducible config.
+3. Reproduce the kernel configuration in CI and print a sorted enabled-symbol diff against the closest available GL product profile; iterate only from authoritative evidence until the computed `.vermagic` is exactly `bcd3946ab03a646ea54610bdb622252d`.
+4. Only after the ABI gate passes, run the external driver compile/MODPOST and validate the IPK dependency, MIPS 24kc architecture, big-endian ELF, module vermagic and artifact contents.
+
+### Current decision
+
+No code/configuration patch is justified yet: changing package metadata, weakening the gate, or blindly enabling the public `glinet_ar300m.yml` profile would risk producing another incompatible package and the latter also introduces an inaccessible private feed. The exact matching GL firmware kernel configuration/build metadata is the outstanding technical input. The two failed runs produced no driver IPK artifact. Continue only on `ci/gl-ar300m-nand`.
