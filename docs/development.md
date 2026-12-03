@@ -319,3 +319,14 @@ A one-time review is scheduled for 2026-12-03 10:21:58 Europe/Berlin (automation
 - Artifact `rtl8812eu-gl-ar300m-nand` (ID `15705782391`) uploaded successfully; digest `sha256:a08f83767144de496fb805f7be3c8915c65a8cfba855d49776c39a1730258fe4`. Package/IPK inspection recorded in the build log passed. The router's physical installation and wireless operation are still outside CI and remain unverified.
 - Later branch commits are documentation/status changes; no workflow run is returned for them yet. The known-good tested driver commit is unchanged. No speculative code patch was made.
 - Next: check the workflow triggered by the documentation commit, then prioritize a controlled on-device test with the exact OpenWrt 22.03.4 / kernel 5.10.176 / mips_24kc package match. Never treat a successful cross-build as proof of hardware operation.
+
+
+## Latest re-check — 2026-12-03 20:42 Europe/Berlin
+
+GitHub's latest attempt for workflow run #33 was rechecked: run ID `47075451090`, attempt 2, job ID `144325635967`, tested commit `2ccceb23071234f85dd10d5db3074e566d1176a2`. The job completed successfully; all 12 substantive steps passed, including RTL8812EU compilation, module link/MODPOST, exact kernel ABI, ELF and vermagic checks, and artifact upload. The complete 17,355,370-character job log was retrieved. No new build failure exists.
+
+The first genuine failure remains the earlier run #32 ABI-verifier whitespace mismatch. The current attempt accepted the exact dependency `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`. The resulting module is ELF32 MIPS R3000 big-endian with vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`.
+
+Artifact attempt 2, `rtl8812eu-gl-ar300m-nand`, ID `15739385744`, was downloaded and inspected. ZIP SHA-256 matches GitHub's uploaded digest `a343525eb4c420f37a1e907f2f71d1d805cbcd0ad70610ec709e9d9c7bf039ac`. It contains the IPK, standalone `8812eu.ko`, and `build-info.txt`. The IPK control metadata confirms architecture `mips_24kc` and dependencies on the exact kernel ABI, `kmod-cfg80211`, and `kmod-usb-core`; its embedded module is ELF32/MIPS/big-endian, name `8812eu`, dependencies `usbcore,cfg80211`, and the expected 5.10.176 vermagic. IPK SHA-256: `91fedd55a867910c15826a49b9c6ecea554c2b1156a7e304f32e2916e59fcedb`.
+
+The package Makefile was compared with this result and the build/scheduling records. It is the same recipe that passed compile, MODPOST and package checks; no code or Makefile change is justified. Build/package verification is complete for the pinned GL-AR300M NAND target. Physical installation and wireless operation are still untested. This entry supersedes older pending-action notes below.
