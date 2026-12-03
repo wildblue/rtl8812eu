@@ -199,3 +199,11 @@ The supplied firmware archive confirms Linux 5.10.176 / OpenWrt revision `r20123
 The next step is no longer merely to replace the workflow's expected ABI constant. OpenWrt computes the kernel package ABI from the enabled kernel configuration entries in `.config.set` (the `.vermagic` MD5), and the package dependency includes that value. The current CI workflow uses a minimal kernel-only profile and omits the GL builder's fuller `glinet_ar300m.yml` package/diffconfig profile. That omission may explain the hash difference but remains unproven.
 
 Before changing the build profile, collect the router's installed `kmod-*` package list and check whether `/proc/config.gz` is available. Use this evidence to reproduce the exact GL firmware kernel configuration. CI must then verify that its computed ABI is exactly `5.10.176-1-bcd3946ab03a646ea54610bdb622252d` before driver compilation or artifact publication. Never relabel a `dfa124...` build as `bcd394...`.
+
+
+## Follow-up after router kmod inventory — 2026-12-03
+
+- Router check completed: `/proc/config.gz` is unavailable; the user supplied the complete installed `kmod-*` package inventory.
+- The inventory confirms a broad GL firmware module/package set, including USB host/storage/network modules, ext4/exFAT/VFAT, ath9k/mac80211/cfg80211 backports, netfilter/nftables, PPP, WireGuard and GL-specific modules. It is not sufficient to derive the exact enabled kernel config or ABI hash.
+- Next engineering review: inspect the firmware SquashFS root for package/config metadata; compare its installed package state and the router kmod inventory against the GL infrastructure builder's `glinet_ar300m.yml` and diffconfig; identify a source for the exact kernel `.config`/`.config.set`; only then adjust CI configuration and verify computed `.vermagic` equals `bcd3946ab03a646ea54610bdb622252d` before any driver package build/upload.
+- Do not install the `dfa124...` IPK, do not force opkg dependencies, do not relabel package metadata, and do not change router firmware. Work remains restricted to branch `ci/gl-ar300m-nand`.
