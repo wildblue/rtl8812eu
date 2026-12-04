@@ -356,3 +356,12 @@ No source or workflow patch was made in this review because the exact installed 
 - Found that the custom kernel-only builder profile omitted the stock GL AR300M profile's `diffconfig`. Applied those exact config deltas while continuing to omit the inaccessible private SDK4 feed and product packages.
 - Workflow fix committed as `b8d8f7419f9e2224d0cffd7935f82d701c0517c8`; the workflow file is included in the configured push path filter and should trigger Actions. Confirm the run and its ABI result; no compatible package is claimed yet.
 - ChatGPT follow-up: one-time reminder enabled for 2026-12-04 04:25 Europe/Berlin. Recheck the new Actions run, retrieve the full job log, and proceed only if the generated ABI matches the router exactly.
+
+
+## Follow-up — 2026-12-04 04:13 Europe/Berlin
+
+- Rechecked the latest branch Actions run: #36 (47254077404), workflow commit b8d8f7419f9e2224d0cffd7935f82d701c0517c8, job 144776829631. It completed with failure after the strict ABI guard rejected generated dfa12458efebcf50327079c65701d158 versus required bcd3946ab03a646ea54610bdb622252d.
+- The complete job log and step summaries confirm the kernel build itself completed; driver compile, MODPOST, verification and upload were skipped. Earlier Kconfig/feed diagnostics were non-terminal.
+- The stock GL profile diffconfig is now included but does not reproduce the router's kernel ABI. Stop speculative edits. Obtain the exact installed firmware kernel .config/.config.set or authenticated SDK build provenance before another source/workflow change.
+- Keep the strict ABI gate. No incompatible IPK, forced install, branch merge or firmware change is permitted.
+- Existing ChatGPT task: schedule a one-time follow-up 40 minutes after this review and enable it. Inspect the latest run and continue only with authoritative kernel configuration evidence.
