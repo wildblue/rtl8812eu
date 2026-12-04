@@ -83,7 +83,11 @@ jobs:
           test -n "$CONTROL_FILE"
           test -n "$ROOT_IMAGE"
           grep -q "^BOARD=glinet_gl-ar300m-nand$" "$CONTROL_FILE"
-          unsquashfs -f -d "$ROOTFS_DIR" "$ROOT_IMAGE"
+          # The firmware contains /dev/console. GitHub-hosted runners are unprivileged,
+          # and creating device nodes is unnecessary for reading the opkg database.
+          # Fail clearly if the installed unsquashfs does not support -no-dev.
+          unsquashfs -help 2>&1 | grep -q -- '-no-dev'
+          unsquashfs -no-dev -f -d "$ROOTFS_DIR" "$ROOT_IMAGE"
           STATUS_FILE="$(find "$ROOTFS_DIR" -path "*/usr/lib/opkg/status" -type f -print -quit)"
           test -n "$STATUS_FILE"
           python3 "$GITHUB_WORKSPACE/scripts/import-firmware-package-selections.py" "$STATUS_FILE" .config "$RUNNER_TEMP/gl-ar300m-installed-packages.txt"
