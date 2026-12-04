@@ -57,7 +57,58 @@ jobs:
           # that is unavailable to public CI and is not needed to compile a kernel module.
           cat > "$GITHUB_WORKSPACE/gl-infra-builder/profiles/ar300m-kernel-only.yml" <<'EOF'
           ---
-          description: Build only the GL-AR300M NAND kernel and external module
+          description: Build the GL-AR300M NAND kernel and external module with the stock GL profile's config deltas, but without its inaccessible private SDK4 feed/packages
+          diffconfig: |
+            CONFIG_SIGNATURE_CHECK=n
+            CONFIG_PACKAGE_dnsmasq=n
+            CONFIG_PACKAGE_wpad-basic=n
+            CONFIG_PACKAGE_wpad=n
+            CONFIG_BUSYBOX_CUSTOM=y
+            CONFIG_BUSYBOX_CONFIG_FEATURE_FLOAT_SLEEP=y
+            CONFIG_BUSYBOX_CONFIG_FLOAT_DURATION=y
+            CONFIG_NGINX_HTTP_CHARSET=n
+            CONFIG_NGINX_HTTP_GZIP=n
+            CONFIG_NGINX_HTTP_SSI=n
+            CONFIG_NGINX_HTTP_USERID=n
+            CONFIG_NGINX_HTTP_ACCESS=n
+            CONFIG_NGINX_HTTP_AUTH_BASIC=n
+            CONFIG_NGINX_HTTP_AUTOINDEX=n
+            CONFIG_NGINX_HTTP_GEO=n
+            CONFIG_NGINX_HTTP_MAP=n
+            CONFIG_NGINX_HTTP_SPLIT_CLIENTS=n
+            CONFIG_NGINX_HTTP_REFERER=n
+            CONFIG_NGINX_HTTP_REWRITE=n
+            CONFIG_NGINX_HTTP_FASTCGI=n
+            CONFIG_NGINX_HTTP_SCGI=n
+            CONFIG_NGINX_HTTP_MEMCACHED=n
+            CONFIG_NGINX_HTTP_LIMIT_CONN=n
+            CONFIG_NGINX_HTTP_LIMIT_REQ=n
+            CONFIG_NGINX_HTTP_EMPTY_GIF=n
+            CONFIG_NGINX_HTTP_BROWSER=n
+            CONFIG_NGINX_HTTP_UPSTREAM_HASH=n
+            CONFIG_NGINX_HTTP_UPSTREAM_IP_HASH=n
+            CONFIG_NGINX_HTTP_UPSTREAM_LEAST_CONN=n
+            CONFIG_NGINX_HTTP_UPSTREAM_KEEPALIVE=n
+            CONFIG_NGINX_HTTP_CACHE=n
+            CONFIG_NGINX_NAXSI=n
+            CONFIG_NGINX_HEADERS_MORE=n
+            CONFIG_LIBCURL_MBEDTLS=n
+            CONFIG_LIBCURL_OPENSSL=y
+            CONFIG_OPENSSL_OPTIMIZE_SPEED=y
+            CONFIG_LUCI_LANG_zh_Hans=y
+            CONFIG_PACKAGE_wpad-basic-wolfssl=n
+            CONFIG_PACKAGE_libustream-wolfssl=n
+            CONFIG_PACKAGE_libustream-openssl=y
+            CONFIG_BUSYBOX_CONFIG_ADDGROUP=y
+            CONFIG_BUSYBOX_CONFIG_FEATURE_ADDUSER_TO_GROUP=y
+            CONFIG_BUSYBOX_CONFIG_ADDUSER=y
+            CONFIG_BUSYBOX_CONFIG_CHPASSWD=y
+            CONFIG_BUSYBOX_CONFIG_DELUSER=y
+            CONFIG_BUSYBOX_CONFIG_DELGROUP=y
+            CONFIG_BUSYBOX_CONFIG_FEATURE_DEL_USER_FROM_GROUP=y
+            CONFIG_TARGET_INITRAMFS_COMPRESSION_LZMA=y
+            CONFIG_GL_SDK4_DNS_USE_DNSCRYPT_PROXY=y
+            CONFIG_LUA_ECO_OPENSSL=y
           EOF
           PROFILES="$GITHUB_WORKSPACE/gl-infra-builder/profiles" \
             ./scripts/gen_config.py target_ath79_gl-ar300m-nand ar300m-kernel-only
