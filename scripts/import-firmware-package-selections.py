@@ -34,3 +34,5 @@ with config_path.open("a", encoding="utf-8") as output:
 list_path.write_text("".join(f"{name}\n" for name in sorted(packages)), encoding="utf-8")
 print(f"Imported {len(packages)} installed package selections from {status_path}")
 print(f"Package inventory written to {list_path}")
+
+# Archive extraction is handled by the workflow; this parser only reads opkg status.
