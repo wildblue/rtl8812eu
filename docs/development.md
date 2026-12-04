@@ -34,7 +34,7 @@ The required ABI comes from the running router's installed kernel package metada
 
 ## 3. Current state
 
-<badge>Not yet compatible / no verified IPK</badge>
+**Status: NOT VERIFIED — no compatible IPK exists yet.**
 
 - The previous CI artifact from run #33 is **invalid for this router**. It was built against ABI `dfa12458efebcf50327079c65701d158`, while the router requires `bcd3946ab03a646ea54610bdb622252d`. Do not install it or use force flags.
 - The current workflow retains a strict equality gate against the required ABI. Do not weaken or remove it.
