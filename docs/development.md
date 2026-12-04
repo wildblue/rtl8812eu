@@ -460,3 +460,20 @@ No code/configuration patch is justified yet: changing package metadata, weakeni
 ### Decision and blocker
 
 No source/config patch or new build was started in this review: the only justified action is to preserve the safety gate. The missing exact GL.iNet 4.3.31 kernel configuration/build metadata remains the blocker. Run #35 produced no driver object or IPK artifact. Continue only on `ci/gl-ar300m-nand`.
+
+
+## Latest scheduled review — 2026-12-04 03:15 Europe/Berlin
+
+- Latest branch runs are #36 (47198283366, commit 87030f566eb8a169d0cc0d880a9c10428e938ef3) and #37 (47198459110, commit e7b6b4b227aaf8be7980a00258a8d17cddd836c6). Both are completed failures. Complete available job logs and job step summaries were retrieved for both.
+- Both runs pass setup, checkout, dependency installation, source preparation, target configuration, cache restore, host tools and MIPS toolchain. Kernel compilation itself completes. The first fatal condition remains the explicit ABI safety gate: generated .vermagic is dfa12458efebcf50327079c65701d158; required router ABI is bcd3946ab03a646ea54610bdb622252d. The corrected run #37 uses proper CR/LF trimming; no earlier genuine compiler error appears.
+- Driver compile, external module MODPOST, package verification and artifact upload are skipped. Neither run produced a candidate IPK.
+- The package Makefile's driver compatibility edits are downstream of the failed ABI gate; no package Makefile change is justified. The exact GL.iNet 4.3.31 kernel configuration/build provenance remains unavailable. Do not guess profile options, relax the ABI check, or label the dfa124... build as compatible.
+
+### Plan
+
+1. Keep the strict router ABI gate.
+2. Obtain the exact firmware 4.3.31 kernel .config/.config.set, build manifest, or matching SDK output.
+3. Reproduce the effective kernel config and require computed .vermagic = bcd3946ab03a646ea54610bdb622252d.
+4. Only then resume driver compilation, MODPOST, package metadata/ELF/vermagic checks and artifact inspection.
+
+No source or workflow fix is justified by these logs. A docs-only record is being committed; the workflow push filter excludes docs/**, so this commit will not trigger a build. The available GitHub connector does not expose a workflow-dispatch action; manual dispatch remains unavailable here.
