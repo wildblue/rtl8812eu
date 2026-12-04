@@ -365,3 +365,10 @@ No source or workflow patch was made in this review because the exact installed 
 - The stock GL profile diffconfig is now included but does not reproduce the router's kernel ABI. Stop speculative edits. Obtain the exact installed firmware kernel .config/.config.set or authenticated SDK build provenance before another source/workflow change.
 - Keep the strict ABI gate. No incompatible IPK, forced install, branch merge or firmware change is permitted.
 - Existing ChatGPT task: schedule a one-time follow-up 40 minutes after this review and enable it. Inspect the latest run and continue only with authoritative kernel configuration evidence.
+
+
+## ABI reconstruction run — 2026-12-04
+
+- Previous run 47198459110 / job 144583075366 failed at the intended ABI gate: generated dfa12458efebcf50327079c65701d158 versus required bcd3946ab03a646ea54610bdb622252d. Driver/package stages were skipped.
+- Workflow update commit 9a37e5b0468380a6dc592734667efdffa9116653 adds installed standard-kmod package selections to the product diffconfig-based target configuration. It logs which package selections survive defconfig and retains the exact router ABI gate.
+- Next action: inspect the new push-triggered run and continue only from the actual retained config and .vermagic result. No installation or release until the package's ABI matches exactly.
