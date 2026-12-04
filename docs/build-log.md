@@ -21,8 +21,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
-| #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Running, source preparation | Removes the invalid append of the complete Linux kernel `.config` into OpenWrt's top-level package `.config` | Verify configuration step, then kernel ABI diagnostics |
-| #58 — [47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699) | `971bd4a` | Running, configuration step | Tests the newly supplied full kernel configuration with the previous workflow behavior | Earlier workflow revision still appends it to the wrong `.config`; compare with #59 |
+| #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Failed, strict ABI gate | Kernel build and diagnostic upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Compare final CI `.config` with captured runtime `.config`; reconstruct `.config.target` / `.config.override` inputs |
+| #58 — [47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699) | `971bd4a` | Failed, strict ABI gate | Same generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4`; diagnostics are byte-for-byte identical to #59 | Same follow-up as #59; old top-level config append had no effect |
 | #56 — [47314806229](https://github.com/wildblue/rtl8812eu/actions/runs/47314806229) | `243ce37` | Running, dependency install | Tests in-workflow status notifier and extraction fix | Verify notification comment after completion; inspect kernel ABI |
 | #55 — [47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808) | `30cc3c1` | Running, cache restore; step 5 passed | Privileged SquashFS extraction, status-file discovery, package inventory import, and `make defconfig` all succeeded | Inspect kernel build and strict ABI gate |
 | #54 — [47311907668](https://github.com/wildblue/rtl8812eu/actions/runs/47311907668) | `20f9315b652a4a0463272e6f94c7d7176038666a` | Failed, step 5 | `grep -q -no-dev` returned 1; installed unsquashfs does not advertise that option; extraction never ran | Fixed in `30cc3c1`; verify sudo extraction and status import |
@@ -31,6 +31,17 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 | #51 — [47308635317](https://github.com/wildblue/rtl8812eu/actions/runs/47308635317) | `3a43837882217795afd9eb000d191090954d4491` | Failed, step 5 | TAR extraction assumed `CONTROL` and `root` at archive root | Fixed by extracting full tree and locating files by name |
 | #47 — [47259388811](https://github.com/wildblue/rtl8812eu/actions/runs/47259388811) | `b28d987ab2357691c0d6a8db55a54c09233400f6` | Failed, kernel ABI gate | Generated ABI `5b1d1437929b15ed5199c7cbc04b442b` differed from router ABI | Keep gate; further config provenance required |
 | #33 — [47075451090](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090) | `2ccceb23071234f85dd10d5db3074e566d1176a2` | CI build succeeded; target compatibility failed | Package ABI `dfa12458efebcf50327079c65701d158` differs from required `bcd3946ab03a646ea54610bdb622252d` | Artifact is invalid for this router; do not install |
+
+## Runs #58 and #59 — kernel configuration evidence
+
+- Both runs completed source preparation, firmware extraction/package inventory import, toolchain build, and `target/linux/compile`. The terminal failure was the deliberate ABI gate; driver compilation and package verification were correctly skipped.
+- Both generated `.vermagic` values: `6d0055959d5c7570f2f28b14d0a5d9f4`; expected router ABI: `bcd3946ab03a646ea54610bdb622252d`.
+- Both diagnostic artifacts were downloaded and inspected. `.config.set`, `.config.target`, `.config.override`, and `.vermagic` are byte-for-byte identical across the two runs. `.config.set` SHA-256: `00c723f41f0cc912008ab3058d87c23d712be65415e7866f5f5c2c426d1af003`; 7,752 lines and 944 enabled `y`/`m` entries.
+- Run #59 artifact: [gl-ar300m-kernel-abi-diagnostics](https://api.github.com/repos/wildblue/rtl8812eu/actions/artifacts/15837538728), SHA-256 `7605ee509dacaf593f8615f786e22b98ef25d386ea9014929d244534bc7e3b3a`.
+- Run #58 artifact: [gl-ar300m-kernel-abi-diagnostics](https://api.github.com/repos/wildblue/rtl8812eu/actions/artifacts/15839005965), SHA-256 `d0fa6f19241eed9862fc5e75646c64f76b63ff169a9107005e71eb15233a325d`.
+- The supplied router `/proc/config.gz` is the final running-kernel `.config`, confirmed by IKCONFIG support (`configs.ko` contains `IKCFG_ST`; `modinfo` reports kernel `5.10.176`). It has 1,894 active `y`/`m` entries. Its sorted-active MD5 (`833b9943aad3be9dfd630b4e35b359ee`) is **not** the kernel package ABI because OpenWrt calculates `.vermagic` from `.config.set`, not the final normalized `.config`.
+- Run #59 removed the incorrect append of the complete kernel `.config` to OpenWrt's top-level package `.config`. Identical diagnostic files across #58 and #59 confirm that the old append did not alter the kernel ABI input.
+- Next: include the final normalized CI kernel `.config` in diagnostics, compare it with `configs/gl-ar300m-nand-kernel.config`, then trace the differences back to `.config.target` and `.config.override`. Do not directly substitute the final runtime `.config` for `.config.set` or weaken the ABI gate.
 
 ## Run #52 evidence
 
