@@ -72,6 +72,28 @@ The 4.3.31 firmware metadata says it was built at `2026-11-24 01:29:40`. The cur
 These date-aligned commits are candidate feed revisions only; they are not confirmed as the exact revisions used for 4.3.31. Current CI may therefore be resolving package metadata from a later GL common-feed state than the firmware build. Before changing the ABI inputs, compare the firmware's installed package versions with these feed snapshots or obtain the release's exact feed lock/build metadata. Do not treat the 4.3.6 feed pins as the 4.3.31 pins.
 A compare of the post-build common-feed range (`768e8e9` to `f716125`) shows eight commits affecting AdGuardHome/DNS proxy, Go, libwebsockets, and Tailscale; no kernel-module package definitions changed in that range. The 22.03.2 feed's current `5419a002` commit is dated 2026-07-28, before the firmware build. Therefore, although CI should eventually pin feeds for reproducibility, the observed post-build GL feed movement is not currently a strong explanation for the kernel ABI mismatch.
 
+## Run #60 final-config comparison and all-kmods hypothesis
+
+Run #60 ([47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722), tested commit `cb5bb07900f9a6e471bab693d0ff05243f29527c`) completed the kernel build, uploaded diagnostics, and then correctly failed the strict ABI check:
+
+- Generated `.vermagic`: `6d0055959d5c7570f2f28b14d0a5d9f4`
+- Required router ABI: `bcd3946ab03a646ea54610bdb622252d`
+- Diagnostic artifact: [gl-ar300m-kernel-abi-diagnostics, ID 15855579146](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722/artifacts/15855579146)
+- Artifact SHA-256: `1506be1c2e07df0228e75ac95ba0fbb13563eca6cbe33c3744359644b54056bc`
+
+The report compared the captured router runtime `.config` with CI's final normalized kernel `.config`:
+
+| Metric | Router | CI |
+|---|---:|---:|
+| Parsed CONFIG symbols | 5,185 | 2,681 |
+| Enabled `y/m` symbols | 1,894 | 906 |
+
+There were 2,919 differing or missing values: 998 router-enabled symbols were disabled or absent in CI, while 10 CI-enabled symbols were disabled or absent on the router. Most router-only active entries are kernel modules (`=m`). This is strong evidence that the vendor firmware build selected a much broader kernel-module set than the current CI build, but the final runtime config alone does not prove which top-level build option selected them.
+
+OpenWrt 22.03's `config/Config-build.in` defines `CONFIG_ALL_KMODS` as “Select all kernel module packages by default”. The next controlled test sets `CONFIG_ALL_KMODS=y` before `make defconfig`, without changing the ABI acceptance rule. The workflow also captures the top-level OpenWrt `.config` in the diagnostic artifact. This tests the hypothesis; it must not be described as the vendor's confirmed setting unless the resulting configuration/ABI evidence supports it.
+
+Run #61 ([47363774241](https://github.com/wildblue/rtl8812eu/actions/runs/47363774241), commit `dc77400d94a9591d7d69b624d0da21e08572db95`) contains that test and is in progress. The comparison-report writer's escaped newline sequences were also corrected so the next artifact is a readable line-oriented report.
+
 ## How to use it
 
 Do not append this file to the OpenWrt top-level `.config` or directly substitute it for `.config.set`. The previous top-level append was removed in commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`; runs #58 and #59 produced identical kernel diagnostic files, confirming that the old append did not affect the kernel ABI input.
