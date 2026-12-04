@@ -28,7 +28,10 @@ _Last verified: 2026-12-04 (Europe/Berlin)_
 |---|---|
 | Device | GL.iNet GL-AR300M NAND |
 | SoC | Qualcomm Atheros QCA9533 |
-| GL.iNet firmware | 4.3.31 |
+| GL.iNet firmware | 4.3.31 (`release1-484`) |
+| Firmware build timestamp | `2026-11-24 01:29:40` (metadata: `20261124012940`) |
+| Firmware archive | `ar300m-4.3.31_release1-484-1124-1795455077.tar` |
+| Firmware archive SHA-256 | `7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b` |
 | OpenWrt base | 22.03.4, revision `r20123-38ccc47687` |
 | OpenWrt source revision | `38ccc4768719c4a5f67e04383a299e17b6b825cb` |
 | Target / subtarget | `ath79/nand` |
