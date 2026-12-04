@@ -469,3 +469,24 @@ No source/config patch or new build was started in this review: the only justifi
 No speculative code/configuration patch or redundant build was made. The exact GL.iNet kernel configuration/build provenance remains the blocker. The workflow is path-filtered; a documentation-only commit does not trigger it, and the available GitHub connector exposes no workflow-dispatch action. No claim is made that a new build has started.
 
 - Next review: **2026-12-04 04:10 Europe/Berlin**, one-time. Recheck new Actions activity and search for authoritative GL.iNet 4.3.31 kernel configuration/build metadata; inspect driver compilation only if the ABI gate passes.
+
+
+## CI follow-up — 2026-12-04 03:36 Europe/Berlin
+
+- Re-inspected the latest known branch workflow run, #35 (run ID `47198459110`, commit `e7b6b4b227aaf8be7980a00258a8d17cddd836c6`, job `144583075366`). GitHub reports the job completed with failure. Retrieved the complete 14,045,314-character job log and all available job-step summaries.
+- Steps 1–7 passed: runner setup, checkout, dependency installation, OpenWrt source preparation, GL-AR300M NAND configuration, cache restore, and host tools/MIPS toolchain. The Linux 5.10.176 kernel build and link work completed.
+- First progress-blocking fatal condition remains the deliberate ABI gate: generated `.vermagic` is `dfa12458efebcf50327079c65701d158`; router-required ABI is `bcd3946ab03a646ea54610bdb622252d`. The log confirms the CR/LF trimming command works. Exit 1 occurs immediately after the mismatch diagnostic.
+- The log also contains earlier configure/autoconf and Kconfig diagnostics during host/tool preparation; these did not stop the job because the corresponding build steps continued and were reported successful. They are not the terminal blocker for this run. The job summary and final log identify step 8's ABI guard as the failure.
+- Steps 9–12 were skipped: cache save, RTL8812EU compilation, module ABI/ELF/vermagic verification, and artifact upload. No driver object or IPK was produced.
+- Recompared `package/rtl8812eu/Makefile` and the three development records. The package recipe is only entered after the kernel ABI gate; its cfg80211, symvers and module compilation edits were not exercised. No package Makefile patch is justified by this failure.
+
+### Development plan
+
+1. Preserve the strict router ABI gate; do not build, label, install, or publish a `dfa124...` package as compatible with the router.
+2. Obtain authoritative GL.iNet firmware 4.3.31 kernel configuration provenance: exact `.config` / `.config.set`, matching build manifest/diffconfig, or the exact SDK/build output.
+3. Reproduce the effective kernel config and require generated `.vermagic` to equal `bcd3946ab03a646ea54610bdb622252d`.
+4. Only after that gate passes, resume driver compilation/MODPOST and validate the IPK dependency, MIPS 24kc big-endian ELF, module vermagic, and downloaded artifact contents.
+
+### Decision and trigger status
+
+No code/configuration fix is justified by the current evidence. The exact matching firmware build configuration remains the blocker. This review does not start a new Actions run. A documentation-only commit is excluded by the workflow's path filters, and the available GitHub connector does not expose a workflow-dispatch operation. No successful build or compatible artifact is claimed.
