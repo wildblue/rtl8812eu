@@ -138,8 +138,53 @@ jobs:
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           make -j2 target/linux/compile V=s
+          # Compare the final Kconfig-normalized result with the router's captured
+          # /proc/config.gz export. This is diagnostic only: OpenWrt's ABI hash is
+          # calculated from .config.set below, not from this final .config.
+          REFERENCE_CONFIG="$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config"
+          EFFECTIVE_CONFIG="build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config"
+          test -s "$REFERENCE_CONFIG"
+          test -s "$EFFECTIVE_CONFIG"
+          python3 - "$REFERENCE_CONFIG" "$EFFECTIVE_CONFIG" "$RUNNER_TEMP/kernel-config-comparison.txt" <<'PY'
+          import re
+          import sys
+
+          def read_config(path):
+              result = {}
+              with open(path, encoding="utf-8", errors="replace") as stream:
+                  for raw in stream:
+                      line = raw.rstrip("\\n")
+                      match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", line)
+                      if match:
+                          result[match.group(1)] = match.group(2)
+                          continue
+                      match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", line)
+                      if match:
+                          result[match.group(1)] = "n"
+              return result
+
+          reference = read_config(sys.argv[1])
+          effective = read_config(sys.argv[2])
+          names = sorted(set(reference) | set(effective))
+          differences = [(name, reference.get(name, "<absent>"), effective.get(name, "<absent>"))
+                         for name in names if reference.get(name) != effective.get(name)]
+          ref_enabled = sum(value in ("y", "m") for value in reference.values())
+          ci_enabled = sum(value in ("y", "m") for value in effective.values())
+          report = [
+              "Router captured final .config versus CI final normalized .config",
+              f"Reference symbols: {len(reference)}; enabled y/m: {ref_enabled}",
+              f"CI symbols: {len(effective)}; enabled y/m: {ci_enabled}",
+              f"Different/missing symbol values: {len(differences)}",
+              "",
+              "SYMBOL | ROUTER | CI",
+          ]
+          report.extend(f"{name} | {before} | {after}" for name, before, after in differences)
+          with open(sys.argv[3], "w", encoding="utf-8") as stream:
+              stream.write("\\n".join(report) + "\\n")
+          print("\\n".join(report[:4]))
+          PY
           # OpenWrt derives the kernel package ABI from the MD5 of sorted
-          # CONFIG_* entries enabled as =y or =m in the effective kernel config.
+          # CONFIG_* entries enabled as =y or =m in .config.set (not .config).
           # Stop here unless it exactly matches the real router's kernel ABI.
           VERMAGIC_FILE="$(find build_dir -type f -path '*/linux-5.10.176/.vermagic' -print -quit)"
           test -n "$VERMAGIC_FILE"
@@ -158,10 +203,12 @@ jobs:
         with:
           name: gl-ar300m-kernel-abi-diagnostics
           path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.set
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.target
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.override
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.vermagic
+            ${{ runner.temp }}/kernel-config-comparison.txt
             ${{ runner.temp }}/gl-ar300m-installed-packages.txt
           if-no-files-found: warn
           include-hidden-files: true
