@@ -280,3 +280,12 @@ No source/config patch or new build was started in this review: the only justifi
 - Recheck the newest complete job log and preserve the hard router ABI gate (`bcd3946ab03a646ea54610bdb622252d`).
 - If authoritative config provenance is still unavailable, make no speculative package/workflow changes; record the blocker and current run state.
 - The ChatGPT follow-up is enabled as a one-time exact-schedule task for 2026-12-04 00:21 Europe/Berlin.
+
+
+## One-time review — 2026-12-04 03:55 Europe/Berlin
+
+- Recheck branch ci/gl-ar300m-nand for a new Actions run after the latest documentation update and retrieve complete job logs.
+- Keep the router ABI gate strict: require 5.10.176-1-bcd3946ab03a646ea54610bdb622252d; do not accept the CI-only dfa124... ABI.
+- Continue searching for authoritative GL.iNet 4.3.31 kernel configuration/build provenance. If none is available, make no speculative package/workflow changes and record the precise blocker.
+- Review the driver compile/MODPOST and IPK only if a future run passes the ABI gate.
+- ChatGPT follow-up set to a one-time run at 2026-12-04 03:55 Europe/Berlin.
