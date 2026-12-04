@@ -551,3 +551,13 @@ No source or workflow patch was made in this review because the exact installed 
 - Confirmed the active workflow already includes the stock GL product profile's public diffconfig selections, while avoiding the private SDK4 feed/packages.
 - Commit 9a37e5b0468380a6dc592734667efdffa9116653 adds package selections for the standard kmod packages listed as installed on the router (excluding GL-private modules) and logs which selections survive make defconfig. The exact ABI gate remains unchanged.
 - Next: inspect the new run's retained package list and computed .vermagic. If still mismatched, compare the effective kernel config against available public GL product profile settings and identify unsupported/private modules or source/feed revision differences. No package is approved until exact ABI and downstream module/package checks pass.
+
+
+### 2026-12-04 — Router package inventory config fragment
+
+- Run 47198459110 / job 144583075366 completed the kernel build; its strict ABI guard reported dfa12458efebcf50327079c65701d158 instead of the required bcd3946ab03a646ea54610bdb622252d. Driver compile, package creation, and upload were correctly skipped.
+- Added configs/gl-ar300m-nand-kernel.config with the public GL product diffconfig and 99 standard installed-kmod package selections from the user's router inventory. GL SDK4 proprietary and shortcut-fe modules are excluded.
+- The workflow appends this fragment before make defconfig and retains the exact ABI guard.
+- Intermediate workflow edits briefly produced invalid workflow definitions (runs 47258854870 through 47259267330 had no jobs). The workflow was restored from known-good commit e7b6b4b... and the config fragment is now a separate versioned file, avoiding nested profile/heredoc complexity.
+- Current corrected run: 47259388811 / job 144794795539, commit b28d987ab2357691c0d6a8db55a54c09233400f6. At latest check, dependency installation was in progress; ABI result pending.
+- Next: inspect the new run's effective config/ABI. Do not treat package selections as proof; only the generated .vermagic can confirm the match.
