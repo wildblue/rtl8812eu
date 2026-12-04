@@ -19,10 +19,10 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 ## Recent runs
 
-| #60 — [47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722) | `cb5bb07` | In progress, host tools/MIPS toolchain | Adds final normalized kernel `.config` and a comparison report against the captured router config to the ABI diagnostics | Review comparison and ABI result when run completes |
-
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
+| #61 — [47363774241](https://github.com/wildblue/rtl8812eu/actions/runs/47363774241) | `dc77400` | In progress; source preparation | Controlled test of `CONFIG_ALL_KMODS=y`; log download is not available until GitHub finalizes the job logs | Inspect final `.config.set`, `.vermagic`, and uploaded top-level `.config`; retain strict ABI gate |
+| #60 — [47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722) | `cb5bb07` | Failed, strict ABI gate | Kernel compile and diagnostics upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Final config comparison found 998 router-active symbols disabled/absent in CI; test all-kmods selection |
 | #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Failed, strict ABI gate | Kernel build and diagnostic upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Compare final CI `.config` with captured runtime `.config`; reconstruct `.config.target` / `.config.override` inputs |
 | #58 — [47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699) | `971bd4a` | Failed, strict ABI gate | Same generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4`; diagnostics are byte-for-byte identical to #59 | Same follow-up as #59; old top-level config append had no effect |
 | #56 — [47314806229](https://github.com/wildblue/rtl8812eu/actions/runs/47314806229) | `243ce37` | Running, dependency install | Tests in-workflow status notifier and extraction fix | Verify notification comment after completion; inspect kernel ABI |
