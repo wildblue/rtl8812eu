@@ -18,7 +18,7 @@ _Last verified: 2026-12-04 (Europe/Berlin)_
 ## 2. Build-status notification loop
 
 - GitHub Actions completion events are mirrored to the public repository issue [#1 — automated build status feed](https://github.com/wildblue/rtl8812eu/issues/1).
-- The notifier is `.github/workflows/report-build-status.yml`; it listens for completed runs of the GL-AR300M NAND build workflow and posts success/failure, commit, run URL, and failed step(s) using the Actions API and the built-in `GITHUB_TOKEN`. No personal token or secret is required.
+- The build workflow `.github/workflows/build-gl-ar300m-nand.yml` has an `if: always()` reporting step. It uses the Actions API to collect the final run and failed-step details, then posts success/failure, commit, run URL, and failed step(s) to issue #1 using the built-in `GITHUB_TOKEN`. It runs on the development branch itself; no default-branch merge, personal token, or extra secret is required.
 - ChatGPT has no inbound GitHub webhook endpoint in this setup. Therefore GitHub cannot directly wake this chat on each webhook. A ChatGPT scheduled task checks the feed and Actions run history daily at approximately 08:00 Europe/Berlin and notifies this conversation when it finds a new completed run. On an active build session, inspect Actions directly rather than waiting for that daily check.
 - The issue is a durable event log; the automation is the bridge into this conversation. The notifier/automation loop must never replace full job-log inspection or the strict ABI acceptance gate.
 
