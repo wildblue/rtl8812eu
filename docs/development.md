@@ -15,7 +15,14 @@ _Last verified: 2026-12-04 (Europe/Berlin)_
 
 **Context-window discipline:** Do not read the archive by default. Do not paste complete historical logs into session context. Use the index, this handoff, the latest run summary, and only the relevant log excerpt. Retrieve an archived record only when a specific historical comparison or evidence is needed. Summarize findings in a few durable bullets with run ID, commit, first failure, and next action.
 
-## 2. Authoritative target — do not infer or change
+## 2. Build-status notification loop
+
+- GitHub Actions completion events are mirrored to the public repository issue [#1 — automated build status feed](https://github.com/wildblue/rtl8812eu/issues/1).
+- The notifier is `.github/workflows/report-build-status.yml`; it listens for completed runs of the GL-AR300M NAND build workflow and posts success/failure, commit, run URL, and failed step(s) using the Actions API and the built-in `GITHUB_TOKEN`. No personal token or secret is required.
+- ChatGPT has no inbound GitHub webhook endpoint in this setup. Therefore GitHub cannot directly wake this chat on each webhook. A ChatGPT scheduled task checks the feed and Actions run history daily at approximately 08:00 Europe/Berlin and notifies this conversation when it finds a new completed run. On an active build session, inspect Actions directly rather than waiting for that daily check.
+- The issue is a durable event log; the automation is the bridge into this conversation. The notifier/automation loop must never replace full job-log inspection or the strict ABI acceptance gate.
+
+## 3. Authoritative target — do not infer or change
 
 | Property | Required value |
 |---|---|
@@ -32,7 +39,7 @@ _Last verified: 2026-12-04 (Europe/Berlin)_
 
 The required ABI comes from the running router's installed kernel package metadata. Kernel version, ELF architecture, or vermagic alone do not prove package compatibility.
 
-## 3. Current state
+## 4. Current state
 
 **Status: NOT VERIFIED — no compatible IPK exists yet.**
 
@@ -44,13 +51,13 @@ The required ABI comes from the running router's installed kernel package metada
 - The diagnostic artifact step found no files because the kernel build had not started.
 - Run #54 (`47311907668`, commit `20f9315b652a4a0463272e6f94c7d7176038666a`) confirmed the preflight itself was the blocker: Ubuntu 22.04 `unsquashfs -help` does not advertise `-no-dev`, so grep exited 1 before extraction. No extraction or inventory import was attempted. Corrected in commit `30cc3c126de97ae1228f372d44335a06df71a6f1` by using `sudo unsquashfs -f` into runner-temp and restoring ownership; verify actual extraction and status import in the push-triggered run.
 
-## 4. Immediate next engineering action
+## 5. Immediate next engineering action
 
 Verify run triggered by `30cc3c126de97ae1228f372d44335a06df71a6f1`: confirm privileged extraction completes and `/usr/lib/opkg/status` is found and parsed. If configuration proceeds, inspect kernel ABI output against `bcd3946ab03a646ea54610bdb622252d`; do not change the strict gate.
 
 Do not change the ABI gate or start speculative kernel-config edits until the workflow reaches the kernel build again. After that, inspect the generated ABI and compare it with `bcd3946ab03a646ea54610bdb622252d`.
 
-## 5. Build and verification contract
+## 6. Build and verification contract
 
 Workflow: [`.github/workflows/build-gl-ar300m-nand.yml`](../.github/workflows/build-gl-ar300m-nand.yml)
 
@@ -77,7 +84,7 @@ A package is accepted only after all of the following are true:
 
 Compilation alone, an uploaded artifact, or matching `uname -r` is not sufficient.
 
-## 6. Operating boundaries
+## 7. Operating boundaries
 
 - Work only on `ci/gl-ar300m-nand`.
 - Do not alter router firmware or install anything on the router.
@@ -86,6 +93,6 @@ Compilation alone, an uploaded artifact, or matching `uname -r` is not sufficien
 - Do not claim a package is ready until the verification contract above passes.
 - Do not ask the user to decide routine engineering details. Ask only when authorization or a genuinely user-specific decision is required.
 
-## 7. Where details belong
+## 8. Where details belong
 
 See [INDEX.md](INDEX.md) for the documentation map. [build-log.md](build-log.md) contains only the latest concise run ledger. The full former development notes, task schedule, feedback requests, and chronological build log are retained under [archive/](archive/).
