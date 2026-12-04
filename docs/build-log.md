@@ -15,7 +15,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
-| #53 — [47309444453](https://github.com/wildblue/rtl8812eu/actions/runs/47309444453) | `6269dc2026de5750096ee41b1f97e75fee9aec50` | Failed, step 5 | `unsquashfs` exit 2 because runner cannot create `/dev/console` | Fixed in `20f9315`; validate `-no-dev` and opkg status import |
+| #54 — [47311907668](https://github.com/wildblue/rtl8812eu/actions/runs/47311907668) | `20f9315b652a4a0463272e6f94c7d7176038666a` | Failed, step 5 | `grep -q -no-dev` returned 1; installed unsquashfs does not advertise that option; extraction never ran | Fixed in `30cc3c1`; verify sudo extraction and status import |
+| #53 — [47309444453](https://github.com/wildblue/rtl8812eu/actions/runs/47309444453) | `6269dc2026de5750096ee41b1f97e75fee9aec50` | Failed, step 5 | `unsquashfs` exit 2 because runner cannot create `/dev/console` | Replaced by privileged extraction in `30cc3c1` |
 | #52 — [47309387165](https://github.com/wildblue/rtl8812eu/actions/runs/47309387165) | `e5541b5dd6e89dc5c36f2cc515dca854463cdcfd` | Failed, step 5 | Same unprivileged device-node extraction failure | Use no-device extraction |
 | #51 — [47308635317](https://github.com/wildblue/rtl8812eu/actions/runs/47308635317) | `3a43837882217795afd9eb000d191090954d4491` | Failed, step 5 | TAR extraction assumed `CONTROL` and `root` at archive root | Fixed by extracting full tree and locating files by name |
 | #47 — [47259388811](https://github.com/wildblue/rtl8812eu/actions/runs/47259388811) | `b28d987ab2357691c0d6a8db55a54c09233400f6` | Failed, kernel ABI gate | Generated ABI `5b1d1437929b15ed5199c7cbc04b442b` differed from router ABI | Keep gate; further config provenance required |
@@ -34,7 +35,7 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 ## Fix committed; awaiting verification
 
-Commit `20f9315b652a4a0463272e6f94c7d7176038666a` checks that the installed `unsquashfs` supports `-no-dev`, then extracts the firmware rootfs without attempting to create device nodes. Next run must confirm that `usr/lib/opkg/status` exists and can be parsed. Then inspect the first blocking error in the next stage.
+Run #54 / commit `20f9315b652a4a0463272e6f94c7d7176038666a` failed at `unsquashfs -help 2>&1 | grep -q -- '-no-dev'` (exit 1). The Ubuntu 22.04 tool does not advertise this option; the extraction command itself was never reached. Commit `30cc3c126de97ae1228f372d44335a06df71a6f1` now uses `sudo unsquashfs -f` in the disposable runner-temp directory, then returns ownership to the runner. Next run must demonstrate successful extraction and successful package status inventory import before any build progress is claimed.
 
 ## Evidence standard
 
