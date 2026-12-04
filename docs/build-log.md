@@ -598,3 +598,13 @@ The calculated configuration hash is not equal to the router's installed kernel 
 - It contains sensitive account and cryptographic material, including password databases, SSH host keys, TLS material and VPN-related files. Secret-bearing contents were not copied into GitHub or this documentation.
 
 This archive is not the kernel build configuration required to reproduce the module ABI. The next required evidence remains the matching build-time `.config.set` or authenticated GL.iNet SDK/build provenance. Preserve the strict ABI guard; do not force-install or publish an unverified package.
+
+
+### 2026-12-04 — Firmware package inventory import attempt (run #51)
+
+- Run 47308635317 / job 144957978905 reached the configuration step after source preparation succeeded.
+- The first genuine blocking error was the archive extraction command: it requested TAR members named exactly `CONTROL` and `root`, but the supplied vendor archive stores them beneath a versioned top-level directory. This was a workflow path assumption, not a compiler or driver failure.
+- The run's log also reported a Kconfig recursive-dependency diagnostic for `PACKAGE_dnsmasq_full_nftset` / `PACKAGE_nftables-json`; OpenWrt continued through configuration generation, and the terminal failure was the subsequent TAR extraction command.
+- Corrected the workflow to verify the known firmware archive SHA-256, extract its complete directory tree, locate `CONTROL` and the root SquashFS image by filename, validate the board ID, then unpack the rootfs and import installed opkg selections.
+- Added the workflow archive path fix in commit e5541b5dd6e89dc5c36f2cc515dca854463cdcfd. Run #52 (47309387165) was started from that commit; source preparation is in progress at the time of this log update.
+- The strict router ABI gate remains unchanged. No kernel ABI was calculated in run #51, no driver compilation occurred, and no package was produced.
