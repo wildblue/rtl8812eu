@@ -45,11 +45,12 @@ The required ABI comes from the running router's installed kernel package metada
 
 - The previous CI artifact from run #33 is **invalid for this router**. It was built against ABI `dfa12458efebcf50327079c65701d158`, while the router requires `bcd3946ab03a646ea54610bdb622252d`. Do not install it or use force flags.
 - The current workflow retains a strict equality gate against the required ABI. Do not weaken or remove it.
-- Runs #52 ([47309387165](https://github.com/wildblue/rtl8812eu/actions/runs/47309387165)) and #53 ([47309444453](https://github.com/wildblue/rtl8812eu/actions/runs/47309444453), job `144960729600`, commit `6269dc2026de5750096ee41b1f97e75fee9aec50`) both failed in configuration step 5.
-- In both runs, source preparation passed; firmware archive SHA-256 and board identity checks passed; nested `CONTROL` and `root` files were found. `unsquashfs` extracted ordinary files but returned exit code 2 because the unprivileged runner could not create `/dev/console`. Package inventory import and all build stages after extraction were skipped.
-- The Kconfig recursive-dependency diagnostic for `PACKAGE_dnsmasq_full_nftset` / `PACKAGE_nftables-json` and missing-feed/core-package override warnings were non-terminal; `make defconfig` completed before extraction.
-- The diagnostic artifact step found no files because the kernel build had not started.
-- Run #54 (`47311907668`, commit `20f9315b652a4a0463272e6f94c7d7176038666a`) failed because Ubuntu 22.04 `unsquashfs -help` does not advertise `-no-dev`. Commit `30cc3c126de97ae1228f372d44335a06df71a6f1` changed extraction to `sudo unsquashfs -f` into runner-temp and restored ownership. Run #55 (`47314475808`) has now passed the full configuration/extraction/import step 5 and is restoring the build cache. Run #56 (`47314806229`) tests the same fix plus the in-workflow status notifier; dependency installation is in progress.
+- The owner has supplied a complete Linux kernel `.config` at `configs/gl-ar300m-nand-kernel.config`. Its classification and provenance are documented in `configs/README.md`.
+- Inspection found the previous workflow appended that full kernel config to OpenWrt's top-level `.config`, which is the firmware/package selection config, not the Linux kernel config. Commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a` removes this incorrect append. The captured kernel config is currently a reference baseline and is **not yet applied** to the kernel build directory.
+- Run #58 ([47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699), commit `971bd4aea06a78c873585246f58638f132d54890`) was triggered by the config upload and is running with the earlier workflow revision.
+- Run #59 ([47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324), commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`) tests the workflow correction; source preparation has passed and configuration is next.
+- Earlier run #55 ([47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808)) passed firmware extraction/import configuration but failed later; see [build-log.md](build-log.md) for the compact run ledger.
+
 
 ## 5. Immediate next engineering action
 
