@@ -2,6 +2,16 @@
 
 _Last reviewed: 2026-12-04 (Europe/Berlin)_
 
+## Run #65 — ABI input still differs after package-selection cleanup
+
+- Run #65 ([47428657948](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948), commit `22b994f1df03cb7b5adfa2253eac294a699494f3`) completed kernel compilation and failed only at the strict ABI gate: generated `9d1155fa43593e4e80624b5d3e9933b3`, expected `bcd3946ab03a646ea54610bdb622252d`. Driver compilation and package verification were correctly skipped.
+- Downloaded and inspected diagnostic artifact [15894760549](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948/artifacts/15894760549). Its `.config.set` contains 8,062 symbols and 2,019 enabled `y/m` entries; recomputing the sorted-active MD5 reproduces `9d1155fa43593e4e80624b5d3e9933b3`.
+- The final Kconfig-normalized kernel `.config` comparison is close to the captured router config: router 5,185 symbols / 1,894 active; CI 5,183 / 1,892. The only value differences are the compiler identification string and router-only `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y` and `CONFIG_SHORTCUT_FE=y`.
+- **Important: those two router-only symbols are already present as `=y` in CI `.config.set`, `.config.target`, and `.config.override`.** They are dropped from the normalized CI `.config`; adding them again cannot explain or fix the ABI hash mismatch.
+- CI `.config.set` has 2,019 active entries, while the normalized CI kernel `.config` has 1,892. There are 131 active entries in `.config.set` that do not survive into the normalized kernel config, and four active entries in the normalized config that are not active in `.config.set`. Several of the discarded entries are clearly foreign-architecture symbols (ARM, PPC, x86, etc.). These raw pre-normalization entries still participate in the ABI MD5.
+- The next investigation must trace the 131 pre-normalization-only entries to the kernel config fragments and package-derived overrides that generated `.config.target` / `.config.override`. Do not blindly add the two final-config symbols, strip unknown symbols, or change the ABI gate. The original router build's `.config.set` (or its exact build inputs) remains the strongest missing evidence.
+- The user's local `domino-team/openwrt-cc` tree is a 2018 OpenWrt CC 15.05-era source tree with Linux 3.18 and `ar71xx` targets. Its tracked GL-AR300M NAND config is historical reference material only; it cannot reproduce this router's OpenWrt 22.03.4 / ath79 / Linux 5.10.176 ABI. Its legacy feed update must not be run for this task.
+
 ## Run #63 diagnosis and correction — validation pending
 
 - Run #63 ([47394709846](https://github.com/wildblue/rtl8812eu/actions/runs/47394709846), commit `e1424f77305aadac211acc9b66a9d3f53e60beca`) completed the kernel build and failed at the unchanged strict ABI gate: generated `28ce3a6392b66ef6d74fb85cccceda50`, expected `bcd3946ab03a646ea54610bdb622252d`. Driver compilation was correctly skipped.
@@ -33,7 +43,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
-| #62 — [47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770) | `df4ca88` | Failed, strict ABI gate | Kernel compile completed; generated ABI `28ce3a6392b66ef6d74fb85cccceda50` differs from required `bcd3946ab03a646ea54610bdb622252d` | Inspect 14 remaining final-config differences, especially crypto/WireGuard overrides; artifact `15858746143` |
+| #65 — [47428657948](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948) | `22b994f` | Failed, strict ABI gate | Generated ABI `9d1155fa43593e4e80624b5d3e9933b3` differs from required `bcd3946ab03a646ea54610bdb622252d`; final config is close, but raw `.config.set` has 2,019 active entries | Trace the 131 active pre-normalization entries discarded by Kconfig; artifact `15894760549` |
+| #62 — [47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770) | `df4ca88` | Failed, strict ABI gate | Kernel compile completed; generated ABI `28ce3a6392b66ef6d74fb85cccceda50` differs from required `bcd3946ab03a646ea54610bdb622252d` | Superseded by #65; artifact `15858746143` |
 | #61 — [47363774241](https://github.com/wildblue/rtl8812eu/actions/runs/47363774241) | `dc77400` | Failed, strict ABI gate | `CONFIG_ALL_KMODS=y` alone did not reproduce the router ABI | Superseded by the captured-config injection test in #62 |
 | #60 — [47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722) | `cb5bb07` | Failed, strict ABI gate | Kernel compilation and diagnostics upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Captured config comparison: 998 router-active options disabled/absent in CI; see analysis below |
 | #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Failed, strict ABI gate | Kernel build and diagnostic upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Run #60 added final-config comparison and ABI diagnostics |
