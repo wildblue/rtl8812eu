@@ -38,14 +38,15 @@ The required ABI comes from the running router's installed kernel package metada
 
 - The previous CI artifact from run #33 is **invalid for this router**. It was built against ABI `dfa12458efebcf50327079c65701d158`, while the router requires `bcd3946ab03a646ea54610bdb622252d`. Do not install it or use force flags.
 - The current workflow retains a strict equality gate against the required ABI. Do not weaken or remove it.
-- Run #52: [47309387165](https://github.com/wildblue/rtl8812eu/actions/runs/47309387165), job `144960537107`, tested commit `e5541b5dd6e89dc5c36f2cc515dca854463cdcfd`; **failed** in configuration step 5.
-- In run #52, source preparation passed; firmware archive SHA-256 and board identity checks passed; the nested `CONTROL` and `root` files were found. The first terminal error was `unsquashfs` returning exit code 2. Its output reported that it could not create `/dev/console` because the runner is not superuser. The subsequent package-inventory import, kernel build, ABI check, driver build, and package steps were skipped.
-- The Kconfig recursive-dependency diagnostic for `PACKAGE_dnsmasq_full_nftset` / `PACKAGE_nftables-json` and missing-feed/core-package override warnings were non-terminal in this run; `make defconfig` completed before the SquashFS extraction failure.
-- The diagnostic artifact step found no files because the workflow failed before kernel configuration/build diagnostics were generated.
+- Runs #52 ([47309387165](https://github.com/wildblue/rtl8812eu/actions/runs/47309387165)) and #53 ([47309444453](https://github.com/wildblue/rtl8812eu/actions/runs/47309444453), job `144960729600`, commit `6269dc2026de5750096ee41b1f97e75fee9aec50`) both failed in configuration step 5.
+- In both runs, source preparation passed; firmware archive SHA-256 and board identity checks passed; nested `CONTROL` and `root` files were found. `unsquashfs` extracted ordinary files but returned exit code 2 because the unprivileged runner could not create `/dev/console`. Package inventory import and all build stages after extraction were skipped.
+- The Kconfig recursive-dependency diagnostic for `PACKAGE_dnsmasq_full_nftset` / `PACKAGE_nftables-json` and missing-feed/core-package override warnings were non-terminal; `make defconfig` completed before extraction.
+- The diagnostic artifact step found no files because the kernel build had not started.
+- Fix committed as `20f9315b652a4a0463272e6f94c7d7176038666a`: check for `unsquashfs -no-dev` support and use it to skip device-node extraction. The next run must confirm the package database is found and parsed.
 
 ## 4. Immediate next engineering action
 
-Fix firmware rootfs extraction for an unprivileged GitHub runner. Inspect the available `unsquashfs` options and use a safe extraction mode that does not attempt to create device nodes (for example, test whether `-no-dev` is suitable for the installed SquashFS tools). Confirm that `/usr/lib/opkg/status` is extracted and readable, then rerun the workflow.
+Verify the new `unsquashfs -no-dev` extraction in the next run. Confirm `/usr/lib/opkg/status` is found and parsed. If configuration proceeds, inspect the kernel ABI output against `bcd3946ab03a646ea54610bdb622252d`; do not change the strict gate.
 
 Do not change the ABI gate or start speculative kernel-config edits until the workflow reaches the kernel build again. After that, inspect the generated ABI and compare it with `bcd3946ab03a646ea54610bdb622252d`.
 
