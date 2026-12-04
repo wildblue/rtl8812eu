@@ -602,3 +602,34 @@ GitHub Actions run #47 (47259388811), job 144794795539, tested workflow commit b
 - package/rtl8812eu/Makefile remains unchanged and was not executed. No driver compile, MODPOST, module/ELF/vermagic verification, IPK generation or artifact upload occurred.
 
 **Decision:** stop speculative config reconstruction. Obtain the exact effective firmware kernel .config / .config.set, or authenticated matching GL.iNet SDK/build output together with source, feed and profile revisions. Do not change the expected ABI, force-install, publish an artifact, or make further guessed config edits. Branch HEAD at review time is docs-only commit 3d910637f71ce60f4698729da43c41a1889c65b8.
+
+
+## User-supplied router configuration evidence — 2026-12-04
+
+Two files were supplied for the ABI investigation. They were inspected locally; **no passwords, password hashes, private keys, certificates, tokens, VPN credentials, or other secret values from the router archive have been copied into this repository or this documentation.** The original archives are not committed.
+
+### Kernel configuration: `config.gz`
+
+- Compressed file size: 37,726 bytes.
+- SHA-256 of supplied compressed file: `80338c399995013ccad33616cdd50ea8775e5c68e5dca455282d2cf3ac7ca1ec`.
+- Decompressed size: 172,294 bytes; 6,660 lines.
+- Header identifies an automatically generated `Linux/mips 5.10.176 Kernel Configuration`.
+- Compiler metadata: `mips-openwrt-linux-musl-gcc`, OpenWrt GCC 11.2.0, revision `r20123-38ccc47687`; binutils version metadata `237000000` (2.37).
+- The configuration enables `CONFIG_MIPS=y`, `CONFIG_CPU_BIG_ENDIAN=y`, and `CONFIG_MODULES=y`.
+- There are 1,894 active `CONFIG_*=y` or `CONFIG_*=m` entries.
+- MD5 calculated from the alphabetically sorted active `CONFIG_*=y/m` lines, newline-terminated: `833b9943aad3be9dfd630b4e35b359ee`.
+
+This is useful evidence of the running kernel's configuration and build lineage. However, the calculated hash is **not** the router's installed package ABI `bcd3946ab03a646ea54610bdb622252d`. The supplied `/proc/config.gz`-style configuration is not proof of the original build's exact `.config.set` input or package ABI. It therefore does not remove the ABI blocker or authorize a package build/install.
+
+### Runtime configuration archive: `config.tar.gz`
+
+- Compressed file size: 26,085 bytes.
+- SHA-256 of supplied archive: `ae5a85668f8f7bc41702fdc6bb34ff6882c836858512f3ff62bdf1c3d2ced460`.
+- Archive listing contains 85 entries, primarily router `/etc/config` and system configuration files.
+- The archive includes sensitive account and cryptographic material (including password databases, SSH host keys, TLS keys/certificates and VPN-related files).
+
+The archive was not copied into the repository, and its secret-bearing file contents were not added to this report. It is not the kernel build configuration needed to reproduce the module ABI. Only its existence, size, digest, and high-level contents classification are recorded.
+
+### Updated conclusion
+
+The new kernel config narrows the evidence gap and confirms the expected MIPS big-endian Linux 5.10.176 / GCC 11.2.0 build family. Its active-option hash `833b9943aad3be9dfd630b4e35b359ee` still differs from the router's required ABI `bcd3946ab03a646ea54610bdb622252d`. Continue to require the exact matching build-time `.config.set` (or equivalent authenticated GL.iNet SDK/build provenance). Keep the strict workflow ABI guard unchanged. Do not guess, force-install, or publish an unverified IPK.
