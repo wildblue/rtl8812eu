@@ -2,6 +2,18 @@
 
 _Last reviewed: 2026-12-04 (Europe/Berlin)_
 
+## Run #63 diagnosis and correction — validation pending
+
+- Run #63 ([47394709846](https://github.com/wildblue/rtl8812eu/actions/runs/47394709846), commit `e1424f77305aadac211acc9b66a9d3f53e60beca`) completed the kernel build and failed at the unchanged strict ABI gate: generated `28ce3a6392b66ef6d74fb85cccceda50`, expected `bcd3946ab03a646ea54610bdb622252d`. Driver compilation was correctly skipped.
+- Downloaded and inspected diagnostic artifact [15878346614](https://github.com/wildblue/rtl8812eu/actions/runs/47394709846/artifacts/15878346614), SHA-256 `72525bb9b4b898bb221858c71df6f8a4d752b2cbad13105a7e5c5544989efb82`. It confirms `.config.set` contains 2,024 active `y/m` entries and hashes to the reported `28ce...` ABI.
+- Found two concrete causes of the remaining WireGuard/crypto selections:
+  1. `scripts/import-firmware-package-selections.py` declared `KERNEL_CONFIG_SELECTION_EXCLUSIONS` for `kmod-wireguard` and `wireguard-tools`, but the write loop iterated over all `packages` rather than subtracting the exclusion set.
+  2. The workflow still appended `CONFIG_ALL_KMODS=y`, which selects every kernel-module package and reintroduces `kmod-wireguard` and crypto module selections independently of the import helper.
+- Corrected the import loop in commit [`1dbedf7`](https://github.com/wildblue/rtl8812eu/commit/1dbedf7f80f33fb7470369cdb6c4f0f8479e48a2) and removed the all-kmods override in commit [`22b994f`](https://github.com/wildblue/rtl8812eu/commit/22b994f1df03cb7b5adfa2253eac294a699494f3). The inventory report still includes all installed packages; only the two incompatible package selections are withheld from kernel config generation.
+- Pushes triggered runs #64 ([47428652975](https://github.com/wildblue/rtl8812eu/actions/runs/47428652975), script-only intermediate commit) and #65 ([47428657948](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948), both fixes). Both were in progress when this entry was written. Run #65 is the authoritative validation.
+- Acceptance criteria unchanged: exact router ABI, correct MIPS big-endian module, matching vermagic and IPK metadata, then download and inspect the actual artifact. No force-install and no ABI-gate relaxation.
+
+
 This file is a compact ledger of recent, decision-relevant build results. It is not a transcript. The complete historical log is preserved at [archive/build-log-through-2026-12-04.md](archive/build-log-through-2026-12-04.md).
 
 ## Notification pipeline
