@@ -1,28 +1,54 @@
 # GL-AR300M NAND kernel configuration
 
-## Authoritative captured configuration
+## Authoritative captured runtime configuration
 
 - File: [gl-ar300m-nand-kernel.config](gl-ar300m-nand-kernel.config)
-- Type: complete Linux kernel Kconfig `.config`, not an OpenWrt top-level `.config` fragment.
+- Source: the project's supplied `/proc/config.gz`, exposed by the running kernel's IKCONFIG support (`configs.ko` reports the `IKCFG_ST` marker; `modinfo` identifies the module as Linux `5.10.176`).
+- Type: the complete, final Linux kernel Kconfig `.config` exported by the running kernel. It is **not** OpenWrt's pre-Kconfig `.config.set` ABI input and is not an OpenWrt top-level firmware/package `.config`.
 - Kernel: Linux/MIPS `5.10.176`
 - Target platform: `CONFIG_ATH79=y`
 - CPU mode: 32-bit, big-endian MIPS
 - Toolchain recorded in the file: OpenWrt GCC 11.2.0, revision `r20123-38ccc47687`
 - Git blob SHA: `8fea76380d25a31fbe971e1450a75f23d4d77f02`
 - Size: 6,661 lines (172,294 characters)
+- Uploaded compressed file SHA-256: `80338c399995013ccad33616cdd50ea8775e5c68e5dca455282d2cf3ac7ca1ec`
 
-This is the kernel configuration supplied by the project owner and committed as the target-firmware reference. Preserve it as the original captured evidence; do not silently regenerate, trim, or replace it with a fragment.
+Preserve this file as the original captured runtime evidence; do not silently regenerate, trim, or replace it with a fragment.
+
+## What the OpenWrt kernel ABI actually hashes
+
+OpenWrt 22.03 does not calculate the kernel package ABI by hashing `/proc/config.gz` or the final normalized kernel `.config`. Its kernel configuration process generates three intermediate inputs:
+
+- `.config.target` from target/kernel configuration fragments and `CONFIG_KERNEL_*` selections;
+- `.config.override` from package metadata and the OpenWrt top-level package selections;
+- `.config.set` by merging those inputs with `scripts/kconfig.pl`.
+
+The kernel build then calculates `.vermagic` from the enabled `=[ym]` entries in `.config.set`, sorted under `LC_ALL=C` and hashed with MD5. Therefore the final `/proc/config.gz` is valuable for comparing the effective kernel configuration, but it does not by itself reveal the exact `.config.set` that generated the router's ABI.
+
+## CI evidence — runs #58 and #59
+
+Both runs completed their kernel build and failed only at the strict ABI comparison. Their diagnostic artifacts contain `.config.set`, `.config.target`, `.config.override`, `.vermagic`, and the imported installed-package inventory.
+
+- Run #58: [47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699), commit `971bd4aea06a78c873585246f58638f132d54890`.
+- Run #59: [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324), commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`.
+- The four kernel diagnostic files from the two runs are byte-for-byte identical.
+- CI `.config.set`: 7,752 lines; 944 entries enabled as `y` or `m`.
+- CI `.vermagic`: `6d0055959d5c7570f2f28b14d0a5d9f4`.
+- Required router ABI: `bcd3946ab03a646ea54610bdb622252d`.
+
+The captured runtime `.config` has 1,894 enabled `y`/`m` entries and its sorted active-entry MD5 is `833b9943aad3be9dfd630b4e35b359ee`. **That MD5 is not expected to equal the router ABI**: it hashes the final exported `.config`, whereas OpenWrt hashes `.config.set`. Comparing those two hashes directly would be a category error.
+
+The run #58 and #59 `.config.set` SHA-256 is `00c723f41f0cc912008ab3058d87c23d712be65415e7866f5f5c2c426d1af003`; `.vermagic` contains `6d0055959d5c7570f2f28b14d0a5d9f4`.
 
 ## How to use it
 
-The file belongs to the **Linux kernel build configuration**, not the OpenWrt firmware/package configuration. Do not append it to the OpenWrt top-level `.config`; that file controls target and package selections. The CI workflow previously did exactly that, which was incorrect, and now explicitly avoids doing so.
+Do not append this file to the OpenWrt top-level `.config` or directly substitute it for `.config.set`. The previous top-level append was removed in commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`; runs #58 and #59 produced identical kernel diagnostic files, confirming that the old append did not affect the kernel ABI input.
 
-The current workflow has **not yet applied this captured configuration to the kernel build**. A separate, deliberate integration step is required in the Linux kernel build directory, followed by Kconfig normalization against the pinned OpenWrt 22.03.4 kernel source. Until that is implemented and verified, treat this file as the authoritative captured reference, not proof that CI is building with an identical effective kernel configuration.
+The next safe step is to compare the CI kernel's final normalized `.config` with this captured runtime `.config`. Use the differences to determine which Kconfig settings are defaults versus explicit target/package selections. Then reconstruct the router's original `.config.target` and `.config.override` inputs (or obtain them from the exact GL.iNet firmware build environment) so that CI can reproduce the exact `.config.set` hash. Do not force the final runtime `.config` into `.config.set` without understanding this distinction.
 
 ## Compatibility and ABI cautions
 
-- The configuration header and key architecture symbols are consistent with the target's Linux 5.10.176 MIPS/ath79 environment.
-- Its presence alone does not prove that the pinned source tree accepts every symbol unchanged or that the resulting kernel package ABI matches the router.
-- The router's required ABI remains `bcd3946ab03a646ea54610bdb622252d`. The CI equality check must remain strict.
-- In particular, do not infer ABI compatibility from kernel release, compiler version, architecture, or vermagic alone. Verify the generated `.vermagic` against the exact required ABI.
-- Changes to this file must trigger review of the kernel-config integration and ABI diagnostics. Never weaken the ABI gate to make a build pass.
+- The configuration header and architecture symbols are consistent with Linux 5.10.176, MIPS/ath79, 32-bit big-endian.
+- The router's required kernel package remains `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`; the strict ABI gate must remain unchanged.
+- Kernel release, compiler version, architecture, final `.config`, or module vermagic alone do not prove package compatibility.
+- Any future integration must be validated against the generated `.config.set` and exact `.vermagic`; never weaken the ABI gate to make a build pass.
