@@ -6,7 +6,7 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 ## Notification pipeline
 
-- GitHub completion events now append a concise status report to [issue #1](https://github.com/wildblue/rtl8812eu/issues/1) through `.github/workflows/report-build-status.yml`.
+- The build workflow `.github/workflows/build-gl-ar300m-nand.yml` posts terminal status reports to [issue #1](https://github.com/wildblue/rtl8812eu/issues/1) using its `if: always()` notifier step.
 - A ChatGPT scheduled check is configured daily at approximately 08:00 Europe/Berlin to inspect that feed and the underlying Actions run/logs, then notify this conversation only for new completed runs.
 - Direct webhook delivery into this chat is not available in the current integration; the issue feed plus scheduled check is the supported bridge.
 
@@ -21,6 +21,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
+| #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Running, source preparation | Removes the invalid append of the complete Linux kernel `.config` into OpenWrt's top-level package `.config` | Verify configuration step, then kernel ABI diagnostics |
+| #58 — [47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699) | `971bd4a` | Running, configuration step | Tests the newly supplied full kernel configuration with the previous workflow behavior | Earlier workflow revision still appends it to the wrong `.config`; compare with #59 |
 | #56 — [47314806229](https://github.com/wildblue/rtl8812eu/actions/runs/47314806229) | `243ce37` | Running, dependency install | Tests in-workflow status notifier and extraction fix | Verify notification comment after completion; inspect kernel ABI |
 | #55 — [47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808) | `30cc3c1` | Running, cache restore; step 5 passed | Privileged SquashFS extraction, status-file discovery, package inventory import, and `make defconfig` all succeeded | Inspect kernel build and strict ABI gate |
 | #54 — [47311907668](https://github.com/wildblue/rtl8812eu/actions/runs/47311907668) | `20f9315b652a4a0463272e6f94c7d7176038666a` | Failed, step 5 | `grep -q -no-dev` returned 1; installed unsquashfs does not advertise that option; extraction never ran | Fixed in `30cc3c1`; verify sudo extraction and status import |
