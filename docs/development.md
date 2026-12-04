@@ -588,3 +588,17 @@ The ABI-guard run 47198459110 / job 144583075366 completed the kernel build and 
 A version-controlled input fragment, configs/gl-ar300m-nand-kernel.config, now captures the public portion of the GL product diffconfig plus CONFIG_PACKAGE selections for the 99 standard kmod packages in the router's installed package inventory. Proprietary GL SDK4 and shortcut-fe modules are excluded because their source packages are unavailable in the public build. The workflow appends this fragment to .config before make defconfig; the ABI guard remains strict and unchanged. This is a reconstruction iteration, not proof of an exact config match.
 
 The workflow file was restored from the previously validated ABI-gated baseline after malformed intermediate edits caused Actions runs to fail before creating a job. The current workflow again parses and has an active run (47259388811 / job 144794795539, commit b28d987ab2357691c0d6a8db55a54c09233400f6). Its kernel ABI check is pending. No package is approved until the exact router ABI and all module/package checks pass.
+
+
+## Kernel ABI reconstruction iteration 2 — 2026-12-04
+
+GitHub Actions run #47 (47259388811), job 144794795539, tested workflow commit b28d987ab2357691c0d6a8db55a54c09233400f6. The run completed with failure at the intended pre-driver ABI gate. The full decoded job log (14,083,909 characters) and all available step summaries were retrieved.
+
+- Steps 1–7 passed: checkout, dependencies, GL source preparation, target configuration, cache restore, host tools and MIPS toolchain.
+- The Linux 5.10.176 kernel compilation/link completed. Its generated .vermagic ABI was 5b1d1437929b15ed5199c7cbc04b442b.
+- The router's installed kernel package still requires bcd3946ab03a646ea54610bdb622252d. The strict comparison failed; steps 9–12 (cache save, RTL8812EU compile, module verification and artifact upload) were skipped.
+- The versioned config fragment configs/gl-ar300m-nand-kernel.config, including the public GL product diffconfig and 99 standard installed-kmod selections, changed the generated ABI from the earlier dfa12458efebcf50327079c65701d158 to 5b1d1437929b15ed5199c7cbc04b442b, but did not reproduce the router ABI.
+- Autoconf, Kconfig recursive-dependency and missing-feed diagnostics in the log were non-terminal. The first genuine blocking failure was the explicit ABI mismatch after kernel compilation.
+- package/rtl8812eu/Makefile remains unchanged and was not executed. No driver compile, MODPOST, module/ELF/vermagic verification, IPK generation or artifact upload occurred.
+
+**Decision:** stop speculative config reconstruction. Obtain the exact effective firmware kernel .config / .config.set, or authenticated matching GL.iNet SDK/build output together with source, feed and profile revisions. Do not change the expected ABI, force-install, publish an artifact, or make further guessed config edits. Branch HEAD at review time is docs-only commit 3d910637f71ce60f4698729da43c41a1889c65b8.
