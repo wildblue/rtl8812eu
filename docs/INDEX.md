@@ -30,7 +30,8 @@ Then inspect only the source file, workflow step, or helper script needed for th
 | [INDEX.md](INDEX.md) | Documentation navigation and reading policy | When locating project documentation |
 | [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
 | [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | Actual GitHub Actions build pipeline and completion notifier | When diagnosing CI or status notifications |
-| [../configs/gl-ar300m-nand-kernel.config](../configs/gl-ar300m-nand-kernel.config) | Kernel config fragment | When investigating generated kernel ABI |
+| [../configs/README.md](../configs/README.md) | Provenance, classification, and integration status of the captured kernel configuration | When working on kernel config/ABI integration |
+| [../configs/gl-ar300m-nand-kernel.config](../configs/gl-ar300m-nand-kernel.config) | Complete captured Linux 5.10.176 kernel `.config` for the GL-AR300M NAND | Kernel config reference and comparison |
 | [../package/rtl8812eu/Makefile](../package/rtl8812eu/Makefile) | OpenWrt package recipe | When diagnosing driver build/package behavior |
 | [../scripts/import-firmware-package-selections.py](../scripts/import-firmware-package-selections.py) | Firmware opkg inventory importer | When changing firmware package selection reconstruction |
 
