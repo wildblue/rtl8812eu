@@ -309,3 +309,11 @@ No source/config patch or new build was started in this review: the only justifi
 No speculative code/configuration patch or redundant build was made. The exact GL.iNet kernel configuration/build provenance remains the blocker. The workflow is path-filtered; a documentation-only commit does not trigger it, and the available GitHub connector exposes no workflow-dispatch action. No claim is made that a new build has started.
 
 - Next review: **2026-12-04 04:10 Europe/Berlin**, one-time. Recheck new Actions activity and search for authoritative GL.iNet 4.3.31 kernel configuration/build metadata; inspect driver compilation only if the ABI gate passes.
+
+
+## One-time CI review — 2026-12-04 04:16 Europe/Berlin
+
+- Revisit the newest GitHub Actions run and inspect the complete available job logs and step summaries.
+- Preserve the hard GL.iNet 4.3.31 router ABI requirement `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`; do not accept the CI profile's `dfa124...` ABI.
+- Search for authoritative matching kernel configuration/build provenance. Only proceed to driver compilation and artifact inspection if the ABI gate passes.
+- ChatGPT CI follow-up is scheduled as a one-time run for 2026-12-04 04:16 Europe/Berlin.
