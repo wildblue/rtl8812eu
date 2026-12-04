@@ -40,6 +40,19 @@ The captured runtime `.config` has 1,894 enabled `y`/`m` entries and its sorted 
 
 The run #58 and #59 `.config.set` SHA-256 is `00c723f41f0cc912008ab3058d87c23d712be65415e7866f5f5c2c426d1af003`; `.vermagic` contains `6d0055959d5c7570f2f28b14d0a5d9f4`.
 
+## Identified package-metadata gap in the public CI profile
+
+The pinned GL infrastructure builder revision 54419b12e8cc08116ab8c3138e93de00ccd2afe9 contains:
+
+- profiles/target_ath79_gl-ar300m-nand.yml, which selects the public gl_feed_common and gl_feeds_22_03 feeds.
+- profiles/glinet_ar300m.yml, which adds a separate glinet feed at https://gitlab.com/gl.sdk4.0/gl.router/gl-sdk4-collect.git and selects kmod-gl-sdk4-hw-info and kmod-gl-sdk4-tertf.
+
+The CI deliberately uses a kernel-only profile and omits that GitLab feed. However, the extracted firmware package inventory includes both kmod-gl-sdk4-hw-info and kmod-gl-sdk4-tertf, and the router has the corresponding gl-sdk4-hw-info.ko and gl-sdk4-tertf.ko modules installed. The CI log also reports that kmod-gl-sdk4-tertf is an unresolved package dependency.
+
+This is a concrete gap in the reconstructed package metadata: because the package definitions from the omitted GL SDK feed are unavailable to package-metadata.pl, their kernel Kconfig selections cannot be represented in CI's .config.override. This is a plausible contributor to the ABI mismatch, not yet proof that these two packages account for the entire difference.
+
+Do not re-enable the private feed by embedding credentials or tokens in the workflow or repository. The next comparison must establish which Kconfig symbols are missing from the CI final .config, and whether the unavailable GL SDK package metadata contributes to those differences. If the required package metadata cannot be obtained safely, document the remaining gap rather than inventing Kconfig selections.
+
 ## How to use it
 
 Do not append this file to the OpenWrt top-level `.config` or directly substitute it for `.config.set`. The previous top-level append was removed in commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`; runs #58 and #59 produced identical kernel diagnostic files, confirming that the old append did not affect the kernel ABI input.
