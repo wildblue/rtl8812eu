@@ -97,11 +97,9 @@ jobs:
           test -n "$STATUS_FILE"
           python3 "$GITHUB_WORKSPACE/scripts/import-firmware-package-selections.py" "$STATUS_FILE" .config "$RUNNER_TEMP/gl-ar300m-installed-packages.txt"
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
-          # Run #60 shows the router's final kernel config has 998 active symbols
-          # missing/disabled in the minimal CI build. OpenWrt's ALL_KMODS option
-          # selects every kernel-module package; test it as the likely missing
-          # firmware build setting while retaining the exact ABI acceptance gate.
-          echo 'CONFIG_ALL_KMODS=y' >> .config
+          # Do not set CONFIG_ALL_KMODS: it selects every kernel-module package,
+          # including kmod-wireguard, and changes the target kernel ABI. The exact
+          # installed package inventory above is the package-selection source.
           make defconfig
           # OpenWrt's include/target.mk adds TOPDIR/env/kernel-config as the
           # final kernel Kconfig input when this file exists. Use that supported
