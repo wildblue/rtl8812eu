@@ -29,6 +29,7 @@ Then inspect only the source file, workflow step, or helper script needed for th
 | [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing CI |
 | [INDEX.md](INDEX.md) | Documentation navigation and reading policy | When locating project documentation |
 | [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
+| [hardware/gl-ar300m-uboot-environment.md](hardware/gl-ar300m-uboot-environment.md) | Owner-supplied U-Boot environment snapshot, boot/network settings, and recovery-command safety notes | Hardware/bootloader reference only; never treat captured flash commands as instructions |
 | [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | Actual GitHub Actions build pipeline and completion notifier | When diagnosing CI or status notifications |
 | [../configs/README.md](../configs/README.md) | Provenance, classification, and integration status of the captured kernel configuration | When working on kernel config/ABI integration |
 | [../configs/gl-ar300m-nand-kernel.config](../configs/gl-ar300m-nand-kernel.config) | Complete captured Linux 5.10.176 kernel `.config` for the GL-AR300M NAND | Kernel config reference and comparison |
