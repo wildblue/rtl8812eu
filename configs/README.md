@@ -70,6 +70,7 @@ The 4.3.31 firmware metadata says it was built at `2026-11-24 01:29:40`. The cur
 - `22.03.2` branch HEAD was `5419a0025b1e8a3e159e8b9a7a72d1e35e607374` (2026-07-28).
 
 These date-aligned commits are candidate feed revisions only; they are not confirmed as the exact revisions used for 4.3.31. Current CI may therefore be resolving package metadata from a later GL common-feed state than the firmware build. Before changing the ABI inputs, compare the firmware's installed package versions with these feed snapshots or obtain the release's exact feed lock/build metadata. Do not treat the 4.3.6 feed pins as the 4.3.31 pins.
+A compare of the post-build common-feed range (`768e8e9` to `f716125`) shows eight commits affecting AdGuardHome/DNS proxy, Go, libwebsockets, and Tailscale; no kernel-module package definitions changed in that range. The 22.03.2 feed's current `5419a002` commit is dated 2026-07-28, before the firmware build. Therefore, although CI should eventually pin feeds for reproducibility, the observed post-build GL feed movement is not currently a strong explanation for the kernel ABI mismatch.
 
 ## How to use it
 
