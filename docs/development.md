@@ -45,18 +45,21 @@ The required ABI comes from the running router's installed kernel package metada
 
 - The previous CI artifact from run #33 is **invalid for this router**. It was built against ABI `dfa12458efebcf50327079c65701d158`, while the router requires `bcd3946ab03a646ea54610bdb622252d`. Do not install it or use force flags.
 - The current workflow retains a strict equality gate against the required ABI. Do not weaken or remove it.
-- The owner has supplied a complete Linux kernel `.config` at `configs/gl-ar300m-nand-kernel.config`. Its classification and provenance are documented in `configs/README.md`.
-- Inspection found the previous workflow appended that full kernel config to OpenWrt's top-level `.config`, which is the firmware/package selection config, not the Linux kernel config. Commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a` removes this incorrect append. The captured kernel config is currently a reference baseline and is **not yet applied** to the kernel build directory.
-- Run #58 ([47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699), commit `971bd4aea06a78c873585246f58638f132d54890`) was triggered by the config upload and is running with the earlier workflow revision.
-- Run #59 ([47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324), commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`) tests the workflow correction; source preparation has passed and configuration is next.
-- Earlier run #55 ([47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808)) passed firmware extraction/import configuration but failed later; see [build-log.md](build-log.md) for the compact run ledger.
+- The owner supplied the running router's complete final Linux kernel `.config` via `/proc/config.gz`; it is tracked at `configs/gl-ar300m-nand-kernel.config`. The router's `configs.ko` module exposes the `IKCFG_ST` marker, and `modinfo` identifies it as a 5.10.176 module. This confirms that `/proc/config.gz` is the kernel's embedded configuration, not a guessed reconstruction.
+- Important distinction: OpenWrt computes the kernel package ABI from enabled `=[ym]` entries in the pre-Kconfig `.config.set`, not from the final normalized `.config` exported through `/proc/config.gz`. The runtime config is authoritative for comparing final Kconfig state, but it is not itself the exact ABI input. See `configs/README.md`.
+- Run #59 ([47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324), commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`) completed kernel compilation and diagnostic upload, then failed at the strict ABI gate: generated `6d0055959d5c7570f2f28b14d0a5d9f4`, expected `bcd3946ab03a646ea54610bdb622252d`.
+- Run #58 ([47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699), commit `971bd4aea06a78c873585246f58638f132d54890`) failed with the same ABI. Its `.config.set`, `.config.target`, `.config.override`, and `.vermagic` are byte-for-byte identical to run #59. This proves that the previous incorrect append of the captured kernel config to OpenWrt's top-level package `.config` did not affect the kernel ABI input.
+- Both diagnostic artifacts were downloaded and inspected. CI `.config.set` has 7,752 lines and 944 enabled `y`/`m` entries; its SHA-256 is `00c723f41f0cc912008ab3058d87c23d712be65415e7866f5f5c2c426d1af003`. Run #59 artifact: [15837538728](https://api.github.com/repos/wildblue/rtl8812eu/actions/artifacts/15837538728); run #58 artifact: [15839005965](https://api.github.com/repos/wildblue/rtl8812eu/actions/artifacts/15839005965).
+- The captured runtime config has 1,894 enabled `y`/`m` entries; its sorted-active MD5 is `833b9943aad3be9dfd630b4e35b359ee`. Do not compare this directly with the required ABI: it hashes the final `.config`, while OpenWrt hashes `.config.set`.
+- The incorrect top-level append was removed in commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`. The reference config is not yet integrated into the kernel build.
 
 
 ## 5. Immediate next engineering action
 
-Monitor runs #58 and #59, prioritizing #59 because it contains the correction that stops appending the full kernel config to OpenWrt's top-level `.config`. Confirm configuration/extraction/import completes, then inspect the kernel build's effective `.config` and `.vermagic`. The captured kernel config still needs a proper kernel-build-directory integration; do not assume the reference file is active merely because it is tracked in Git.
-
-Keep the strict ABI comparison against `bcd3946ab03a646ea54610bdb622252d`. Do not ship an artifact unless the exact ABI and package acceptance checks pass.
+1. Add the final normalized CI kernel `.config` to the existing ABI diagnostics artifact and compare it with `configs/gl-ar300m-nand-kernel.config`.
+2. Classify differences as Kconfig defaults/normalization versus explicit selections in `.config.target` and `.config.override`.
+3. Reconstruct the exact target and package override inputs used by GL.iNet firmware 4.3.31, or obtain the original `.config.set` from its matching build environment. Do not blindly append the runtime `.config` to `.config.set`: these files have different roles and the latter is the ABI hash input.
+4. Keep the strict ABI comparison against `bcd3946ab03a646ea54610bdb622252d`. Do not compile/package the driver past the gate or ship an artifact unless exact ABI and package acceptance checks pass.
 
 ## 6. Build and verification contract
 
@@ -71,7 +74,7 @@ Pinned build inputs:
 Relevant inputs:
 - `configs/gl-ar300m-nand-kernel.config` — complete captured Linux kernel `.config` supplied for the target (Linux/MIPS 5.10.176, ath79, 32-bit big-endian); provenance and use policy are in [`configs/README.md`](../configs/README.md).
 
-**Important configuration distinction:** this is a Linux kernel `.config`, not the OpenWrt top-level firmware/package `.config`. The workflow previously appended it to the latter; that incorrect operation has been removed. CI does not yet apply the captured file in the kernel build directory. Treat it as the authoritative captured reference until a proper kernel-level integration and ABI verification step is implemented. The exact ABI gate remains mandatory.
+**Important configuration distinction:** this is the final Linux kernel `.config` exported by `/proc/config.gz`, not OpenWrt's pre-Kconfig `.config.set` ABI input and not the OpenWrt top-level firmware/package `.config`. OpenWrt hashes enabled entries in `.config.set` to produce `.vermagic`. CI does not yet use the captured runtime config to reconstruct the original `.config.target` / `.config.override` inputs. See `configs/README.md` for the run #58/#59 artifact evidence and correct next steps.
 - `scripts/import-firmware-package-selections.py` — imports installed package selections from the extracted firmware's opkg status database.
 - `package/rtl8812eu/Makefile` — OpenWrt package recipe.
 
