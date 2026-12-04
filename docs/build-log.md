@@ -531,3 +531,13 @@ No source or workflow patch was made in this review because the exact installed 
 - Inspected the pinned builder's `profiles/glinet_ar300m.yml` and `scripts/gen_config.py`. The standard GL AR300M function profile has a distinct `diffconfig` block in addition to its private SDK4 feed and product package list. The workflow's minimal kernel-only profile previously discarded that entire diffconfig block. Since the profile generator directly appends profile diffconfig to the generated OpenWrt `.config`, this was a concrete configuration provenance omission, not a driver source failure.
 - Corrective workflow commit: `b8d8f7419f9e2224d0cffd7935f82d701c0517c8`. The kernel-only profile now carries the stock GL AR300M profile's complete diffconfig while still omitting the inaccessible private feed and GL package list. This preserves the public kernel-only build while testing the strongest supported profile-alignment hypothesis. The hard router ABI gate remains unchanged.
 - The commit changes the workflow path, which is included in the push trigger. Verify the new Actions run for this exact commit before considering the test started. If the ABI still differs, the remaining blocker is the exact firmware build's kernel configuration/build provenance; do not make further speculative changes or relax the ABI check.
+
+
+## Run #36 — 2026-12-04 04:13 Europe/Berlin
+
+- GitHub Actions run 47254077404, job 144776829631, workflow commit b8d8f7419f9e2224d0cffd7935f82d701c0517c8, completed with failure. Full decoded job log retrieved: 14,057,167 characters. All available job-step summaries retrieved.
+- Steps 1–7 passed. The kernel compile/link completed. Step 8 failed at the deliberate kernel ABI gate: generated dfa12458efebcf50327079c65701d158; expected router ABI bcd3946ab03a646ea54610bdb622252d. The copied stock GL AR300M diffconfig was applied but did not change the ABI.
+- Kconfig recursive-dependency diagnostics (PACKAGE_dnsmasq_full_nftset / PACKAGE_nftables-json) and missing-feed warnings were non-terminal. make defconfig and the kernel build completed. The first actual blocking failure was the explicit ABI comparison.
+- Steps 9–12 were skipped: cache save, RTL8812EU module compile, ABI/ELF/vermagic checks and artifact upload. No IPK or module artifact was produced. No driver compiler error has been observed because the driver compilation was never reached.
+- Package Makefile was reviewed and remains unchanged. No driver-specific changes are justified until the ABI matches.
+- Next required input: exact effective kernel .config/.config.set from the user's GL-AR300M NAND firmware 4.3.31 build, or authenticated matching SDK/build provenance. Do not infer this from firmware version or public OpenWrt config; do not relax the ABI gate.
