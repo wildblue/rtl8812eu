@@ -25,6 +25,10 @@ Do not load the archived logs or historical handoffs by default. They are retain
 
 The package is **not yet verified or installable on the target**. Never install or describe an artifact as compatible unless its exact kernel dependency and module checks match the router.
 
+## Target kernel configuration
+
+The complete captured Linux kernel configuration is maintained at [configs/gl-ar300m-nand-kernel.config](configs/gl-ar300m-nand-kernel.config). Its provenance, architecture checks, and current CI integration status are documented in [configs/README.md](configs/README.md). This is a kernel-level `.config`, not an OpenWrt top-level package configuration fragment. CI must not concatenate it into the firmware `.config`.
+
 ## Scope and safety
 
 All active development for this target stays on branch `ci/gl-ar300m-nand`. Do not change router firmware, force-install packages, merge the branch, or publish a release unless the repository owner explicitly authorizes it.
