@@ -46,6 +46,11 @@ The required ABI comes from the running router's installed kernel package metada
 
 **Status: NOT VERIFIED — no compatible IPK exists yet.**
 
+- Run #63 exposed a package-selection regression: the import helper declared WireGuard exclusions but still wrote both excluded packages into the OpenWrt top-level `.config`; the workflow also retained `CONFIG_ALL_KMODS=y`, which selected every kernel-module package.
+- Corrected in commits [`1dbedf7`](https://github.com/wildblue/rtl8812eu/commit/1dbedf7f80f33fb7470369cdb6c4f0f8479e48a2) (apply the WireGuard exclusions when writing selections) and [`22b994f`](https://github.com/wildblue/rtl8812eu/commit/22b994f1df03cb7b5adfa2253eac294a699494f3) (remove `CONFIG_ALL_KMODS=y`). The installed package inventory remains complete; only the two conflicting selections are excluded from kernel configuration.
+- Push-triggered validation runs #64 ([47428652975](https://github.com/wildblue/rtl8812eu/actions/runs/47428652975)) and #65 ([47428657948](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948) — both were still in progress at the time of this update. Run #65 contains both corrections and is the authoritative test.
+
+
 - The strict ABI requirement remains `bcd3946ab03a646ea54610bdb622252d`; no force-install or bypass is permitted.
 - Latest completed run #62 ([47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770), commit `df4ca88e6b05f0efa277a03f87c3665615e65eac)) failed at the ABI gate: generated `28ce3a6392b66ef6d74fb85cccceda50`, expected `bcd3946ab03a646ea54610bdb622252d`. Kernel compilation itself completed; driver compilation and package verification were correctly skipped.
 - Run #62 steps 1–7 passed, step 8 failed at the ABI guard, step 9 diagnostics upload passed, steps 10–13 were skipped, and step 14's GitHub issue #1 notifier passed.
