@@ -380,3 +380,11 @@ No source or workflow patch was made in this review because the exact installed 
 - The workflow now appends configs/gl-ar300m-nand-kernel.config, containing the public GL product diffconfig and 99 standard router-installed kmod selections, before make defconfig.
 - Required ABI remains bcd3946ab03a646ea54610bdb622252d. The prior minimal profile computed dfa12458efebcf50327079c65701d158 and was rejected before driver build.
 - Latest check: job setup and checkout passed; dependency installation was in progress. Kernel compile and ABI result pending.
+
+
+## Follow-up — 2026-12-04 10:00 Europe/Berlin
+
+- Manually ran the existing ChatGPT automation 6b10bbbf652c81919a358780efa146e4 once in this conversation.
+- Latest Actions run #47 (47259388811) completed with failure at the strict ABI gate: generated 5b1d1437929b15ed5199c7cbc04b442b; router-required bcd3946ab03a646ea54610bdb622252d. Driver compile and artifact upload were skipped.
+- The existing task was enabled and its next one-time follow-up is scheduled for **2026-12-04 10:40 Europe/Berlin**. It is not recurring.
+- Next action: obtain exact firmware kernel .config / .config.set or authenticated matching SDK/build provenance. No speculative config edits, ABI bypass, forced installation, or release.
