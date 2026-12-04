@@ -21,8 +21,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
-| #62 — [47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770) | `df4ca88` | In progress; dependency installation | Seeds `env/kernel-config` with the captured router kernel config using OpenWrt's supported Kconfig input hook; keeps package override merge and strict ABI gate | Inspect generated `.config.target`, `.config.override`, `.config.set`, and `.vermagic` |
-| #61 — [47363774241](https://github.com/wildblue/rtl8812eu/actions/runs/47363774241) | `dc77400` | In progress; configuration stage | Controlled test of `CONFIG_ALL_KMODS=y`; does not yet include the `env/kernel-config` hook | Check whether all-kmods alone closes the ABI gap |
+| #62 — [47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770) | `df4ca88` | Failed, strict ABI gate | Kernel compile completed; generated ABI `28ce3a6392b66ef6d74fb85cccceda50` differs from required `bcd3946ab03a646ea54610bdb622252d` | Inspect 14 remaining final-config differences, especially crypto/WireGuard overrides; artifact `15858746143` |
+| #61 — [47363774241](https://github.com/wildblue/rtl8812eu/actions/runs/47363774241) | `dc77400` | Failed, strict ABI gate | `CONFIG_ALL_KMODS=y` alone did not reproduce the router ABI | Superseded by the captured-config injection test in #62 |
 | #60 — [47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722) | `cb5bb07` | Failed, strict ABI gate | Kernel compilation and diagnostics upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Captured config comparison: 998 router-active options disabled/absent in CI; see analysis below |
 | #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Failed, strict ABI gate | Kernel build and diagnostic upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Run #60 added final-config comparison and ABI diagnostics |
 | #58 — [47324558699](https://github.com/wildblue/rtl8812eu/actions/runs/47324558699) | `971bd4a` | Failed, strict ABI gate | Same generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4`; diagnostics match #59 | Old top-level config append had no effect |
@@ -71,3 +71,14 @@ Run #54 / commit `20f9315b652a4a0463272e6f94c7d7176038666a` failed at `unsquashf
 ## Evidence standard
 
 Every entry must identify the run ID, tested commit, terminal outcome, first genuine blocking error, and next action. Warnings that the build continues past must not be described as the failure. A successful package entry must also link to the artifact and record the results of the downloaded artifact inspection.
+
+## Run #62 — captured kernel config injection and remaining ABI delta
+
+- Run #62 ([47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770), commit `df4ca88e6b05f0efa277a03f87c3665615e65eac`) completed and failed only at the strict ABI guard. Steps 1–7 passed, step 8 failed, diagnostics upload (step 9) passed, package compilation/verification/upload (steps 11–13) were skipped, and the issue #1 notifier (step 14) passed.
+- Expected ABI: `bcd3946ab03a646ea54610bdb622252d`; generated ABI: `28ce3a6392b66ef6d74fb85cccceda50`.
+- Diagnostic artifact [15858746143](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770/artifacts/15858746143), SHA-256 `028b684c16ffbcdb35a4288bbc7769fcd4afc7b84bf5e942632d5dc3e48ef6f8`. Artifact includes top-level `.config`, final kernel `.config`, `.config.set`, `.config.target`, `.config.override`, `.vermagic`, config comparison, and installed package inventory.
+- Recomputed the OpenWrt ABI exactly from enabled `y/m` entries in `.config.set` (8,063 symbols, 2,024 active entries); sorted active-line MD5 is exactly `28ce3a6392b66ef6d74fb85cccceda50`.
+- Final normalized config comparison: router 5,185 symbols / 1,894 active; CI 5,187 / 1,902; 14 values differ. Differences: `CONFIG_CC_VERSION_TEXT`; crypto architecture/ChaCha/Poly1305/Curve25519 selections; `CONFIG_WIREGUARD` and debug; and router-only `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`, `CONFIG_SHORTCUT_FE=y`.
+- The final CI `.config` reports GCC build string `r19160+1016-7ea2f3d6e2`, but `.config.set` records `r20123-38ccc47687`. Since the ABI hash includes only lines ending in `=y` or `=m`, this text-only difference does not directly contribute to the ABI hash.
+- `.config.override` enables `CONFIG_CRYPTO_LIB_CHACHA=m`, `CONFIG_CRYPTO_LIB_CHACHA20POLY1305=m`, and `CONFIG_WIREGUARD=m`, while `.config.target` disables some related options. Next trace the origin of these package overrides and compare enabled symbols in `.config.set` against the captured router config; make only the smallest justified correction.
+- The full job log was retrieved (14,370,888 characters); first terminal error is the deliberate ABI mismatch at step 8. Kconfig/compiler warnings and Node deprecation notices were non-terminal.
