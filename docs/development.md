@@ -68,7 +68,9 @@ Pinned build inputs:
 - Expected firmware archive SHA-256: `7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b`
 
 Relevant inputs:
-- `configs/gl-ar300m-nand-kernel.config` — public target/product config fragment plus standard installed-kmod selections.
+- `configs/gl-ar300m-nand-kernel.config` — complete captured Linux kernel `.config` supplied for the target (Linux/MIPS 5.10.176, ath79, 32-bit big-endian); provenance and use policy are in [`configs/README.md`](../configs/README.md).
+
+**Important configuration distinction:** this is a Linux kernel `.config`, not the OpenWrt top-level firmware/package `.config`. The workflow previously appended it to the latter; that incorrect operation has been removed. CI does not yet apply the captured file in the kernel build directory. Treat it as the authoritative captured reference until a proper kernel-level integration and ABI verification step is implemented. The exact ABI gate remains mandatory.
 - `scripts/import-firmware-package-selections.py` — imports installed package selections from the extracted firmware's opkg status database.
 - `package/rtl8812eu/Makefile` — OpenWrt package recipe.
 
