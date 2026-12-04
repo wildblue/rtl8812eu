@@ -573,3 +573,28 @@ No source or workflow patch was made in this review because the exact installed 
 - Driver Makefile was reviewed and remains unchanged; it is downstream of the ABI guard and was not exercised. No RTL8812EU compile, MODPOST, module checks, IPK or artifact was produced.
 - Decision: stop speculative configuration edits. Obtain the exact effective firmware kernel .config / .config.set, or authenticated matching GL.iNet SDK/build output and source/feed/profile revisions. Preserve the strict ABI gate; do not force-install or publish.
 - Branch HEAD at review time: docs-only commit 3d910637f71ce60f4698729da43c41a1889c65b8.
+
+
+## User-supplied configuration files — 2026-12-04
+
+The user supplied `config.gz` and `config.tar.gz` for the kernel ABI investigation. Both were inspected locally. The original files are not committed, and no passwords, password hashes, private keys, certificates, tokens, or VPN credentials are reproduced here.
+
+### `config.gz` — kernel configuration
+
+- Compressed size: 37,726 bytes; SHA-256: `80338c399995013ccad33616cdd50ea8775e5c68e5dca455282d2cf3ac7ca1ec`.
+- Decompressed size: 172,294 bytes / 6,660 lines.
+- Header: automatically generated Linux/mips 5.10.176 kernel configuration.
+- Compiler metadata: OpenWrt GCC 11.2.0, revision `r20123-38ccc47687`; binutils 2.37.
+- Key settings: `CONFIG_MIPS=y`, `CONFIG_CPU_BIG_ENDIAN=y`, `CONFIG_MODULES=y`.
+- Active `CONFIG_*=y/m` entries: 1,894.
+- MD5 of alphabetically sorted active entries with a terminating newline: `833b9943aad3be9dfd630b4e35b359ee`.
+
+The calculated configuration hash is not equal to the router's installed kernel package ABI `bcd3946ab03a646ea54610bdb622252d`. The file is valuable configuration/build-lineage evidence but does not prove the exact build-time `.config.set` or resolve package ABI compatibility.
+
+### `config.tar.gz` — runtime configuration archive
+
+- Size: 26,085 bytes; SHA-256: `ae5a85668f8f7bc41702fdc6bb34ff6882c836858512f3ff62bdf1c3d2ced460`.
+- Archive listing: 85 entries, mostly router `/etc/config` and system files.
+- It contains sensitive account and cryptographic material, including password databases, SSH host keys, TLS material and VPN-related files. Secret-bearing contents were not copied into GitHub or this documentation.
+
+This archive is not the kernel build configuration required to reproduce the module ABI. The next required evidence remains the matching build-time `.config.set` or authenticated GL.iNet SDK/build provenance. Preserve the strict ABI guard; do not force-install or publish an unverified package.
