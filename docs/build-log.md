@@ -541,3 +541,13 @@ No source or workflow patch was made in this review because the exact installed 
 - Steps 9–12 were skipped: cache save, RTL8812EU module compile, ABI/ELF/vermagic checks and artifact upload. No IPK or module artifact was produced. No driver compiler error has been observed because the driver compilation was never reached.
 - Package Makefile was reviewed and remains unchanged. No driver-specific changes are justified until the ABI matches.
 - Next required input: exact effective kernel .config/.config.set from the user's GL-AR300M NAND firmware 4.3.31 build, or authenticated matching SDK/build provenance. Do not infer this from firmware version or public OpenWrt config; do not relax the ABI gate.
+
+
+### 2026-12-04 — Kernel ABI reconstruction iteration 1
+
+- Run 47198459110 / job 144583075366 completed the host/toolchain and kernel build; the strict pre-driver ABI gate failed as intended.
+- Actual generated .vermagic: dfa12458efebcf50327079c65701d158. Required router ABI: bcd3946ab03a646ea54610bdb622252d.
+- No driver compilation, IPK generation, or artifact upload occurred in this run.
+- Confirmed the active workflow already includes the stock GL product profile's public diffconfig selections, while avoiding the private SDK4 feed/packages.
+- Commit 9a37e5b0468380a6dc592734667efdffa9116653 adds package selections for the standard kmod packages listed as installed on the router (excluding GL-private modules) and logs which selections survive make defconfig. The exact ABI gate remains unchanged.
+- Next: inspect the new run's retained package list and computed .vermagic. If still mismatched, compare the effective kernel config against available public GL product profile settings and identify unsupported/private modules or source/feed revision differences. No package is approved until exact ABI and downstream module/package checks pass.
