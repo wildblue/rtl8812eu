@@ -68,7 +68,10 @@ jobs:
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand_DEVICE_glinet_gl-ar300m-nand=y$' .config
-          cat "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" >> .config
+          # gl-ar300m-nand-kernel.config is a complete Linux kernel .config
+          # captured from the target firmware, not an OpenWrt top-level .config
+          # fragment. Do not concatenate it here: kernel-config integration must
+          # happen in the Linux kernel build directory, not this package config.
 
           # Recover all installed package selections from the exact firmware image.
           FIRMWARE_DIR="$RUNNER_TEMP/gl-ar300m-firmware"
