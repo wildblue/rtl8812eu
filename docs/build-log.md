@@ -21,7 +21,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
-| #55 — [47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808) | `30cc3c1` | Running, step 5 | Verifying privileged SquashFS extraction and installed-package inventory import | Inspect step 5 result, then kernel ABI gate |
+| #56 — [47314806229](https://github.com/wildblue/rtl8812eu/actions/runs/47314806229) | `243ce37` | Running, dependency install | Tests in-workflow status notifier and extraction fix | Verify notification comment after completion; inspect kernel ABI |
+| #55 — [47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808) | `30cc3c1` | Running, cache restore; step 5 passed | Privileged SquashFS extraction, status-file discovery, package inventory import, and `make defconfig` all succeeded | Inspect kernel build and strict ABI gate |
 | #54 — [47311907668](https://github.com/wildblue/rtl8812eu/actions/runs/47311907668) | `20f9315b652a4a0463272e6f94c7d7176038666a` | Failed, step 5 | `grep -q -no-dev` returned 1; installed unsquashfs does not advertise that option; extraction never ran | Fixed in `30cc3c1`; verify sudo extraction and status import |
 | #53 — [47309444453](https://github.com/wildblue/rtl8812eu/actions/runs/47309444453) | `6269dc2026de5750096ee41b1f97e75fee9aec50` | Failed, step 5 | `unsquashfs` exit 2 because runner cannot create `/dev/console` | Replaced by privileged extraction in `30cc3c1` |
 | #52 — [47309387165](https://github.com/wildblue/rtl8812eu/actions/runs/47309387165) | `e5541b5dd6e89dc5c36f2cc515dca854463cdcfd` | Failed, step 5 | Same unprivileged device-node extraction failure | Use no-device extraction |
