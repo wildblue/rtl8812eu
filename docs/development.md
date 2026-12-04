@@ -42,11 +42,11 @@ The required ABI comes from the running router's installed kernel package metada
 - In both runs, source preparation passed; firmware archive SHA-256 and board identity checks passed; nested `CONTROL` and `root` files were found. `unsquashfs` extracted ordinary files but returned exit code 2 because the unprivileged runner could not create `/dev/console`. Package inventory import and all build stages after extraction were skipped.
 - The Kconfig recursive-dependency diagnostic for `PACKAGE_dnsmasq_full_nftset` / `PACKAGE_nftables-json` and missing-feed/core-package override warnings were non-terminal; `make defconfig` completed before extraction.
 - The diagnostic artifact step found no files because the kernel build had not started.
-- Fix committed as `20f9315b652a4a0463272e6f94c7d7176038666a`: check for `unsquashfs -no-dev` support and use it to skip device-node extraction. The next run must confirm the package database is found and parsed.
+- Run #54 (`47311907668`, commit `20f9315b652a4a0463272e6f94c7d7176038666a`) confirmed the preflight itself was the blocker: Ubuntu 22.04 `unsquashfs -help` does not advertise `-no-dev`, so grep exited 1 before extraction. No extraction or inventory import was attempted. Corrected in commit `30cc3c126de97ae1228f372d44335a06df71a6f1` by using `sudo unsquashfs -f` into runner-temp and restoring ownership; verify actual extraction and status import in the push-triggered run.
 
 ## 4. Immediate next engineering action
 
-Verify the new `unsquashfs -no-dev` extraction in the next run. Confirm `/usr/lib/opkg/status` is found and parsed. If configuration proceeds, inspect the kernel ABI output against `bcd3946ab03a646ea54610bdb622252d`; do not change the strict gate.
+Verify run triggered by `30cc3c126de97ae1228f372d44335a06df71a6f1`: confirm privileged extraction completes and `/usr/lib/opkg/status` is found and parsed. If configuration proceeds, inspect kernel ABI output against `bcd3946ab03a646ea54610bdb622252d`; do not change the strict gate.
 
 Do not change the ABI gate or start speculative kernel-config edits until the workflow reaches the kernel build again. After that, inspect the generated ABI and compare it with `bcd3946ab03a646ea54610bdb622252d`.
 
