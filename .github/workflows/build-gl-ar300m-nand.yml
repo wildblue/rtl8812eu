@@ -103,6 +103,14 @@ jobs:
           # firmware build setting while retaining the exact ABI acceptance gate.
           echo 'CONFIG_ALL_KMODS=y' >> .config
           make defconfig
+          # OpenWrt's include/target.mk adds TOPDIR/env/kernel-config as the
+          # final kernel Kconfig input when this file exists. Use that supported
+          # hook to seed the kernel build from the router's captured full .config.
+          # The package-derived .config.override is still merged afterwards.
+          mkdir -p env
+          cp "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" env/kernel-config
+          test -s env/kernel-config
+          echo "Seeded kernel Kconfig from captured router config via env/kernel-config"
           grep -E '^(CONFIG_ALL_KMODS|CONFIG_ALL|CONFIG_ALL_NONSHARED)=' .config || true
           echo "Installed firmware package count: $(wc -l < "$RUNNER_TEMP/gl-ar300m-installed-packages.txt")"
           echo "Retained selected package count: $(grep -c "^CONFIG_PACKAGE_.*=y$" .config || true)"
