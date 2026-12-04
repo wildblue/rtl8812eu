@@ -54,9 +54,9 @@ The required ABI comes from the running router's installed kernel package metada
 
 ## 5. Immediate next engineering action
 
-Monitor runs #55 and #56. Step 5 passing in #55 confirms privileged extraction, status-file discovery, package inventory import, and `make defconfig` all completed. Next confirm kernel compilation and compare generated ABI against `bcd3946ab03a646ea54610bdb622252d`; #56 additionally verifies that the final notifier step posts to issue #1.
+Monitor runs #58 and #59, prioritizing #59 because it contains the correction that stops appending the full kernel config to OpenWrt's top-level `.config`. Confirm configuration/extraction/import completes, then inspect the kernel build's effective `.config` and `.vermagic`. The captured kernel config still needs a proper kernel-build-directory integration; do not assume the reference file is active merely because it is tracked in Git.
 
-Do not change the ABI gate or start speculative kernel-config edits until the workflow reaches the kernel build again. After that, inspect the generated ABI and compare it with `bcd3946ab03a646ea54610bdb622252d`.
+Keep the strict ABI comparison against `bcd3946ab03a646ea54610bdb622252d`. Do not ship an artifact unless the exact ABI and package acceptance checks pass.
 
 ## 6. Build and verification contract
 
