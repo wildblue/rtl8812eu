@@ -141,8 +141,8 @@ jobs:
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.target
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.override
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.vermagic
-            $RUNNER_TEMP/gl-ar300m-installed-packages.txt
-            $RUNNER_TEMP/gl-ar300m-retained-package-selections.txt
+            ${{ runner.temp }}/gl-ar300m-installed-packages.txt
+            ${{ runner.temp }}/gl-ar300m-retained-package-selections.txt
           if-no-files-found: warn
           retention-days: 14
 
