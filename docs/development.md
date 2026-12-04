@@ -548,3 +548,16 @@ No code/configuration fix is justified by the current evidence. The exact matchi
 4. Resume RTL8812EU compile/MODPOST and IPK verification only after generated kernel ABI equals bcd3946ab03a646ea54610bdb622252d.
 
 No source or workflow patch was made in this review because the exact installed GL firmware release and matching kernel configuration are still unverified. Documentation-only commits are excluded by the workflow push path filters (`.github/workflows/build-gl-ar300m-nand.yml`, `package/rtl8812eu/**`, `include/**`); they will not trigger Actions. The connected GitHub actions do not expose workflow dispatch.
+
+
+## Profile alignment retest — 2026-12-04 03:45 Europe/Berlin
+
+Run #35 remains blocked by a real kernel package ABI mismatch, not a driver compile error. Its full log and step summaries were rechecked: kernel compile/link passed; generated ABI was `dfa12458efebcf50327079c65701d158`, while the router requires `bcd3946ab03a646ea54610bdb622252d`. Driver compilation and package verification never ran.
+
+A concrete build-configuration omission was found in the pinned GL builder: `profiles/glinet_ar300m.yml` contains a stock GL function-profile `diffconfig`, but the workflow's custom `ar300m-kernel-only.yml` profile had been empty apart from its description. The builder's `scripts/gen_config.py` appends this profile diffconfig to the generated OpenWrt `.config`. The stock profile also adds a private SDK4 feed and product packages; those remain intentionally excluded because the private feed is inaccessible and unnecessary for kernel-module compilation.
+
+Workflow commit `b8d8f7419f9e2224d0cffd7935f82d701c0517c8` copies the stock GL AR300M diffconfig into the kernel-only profile without adding the private feed or product packages. This is a bounded, evidence-based configuration correction intended to test whether the missing GL config deltas account for the ABI discrepancy. It is not yet evidence that the ABI now matches. The strict ABI guard is unchanged; do not build or install an incompatible IPK.
+
+The package Makefile remains unchanged because its driver-specific recipes are downstream of the failed ABI gate. Next: verify a push-triggered Actions run for the workflow commit; inspect its complete log and confirm whether generated `.vermagic` equals the router's `bcd3946ab03a646ea54610bdb622252d`. If not, obtain the exact installed firmware kernel config/build metadata before further changes.
+
+Firmware identity: the user's earlier direct router output included `/etc/glversion = 4.3.31`; that identifies the reported GL firmware version but does not supply the exact effective kernel `.config` or reproduce its ABI hash.
