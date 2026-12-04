@@ -49,11 +49,11 @@ The required ABI comes from the running router's installed kernel package metada
 - In both runs, source preparation passed; firmware archive SHA-256 and board identity checks passed; nested `CONTROL` and `root` files were found. `unsquashfs` extracted ordinary files but returned exit code 2 because the unprivileged runner could not create `/dev/console`. Package inventory import and all build stages after extraction were skipped.
 - The Kconfig recursive-dependency diagnostic for `PACKAGE_dnsmasq_full_nftset` / `PACKAGE_nftables-json` and missing-feed/core-package override warnings were non-terminal; `make defconfig` completed before extraction.
 - The diagnostic artifact step found no files because the kernel build had not started.
-- Run #54 (`47311907668`, commit `20f9315b652a4a0463272e6f94c7d7176038666a`) confirmed the preflight itself was the blocker: Ubuntu 22.04 `unsquashfs -help` does not advertise `-no-dev`, so grep exited 1 before extraction. No extraction or inventory import was attempted. Corrected in commit `30cc3c126de97ae1228f372d44335a06df71a6f1` by using `sudo unsquashfs -f` into runner-temp and restoring ownership; verify actual extraction and status import in the push-triggered run.
+- Run #54 (`47311907668`, commit `20f9315b652a4a0463272e6f94c7d7176038666a`) failed because Ubuntu 22.04 `unsquashfs -help` does not advertise `-no-dev`. Commit `30cc3c126de97ae1228f372d44335a06df71a6f1` changed extraction to `sudo unsquashfs -f` into runner-temp and restored ownership. Run #55 (`47314475808`) has now passed the full configuration/extraction/import step 5 and is restoring the build cache. Run #56 (`47314806229`) tests the same fix plus the in-workflow status notifier; dependency installation is in progress.
 
 ## 5. Immediate next engineering action
 
-Verify run triggered by `30cc3c126de97ae1228f372d44335a06df71a6f1`: confirm privileged extraction completes and `/usr/lib/opkg/status` is found and parsed. If configuration proceeds, inspect kernel ABI output against `bcd3946ab03a646ea54610bdb622252d`; do not change the strict gate.
+Monitor runs #55 and #56. Step 5 passing in #55 confirms privileged extraction, status-file discovery, package inventory import, and `make defconfig` all completed. Next confirm kernel compilation and compare generated ABI against `bcd3946ab03a646ea54610bdb622252d`; #56 additionally verifies that the final notifier step posts to issue #1.
 
 Do not change the ABI gate or start speculative kernel-config edits until the workflow reaches the kernel build again. After that, inspect the generated ABI and compare it with `bcd3946ab03a646ea54610bdb622252d`.
 
