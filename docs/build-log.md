@@ -19,6 +19,8 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 ## Recent runs
 
+| #60 — [47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722) | `cb5bb07` | In progress, host tools/MIPS toolchain | Adds final normalized kernel `.config` and a comparison report against the captured router config to the ABI diagnostics | Review comparison and ABI result when run completes |
+
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
 | #59 — [47324841324](https://github.com/wildblue/rtl8812eu/actions/runs/47324841324) | `5447b04` | Failed, strict ABI gate | Kernel build and diagnostic upload passed; generated ABI `6d0055959d5c7570f2f28b14d0a5d9f4` differs from required `bcd3946ab03a646ea54610bdb622252d` | Compare final CI `.config` with captured runtime `.config`; reconstruct `.config.target` / `.config.override` inputs |
