@@ -372,3 +372,11 @@ No source or workflow patch was made in this review because the exact installed 
 - Previous run 47198459110 / job 144583075366 failed at the intended ABI gate: generated dfa12458efebcf50327079c65701d158 versus required bcd3946ab03a646ea54610bdb622252d. Driver/package stages were skipped.
 - Workflow update commit 9a37e5b0468380a6dc592734667efdffa9116653 adds installed standard-kmod package selections to the product diffconfig-based target configuration. It logs which package selections survive defconfig and retains the exact router ABI gate.
 - Next action: inspect the new push-triggered run and continue only from the actual retained config and .vermagic result. No installation or release until the package's ABI matches exactly.
+
+
+## Current ABI reconstruction run — 2026-12-04
+
+- Workflow run 47259388811 / job 144794795539 is building commit b28d987ab2357691c0d6a8db55a54c09233400f6 on ci/gl-ar300m-nand.
+- The workflow now appends configs/gl-ar300m-nand-kernel.config, containing the public GL product diffconfig and 99 standard router-installed kmod selections, before make defconfig.
+- Required ABI remains bcd3946ab03a646ea54610bdb622252d. The prior minimal profile computed dfa12458efebcf50327079c65701d158 and was rejected before driver build.
+- Latest check: job setup and checkout passed; dependency installation was in progress. Kernel compile and ABI result pending.
