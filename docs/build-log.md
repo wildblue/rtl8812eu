@@ -33,6 +33,13 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 | #47 — [47259388811](https://github.com/wildblue/rtl8812eu/actions/runs/47259388811) | `b28d987ab2357691c0d6a8db55a54c09233400f6` | Failed, kernel ABI gate | Generated ABI `5b1d1437929b15ed5199c7cbc04b442b` differed from router ABI | Keep gate; further config provenance required |
 | #33 — [47075451090](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090) | `2ccceb23071234f85dd10d5db3074e566d1176a2` | CI build succeeded; target compatibility failed | Package ABI `dfa12458efebcf50327079c65701d158` differs from required `bcd3946ab03a646ea54610bdb622252d` | Artifact is invalid for this router; do not install |
 
+## Run #62 — WireGuard package-selection conflict
+
+- Re-downloaded artifact `15858746143` and rechecked the complete job log and all step summaries. Run #62 remains completed/failed at the ABI gate; the kernel build itself completed and driver/package steps were skipped.
+- The 14 final kernel `.config` differences are: compiler text; `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y` and `CONFIG_SHORTCUT_FE=y` missing from CI; and WireGuard/ChaCha20/Poly1305/Curve25519 options enabled as modules in CI but disabled in the captured router config.
+- The artifact's installed-package inventory contains `kmod-wireguard` and `wireguard-tools`. OpenWrt 22.03.4's `wireguard-tools` package definition has `DEPENDS:=... +kmod-wireguard`, so importing the userspace package selects the kernel module and introduces the crypto dependencies. The captured router kernel config explicitly disables `CONFIG_WIREGUARD` and the corresponding crypto library symbols.
+- Updated `scripts/import-firmware-package-selections.py` to keep both packages in the installed-package inventory report while excluding their selections from the kernel-config input. This preserves the captured kernel config as the authoritative ABI input without falsifying the inventory. No ABI check was weakened; the next Actions run must prove the resulting hash equals `bcd3946ab03a646ea54610bdb622252d` before any driver compilation is allowed.
+
 ## Run #60 — configuration delta and supported injection path
 
 - Run #60 ([47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722), commit `cb5bb07900f9a6e471bab693d0ff05243f29527c`) compiled the matching 5.10.176 kernel and uploaded diagnostics. The terminal failure was the strict ABI comparison, not a compiler error.
