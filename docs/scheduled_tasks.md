@@ -347,3 +347,12 @@ No speculative code/configuration patch or redundant build was made. The exact G
 4. Resume RTL8812EU compile/MODPOST and IPK verification only after generated kernel ABI equals bcd3946ab03a646ea54610bdb622252d.
 
 No source or workflow patch was made in this review because the exact installed GL firmware release and matching kernel configuration are still unverified. Documentation-only commits are excluded by the workflow push path filters (`.github/workflows/build-gl-ar300m-nand.yml`, `package/rtl8812eu/**`, `include/**`); they will not trigger Actions. The connected GitHub actions do not expose workflow dispatch.
+
+
+## CI configuration retest — 2026-12-04 03:45 Europe/Berlin
+
+- Rechecked complete job log and step summaries for run #35 (`47198459110`). Kernel compile passed; ABI gate failed with CI `dfa12458efebcf50327079c65701d158` versus router-required `bcd3946ab03a646ea54610bdb622252d`. Driver compile and artifact upload were skipped.
+- Compared the package Makefile and development documents. No package Makefile change is justified before the ABI gate.
+- Found that the custom kernel-only builder profile omitted the stock GL AR300M profile's `diffconfig`. Applied those exact config deltas while continuing to omit the inaccessible private SDK4 feed and product packages.
+- Workflow fix committed as `b8d8f7419f9e2224d0cffd7935f82d701c0517c8`; the workflow file is included in the configured push path filter and should trigger Actions. Confirm the run and its ABI result; no compatible package is claimed yet.
+- ChatGPT follow-up: one-time reminder enabled for 2026-12-04 04:25 Europe/Berlin. Recheck the new Actions run, retrieve the full job log, and proceed only if the generated ABI matches the router exactly.
