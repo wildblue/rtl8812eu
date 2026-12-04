@@ -561,3 +561,15 @@ No source or workflow patch was made in this review because the exact installed 
 - Intermediate workflow edits briefly produced invalid workflow definitions (runs 47258854870 through 47259267330 had no jobs). The workflow was restored from known-good commit e7b6b4b... and the config fragment is now a separate versioned file, avoiding nested profile/heredoc complexity.
 - Current corrected run: 47259388811 / job 144794795539, commit b28d987ab2357691c0d6a8db55a54c09233400f6. At latest check, dependency installation was in progress; ABI result pending.
 - Next: inspect the new run's effective config/ABI. Do not treat package selections as proof; only the generated .vermagic can confirm the match.
+
+
+## Run #47 — 2026-12-04 10:00 Europe/Berlin review
+
+- Run ID 47259388811, job 144794795539, workflow commit b28d987ab2357691c0d6a8db55a54c09233400f6; completed with failure.
+- Retrieved the complete decoded job log (14,083,909 characters) and all available job-step summaries. Steps 1–7 passed; step 8 completed the Linux 5.10.176 kernel build and failed at the strict ABI comparison. Steps 9–12 were skipped.
+- Generated .vermagic: 5b1d1437929b15ed5199c7cbc04b442b. Required router ABI: bcd3946ab03a646ea54610bdb622252d.
+- The package-inventory config fragment improved the generated hash from the previous dfa12458efebcf50327079c65701d158, but still does not match. The ABI gate correctly prevented driver compilation and artifact creation.
+- The Autoconf configure diagnostics, Kconfig recursive-dependency warnings and missing-feed warnings were non-terminal. The first genuine blocker is the explicit ABI mismatch.
+- Driver Makefile was reviewed and remains unchanged; it is downstream of the ABI guard and was not exercised. No RTL8812EU compile, MODPOST, module checks, IPK or artifact was produced.
+- Decision: stop speculative configuration edits. Obtain the exact effective firmware kernel .config / .config.set, or authenticated matching GL.iNet SDK/build output and source/feed/profile revisions. Preserve the strict ABI gate; do not force-install or publish.
+- Branch HEAD at review time: docs-only commit 3d910637f71ce60f4698729da43c41a1889c65b8.
