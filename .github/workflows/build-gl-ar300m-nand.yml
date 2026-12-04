@@ -97,7 +97,13 @@ jobs:
           test -n "$STATUS_FILE"
           python3 "$GITHUB_WORKSPACE/scripts/import-firmware-package-selections.py" "$STATUS_FILE" .config "$RUNNER_TEMP/gl-ar300m-installed-packages.txt"
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
+          # Run #60 shows the router's final kernel config has 998 active symbols
+          # missing/disabled in the minimal CI build. OpenWrt's ALL_KMODS option
+          # selects every kernel-module package; test it as the likely missing
+          # firmware build setting while retaining the exact ABI acceptance gate.
+          echo 'CONFIG_ALL_KMODS=y' >> .config
           make defconfig
+          grep -E '^(CONFIG_ALL_KMODS|CONFIG_ALL|CONFIG_ALL_NONSHARED)=' .config || true
           echo "Installed firmware package count: $(wc -l < "$RUNNER_TEMP/gl-ar300m-installed-packages.txt")"
           echo "Retained selected package count: $(grep -c "^CONFIG_PACKAGE_.*=y$" .config || true)"
 
@@ -153,7 +159,7 @@ jobs:
               result = {}
               with open(path, encoding="utf-8", errors="replace") as stream:
                   for raw in stream:
-                      line = raw.rstrip("\\n")
+                      line = raw.rstrip("\n")
                       match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", line)
                       if match:
                           result[match.group(1)] = match.group(2)
@@ -180,8 +186,8 @@ jobs:
           ]
           report.extend(f"{name} | {before} | {after}" for name, before, after in differences)
           with open(sys.argv[3], "w", encoding="utf-8") as stream:
-              stream.write("\\n".join(report) + "\\n")
-          print("\\n".join(report[:4]))
+              stream.write("\n".join(report) + "\n")
+          print("\n".join(report[:4]))
           PY
           # OpenWrt derives the kernel package ABI from the MD5 of sorted
           # CONFIG_* entries enabled as =y or =m in .config.set (not .config).
@@ -203,6 +209,7 @@ jobs:
         with:
           name: gl-ar300m-kernel-abi-diagnostics
           path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/.config
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.set
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.target
