@@ -84,3 +84,19 @@ The next safe step is to compare the CI kernel's final normalized `.config` with
 - The router's required kernel package remains `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`; the strict ABI gate must remain unchanged.
 - Kernel release, compiler version, architecture, final `.config`, or module vermagic alone do not prove package compatibility.
 - Any future integration must be validated against the generated `.config.set` and exact `.vermagic`; never weaken the ABI gate to make a build pass.
+
+
+## Direct router metadata re-confirmation — 2026-12-04
+
+A subsequent SSH transcript independently re-confirmed the installed kernel package metadata:
+
+```text
+Package: kernel
+Version: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
+Architecture: mips_24kc
+Status: install user installed
+```
+
+The same transcript confirmed `uname -a` reports Linux `5.10.176` on MIPS and `ubus call system board` reports GL.iNet GL-AR300M NAND, QCA9533, OpenWrt `22.03.4` revision `r20123-38ccc47687`, target `ath79/nand`. It also repeated the captured-config facts: 1,894 active `y`/`m` entries and sorted-active MD5 `833b9943aad3be9dfd630b4e35b359ee`.
+
+This is corroborating evidence, not a new ABI calculation. The required ABI remains `bcd3946ab03a646ea54610bdb622252d`; the distinction between final runtime `.config` and OpenWrt's pre-Kconfig `.config.set` remains unchanged. No CI configuration or package metadata should be altered based on the `833b...` hash.
