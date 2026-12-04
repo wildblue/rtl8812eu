@@ -289,3 +289,23 @@ No source/config patch or new build was started in this review: the only justifi
 - Continue searching for authoritative GL.iNet 4.3.31 kernel configuration/build provenance. If none is available, make no speculative package/workflow changes and record the precise blocker.
 - Review the driver compile/MODPOST and IPK only if a future run passes the ABI gate.
 - ChatGPT follow-up set to a one-time run at 2026-12-04 03:55 Europe/Berlin.
+
+
+## CI follow-up — 2026-12-04 03:30 Europe/Berlin
+
+- Reviewed the two newest push-triggered runs on `ci/gl-ar300m-nand`: run #34 (`47198283366`, commit `87030f566eb8a169d0cc0d880a9c10428e938ef3`, job `144582447848`) and run #35 (`47198459110`, commit `e7b6b4b227aaf8be7980a00258a8d17cddd836c6`, job `144583075366`). Both are completed failures.
+- Retrieved the complete available logs and job summaries for both jobs. Setup, checkout, dependency installation, OpenWrt source preparation, GL-AR300M NAND configuration, cache restore, host tools and MIPS toolchain all passed. The Linux 5.10.176 kernel compile/link also completed.
+- First genuine fatal condition in both jobs is the intentional post-kernel ABI guard: generated `.vermagic` is `dfa12458efebcf50327079c65701d158`; the router requires `bcd3946ab03a646ea54610bdb622252d`. Run #35 confirms the corrected newline-trimming command works. There is no earlier compiler error in either available log.
+- Cache save, RTL8812EU module compilation, MODPOST, package checks and artifact upload were skipped. Neither run produced a driver IPK.
+- Compared `package/rtl8812eu/Makefile` with `docs/development.md`, `docs/build-log.md` and `docs/scheduled_tasks.md`. The Makefile's driver-specific compatibility and compile steps occur after the ABI gate and were not reached. No source change in that Makefile is justified by these logs.
+
+### Development plan and decision
+
+1. Preserve the hard router ABI gate; never relabel or publish a `dfa124...` package as compatible with the router's `bcd394...` ABI.
+2. Recover authoritative GL.iNet 4.3.31 kernel configuration provenance: exact `.config` / `.config.set`, a matching build manifest/diffconfig, or output from the exact SDK/build environment.
+3. Reproduce the kernel configuration and require generated `.vermagic` to equal `bcd3946ab03a646ea54610bdb622252d` before driver compilation.
+4. After the gate passes, validate driver compile/MODPOST, IPK dependency, MIPS big-endian ELF, module vermagic and downloaded artifact contents.
+
+No speculative code/configuration patch or redundant build was made. The exact GL.iNet kernel configuration/build provenance remains the blocker. The workflow is path-filtered; a documentation-only commit does not trigger it, and the available GitHub connector exposes no workflow-dispatch action. No claim is made that a new build has started.
+
+- Next review: **2026-12-04 04:10 Europe/Berlin**, one-time. Recheck new Actions activity and search for authoritative GL.iNet 4.3.31 kernel configuration/build metadata; inspect driver compilation only if the ABI gate passes.
