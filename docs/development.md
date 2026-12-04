@@ -52,14 +52,16 @@ The required ABI comes from the running router's installed kernel package metada
 - Both diagnostic artifacts were downloaded and inspected. CI `.config.set` has 7,752 lines and 944 enabled `y`/`m` entries; its SHA-256 is `00c723f41f0cc912008ab3058d87c23d712be65415e7866f5f5c2c426d1af003`. Run #59 artifact: [15837538728](https://api.github.com/repos/wildblue/rtl8812eu/actions/artifacts/15837538728); run #58 artifact: [15839005965](https://api.github.com/repos/wildblue/rtl8812eu/actions/artifacts/15839005965).
 - The captured runtime config has 1,894 enabled `y`/`m` entries; its sorted-active MD5 is `833b9943aad3be9dfd630b4e35b359ee`. Do not compare this directly with the required ABI: it hashes the final `.config`, while OpenWrt hashes `.config.set`.
 - The incorrect top-level append was removed in commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`. The reference config is not yet integrated into the kernel build.
+- The pinned GL builder's normal `glinet_ar300m.yml` profile adds a private GitLab SDK feed and selects `kmod-gl-sdk4-hw-info` / `kmod-gl-sdk4-tertf`; the public kernel-only CI profile omits it. Both packages are installed on the router, but later public GL.iNet package recipes show no explicit KCONFIG selections for these modules (their dependencies are already in the firmware inventory). Treat this as a confirmed feed metadata gap, but not as the proven ABI cause. Details are in `configs/README.md`.
+- Commit `cb5bb07900f9a6e471bab693d0ff05243f29527c` adds final normalized `.config` comparison against the captured router config and includes both files plus the diff report in the ABI diagnostics artifact. Run #60 ([47358414722](https://github.com/wildblue/rtl8812eu/actions/runs/47358414722)) is currently testing this diagnostic change.
 
 
 ## 5. Immediate next engineering action
 
-1. Add the final normalized CI kernel `.config` to the existing ABI diagnostics artifact and compare it with `configs/gl-ar300m-nand-kernel.config`.
-2. Classify differences as Kconfig defaults/normalization versus explicit selections in `.config.target` and `.config.override`.
-3. Reconstruct the exact target and package override inputs used by GL.iNet firmware 4.3.31, or obtain the original `.config.set` from its matching build environment. Do not blindly append the runtime `.config` to `.config.set`: these files have different roles and the latter is the ABI hash input.
-4. Keep the strict ABI comparison against `bcd3946ab03a646ea54610bdb622252d`. Do not compile/package the driver past the gate or ship an artifact unless exact ABI and package acceptance checks pass.
+1. Review run #60 and its new final-config comparison report once the run completes. Compare the CI normalized `.config` against the captured router `.config`, and classify differences against `.config.target` / `.config.override`.
+2. Trace the remaining `.config.set` differences to the exact GL.iNet 4.3.31 target/profile and package selections. The private SDK feed omission is documented but is not yet proven to affect the ABI.
+3. Reconstruct the original target and package override inputs, or obtain the original `.config.set` from the matching GL.iNet build environment. Do not blindly append the runtime `.config` to `.config.set`: these files have different roles and the latter is the ABI hash input.
+4. Keep the strict ABI comparison against `bcd3946ab03a646ea54610bdb622252d`. No further router commands are currently required. Do not compile/package the driver past the gate or ship an artifact unless exact ABI and package acceptance checks pass.
 
 ## 6. Build and verification contract
 
