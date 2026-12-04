@@ -4,6 +4,12 @@ _Last reviewed: 2026-12-04 (Europe/Berlin)_
 
 This file is a compact ledger of recent, decision-relevant build results. It is not a transcript. The complete historical log is preserved at [archive/build-log-through-2026-12-04.md](archive/build-log-through-2026-12-04.md).
 
+## Notification pipeline
+
+- GitHub completion events now append a concise status report to [issue #1](https://github.com/wildblue/rtl8812eu/issues/1) through `.github/workflows/report-build-status.yml`.
+- A ChatGPT scheduled check is configured daily at approximately 08:00 Europe/Berlin to inspect that feed and the underlying Actions run/logs, then notify this conversation only for new completed runs.
+- Direct webhook delivery into this chat is not available in the current integration; the issue feed plus scheduled check is the supported bridge.
+
 ## Current target gate
 
 - Required kernel package: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
@@ -15,6 +21,7 @@ This file is a compact ledger of recent, decision-relevant build results. It is 
 
 | Run | Commit | Result | First blocking issue | Follow-up |
 |---|---|---|---|---|
+| #55 — [47314475808](https://github.com/wildblue/rtl8812eu/actions/runs/47314475808) | `30cc3c1` | Running, step 5 | Verifying privileged SquashFS extraction and installed-package inventory import | Inspect step 5 result, then kernel ABI gate |
 | #54 — [47311907668](https://github.com/wildblue/rtl8812eu/actions/runs/47311907668) | `20f9315b652a4a0463272e6f94c7d7176038666a` | Failed, step 5 | `grep -q -no-dev` returned 1; installed unsquashfs does not advertise that option; extraction never ran | Fixed in `30cc3c1`; verify sudo extraction and status import |
 | #53 — [47309444453](https://github.com/wildblue/rtl8812eu/actions/runs/47309444453) | `6269dc2026de5750096ee41b1f97e75fee9aec50` | Failed, step 5 | `unsquashfs` exit 2 because runner cannot create `/dev/console` | Replaced by privileged extraction in `30cc3c1` |
 | #52 — [47309387165](https://github.com/wildblue/rtl8812eu/actions/runs/47309387165) | `e5541b5dd6e89dc5c36f2cc515dca854463cdcfd` | Failed, step 5 | Same unprivileged device-node extraction failure | Use no-device extraction |
