@@ -436,3 +436,16 @@ No code/configuration patch is justified yet: changing package metadata, weakeni
 ### Decision and blocker
 
 No source/config patch or new build was started in this review: the only justified action is to preserve the safety gate. The missing exact GL.iNet 4.3.31 kernel configuration/build metadata remains the blocker. Run #35 produced no driver object or IPK artifact. Continue only on `ci/gl-ar300m-nand`.
+
+
+## Scheduled review — 2026-12-04 03:15 Europe/Berlin
+
+### Runs #36 and #37 — ABI gate repeats
+
+- Run #36: 47198283366, commit 87030f566eb8a169d0cc0d880a9c10428e938ef3, job 144582447848; completed failure.
+- Run #37: 47198459110, commit e7b6b4b227aaf8be7980a00258a8d17cddd836c6, job 144583075366; completed failure.
+- Retrieved the complete available logs and job-step summaries for both jobs. Steps 1–7 passed, including source prep, target configuration, cache restore, host tools and MIPS toolchain. The Linux 5.10.176 kernel compile/link completed successfully.
+- First genuine fatal condition in both runs is the explicit kernel ABI gate, not a compiler error: actual .vermagic = dfa12458efebcf50327079c65701d158; expected router ABI suffix = bcd3946ab03a646ea54610bdb622252d.
+- Run #37 confirms corrected tr -d '\\r\\n' newline handling. Both runs skip cache save, RTL8812EU module compilation, MODPOST, package checks and artifact upload. No IPK was produced.
+- Comparison with the current package Makefile: its byte-order/cfg80211/backports changes are not reached and do not explain this failure. No package Makefile edit is warranted.
+- Decision: preserve the hard ABI gate. Exact GL.iNet 4.3.31 kernel config/build provenance is still missing; avoid speculative config changes or weakening the check. Docs-only update does not match workflow path filters, and no workflow-dispatch action is exposed by the connected GitHub tools.
