@@ -53,6 +53,24 @@ This is a confirmed package-feed/metadata gap, but its ABI impact is unproven. T
 
 Do not re-enable the private feed by embedding credentials or tokens in the workflow or repository. The next comparison must establish which Kconfig symbols are missing from the CI final .config, and whether the unavailable GL SDK package metadata contributes to those differences. If the required package metadata cannot be obtained safely, document the remaining gap rather than inventing Kconfig selections.
 
+## Historical ABI and feed-revision cross-check
+
+A public third-party GL builder archive contains an AR300M NAND 4.3.6 package manifest that independently lists:
+
+- base-files: `1501-r20123-38ccc47687`
+- kernel: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+
+It therefore corroborates that the router's required kernel ABI was used by an earlier GL-AR300M NAND firmware build on the same OpenWrt revision. This is historical corroboration, not an authoritative build record for firmware 4.3.31.
+
+Reference snapshot: [tiancaiV/glbuilder, board/ar300m/4.3.6](https://github.com/tiancaiV/glbuilder/tree/908be112e070ffcd7f0291af6dcbc01988dfccf9/board/ar300m/4.3.6). Its version metadata records SDK hash `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9` and ImageBuilder hash `5b9b9aaf6b049c3ec68bd1ff1f6ac5fc6a4e93feb6d8df77aaeead10f57b795d`. Its feed file pins GL feed commits `798f5a1c13dec90d764fffe33073a5169a1fa3b1` (common) and `117cdf8b2e376343bb29c01fc2750b3188d6119e` (22.03).
+
+The 4.3.31 firmware metadata says it was built at `2026-11-24 01:29:40`. The current CI profile selects GL feed branches rather than immutable revisions. As checked on 2026-12-04:
+
+- `common` branch HEAD was `f716125460867346daf7be550cf6cd9cd3f825a2` (2026-12-02), after the firmware build. The latest commit before the firmware timestamp was `768e8e928b77b4f02627560f59ed80265351a3b6` (2026-11-21).
+- `22.03.2` branch HEAD was `5419a0025b1e8a3e159e8b9a7a72d1e35e607374` (2026-07-28).
+
+These date-aligned commits are candidate feed revisions only; they are not confirmed as the exact revisions used for 4.3.31. Current CI may therefore be resolving package metadata from a later GL common-feed state than the firmware build. Before changing the ABI inputs, compare the firmware's installed package versions with these feed snapshots or obtain the release's exact feed lock/build metadata. Do not treat the 4.3.6 feed pins as the 4.3.31 pins.
+
 ## How to use it
 
 Do not append this file to the OpenWrt top-level `.config` or directly substitute it for `.config.set`. The previous top-level append was removed in commit `5447b04c1084a5c6a7b48bb5ec449c1ffe3bd29a`; runs #58 and #59 produced identical kernel diagnostic files, confirming that the old append did not affect the kernel ABI input.
