@@ -33,7 +33,7 @@ if not packages:
 config = config_path.read_text(encoding="utf-8")
 with config_path.open("a", encoding="utf-8") as output:
     output.write("\n# Installed package selections recovered from the matching GL.iNet firmware rootfs.\n")
-    for name in sorted(packages):
+    for name in sorted(packages - KERNEL_CONFIG_SELECTION_EXCLUSIONS):
         output.write(f"CONFIG_PACKAGE_{name}=y\n")
 
 list_path.write_text("".join(f"{name}\n" for name in sorted(packages)), encoding="utf-8")
