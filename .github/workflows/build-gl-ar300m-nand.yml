@@ -151,6 +151,241 @@ jobs:
           make defconfig
           echo '--- Selected router-installed kmod packages retained by defconfig ---'
           grep -E '^CONFIG_PACKAGE_kmod-.*=(y|m)
+      # Reuse the expensive OpenWrt build products across workflow runs.
+      # The cache is scoped to the exact OpenWrt/GL builder revisions and driver
+      # package recipe. A changed recipe gets a new cache key but may restore the
+      # compatible toolchain/kernel cache through the restore prefix.
+      - name: Restore OpenWrt build cache
+        id: openwrt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-
+
+      - name: Build OpenWrt host tools and MIPS toolchain
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          # Cached directories make these install targets incremental.
+          make -j2 tools/install V=s
+          make -j2 toolchain/install V=s
+          test -x staging_dir/host/bin/m4
+          test -x staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc
+
+      - name: Compile the matching OpenWrt kernel
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          make -j2 target/linux/compile V=s
+          # OpenWrt derives the kernel package ABI from the MD5 of sorted
+          # CONFIG_* entries enabled as =y or =m in the effective kernel config.
+          # Stop here unless it exactly matches the real router's kernel ABI.
+          VERMAGIC_FILE="$(find build_dir -type f -path '*/linux-5.10.176/.vermagic' -print -quit)"
+          test -n "$VERMAGIC_FILE"
+          ACTUAL_VERMAGIC="$(tr -d '\r\n' < "$VERMAGIC_FILE")"
+          EXPECTED_VERMAGIC="${EXPECTED_KERNEL_PACKAGE_VERSION##*-}"
+          if [ "$ACTUAL_VERMAGIC" != "$EXPECTED_VERMAGIC" ]; then
+            echo "::error::Kernel config ABI mismatch: expected $EXPECTED_VERMAGIC, got $ACTUAL_VERMAGIC"
+            exit 1
+          fi
+          echo "Kernel config ABI verified: $ACTUAL_VERMAGIC"
+
+      # Save the completed kernel/toolchain cache before the driver build.
+      # Thus even a later driver/MODPOST failure does not waste the kernel build.
+      - name: Save OpenWrt build cache
+        if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+
+      - name: Compile RTL8812EU module
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          make -j2 package/rtl8812eu/compile V=s
+
+      - name: Verify kernel ABI, module architecture and vermagic
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          IPK="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$IPK"
+          # OpenWrt 22.03 ipkg-build emits a gzip-compressed tar containing
+          # debian-binary, data.tar.gz and control.tar.gz (not a Debian ar archive).
+          test "$(tar -xzOf "$IPK" ./debian-binary)" = "2.0"
+          tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          if ! grep -Eq "kernel \\(=[[:space:]]*$EXPECTED_KERNEL_PACKAGE_VERSION\\)" "$RUNNER_TEMP/control"; then
+            echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
+            cat "$RUNNER_TEMP/control"
+            exit 1
+          fi
+          MODULE="$(find build_dir -type f -name '8812eu.ko' -print -quit)"
+          test -n "$MODULE"
+          readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          modinfo -F vermagic "$MODULE" | tee "$RUNNER_TEMP/vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/vermagic.txt"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$IPK" "$GITHUB_WORKSPACE/output/"
+          cp "$MODULE" "$GITHUB_WORKSPACE/output/8812eu.ko"
+          printf '%s\n' \
+            "Device: GL.iNet GL-AR300M NAND" \
+            "Target: ath79/nand" \
+            "Architecture: mips_24kc" \
+            "Endianness: big-endian" \
+            "OpenWrt revision: $OPENWRT_REVISION" \
+            "Kernel package: $EXPECTED_KERNEL_PACKAGE_VERSION" \
+            "Driver source: wildblue/rtl8812eu@$GITHUB_SHA" \
+            "Module: 8812eu.ko" > "$GITHUB_WORKSPACE/output/build-info.txt"
+
+      - name: Upload verified package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl8812eu-gl-ar300m-nand
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+ .config | sort
+
+      # Reuse the expensive OpenWrt build products across workflow runs.
+      # The cache is scoped to the exact OpenWrt/GL builder revisions and driver
+      # package recipe. A changed recipe gets a new cache key but may restore the
+      # compatible toolchain/kernel cache through the restore prefix.
+      - name: Restore OpenWrt build cache
+        id: openwrt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-
+
+      - name: Build OpenWrt host tools and MIPS toolchain
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          # Cached directories make these install targets incremental.
+          make -j2 tools/install V=s
+          make -j2 toolchain/install V=s
+          test -x staging_dir/host/bin/m4
+          test -x staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc
+
+      - name: Compile the matching OpenWrt kernel
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          make -j2 target/linux/compile V=s
+          # OpenWrt derives the kernel package ABI from the MD5 of sorted
+          # CONFIG_* entries enabled as =y or =m in the effective kernel config.
+          # Stop here unless it exactly matches the real router's kernel ABI.
+          VERMAGIC_FILE="$(find build_dir -type f -path '*/linux-5.10.176/.vermagic' -print -quit)"
+          test -n "$VERMAGIC_FILE"
+          ACTUAL_VERMAGIC="$(tr -d '\r\n' < "$VERMAGIC_FILE")"
+          EXPECTED_VERMAGIC="${EXPECTED_KERNEL_PACKAGE_VERSION##*-}"
+          if [ "$ACTUAL_VERMAGIC" != "$EXPECTED_VERMAGIC" ]; then
+            echo "::error::Kernel config ABI mismatch: expected $EXPECTED_VERMAGIC, got $ACTUAL_VERMAGIC"
+            exit 1
+          fi
+          echo "Kernel config ABI verified: $ACTUAL_VERMAGIC"
+
+      # Save the completed kernel/toolchain cache before the driver build.
+      # Thus even a later driver/MODPOST failure does not waste the kernel build.
+      - name: Save OpenWrt build cache
+        if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+
+      - name: Compile RTL8812EU module
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          make -j2 package/rtl8812eu/compile V=s
+
+      - name: Verify kernel ABI, module architecture and vermagic
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          IPK="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$IPK"
+          # OpenWrt 22.03 ipkg-build emits a gzip-compressed tar containing
+          # debian-binary, data.tar.gz and control.tar.gz (not a Debian ar archive).
+          test "$(tar -xzOf "$IPK" ./debian-binary)" = "2.0"
+          tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          if ! grep -Eq "kernel \\(=[[:space:]]*$EXPECTED_KERNEL_PACKAGE_VERSION\\)" "$RUNNER_TEMP/control"; then
+            echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
+            cat "$RUNNER_TEMP/control"
+            exit 1
+          fi
+          MODULE="$(find build_dir -type f -name '8812eu.ko' -print -quit)"
+          test -n "$MODULE"
+          readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          modinfo -F vermagic "$MODULE" | tee "$RUNNER_TEMP/vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/vermagic.txt"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$IPK" "$GITHUB_WORKSPACE/output/"
+          cp "$MODULE" "$GITHUB_WORKSPACE/output/8812eu.ko"
+          printf '%s\n' \
+            "Device: GL.iNet GL-AR300M NAND" \
+            "Target: ath79/nand" \
+            "Architecture: mips_24kc" \
+            "Endianness: big-endian" \
+            "OpenWrt revision: $OPENWRT_REVISION" \
+            "Kernel package: $EXPECTED_KERNEL_PACKAGE_VERSION" \
+            "Driver source: wildblue/rtl8812eu@$GITHUB_SHA" \
+            "Module: 8812eu.ko" > "$GITHUB_WORKSPACE/output/build-info.txt"
+
+      - name: Upload verified package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl8812eu-gl-ar300m-nand
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+ .config | sort || true
 
       # Reuse the expensive OpenWrt build products across workflow runs.
       # The cache is scoped to the exact OpenWrt/GL builder revisions and driver
