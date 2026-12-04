@@ -282,5 +282,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: 1,
-              body: lines.join("\\n")
+              body: lines.join("\n")
             });
