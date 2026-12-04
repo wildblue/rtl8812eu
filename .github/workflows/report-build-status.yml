@@ -1,0 +1,60 @@
+name: Report GL-AR300M NAND build status
+
+on:
+  workflow_run:
+    workflows:
+      - Build GL-AR300M NAND RTL8812EU package
+    types:
+      - completed
+    branches:
+      - ci/gl-ar300m-nand
+
+permissions:
+  actions: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish completion notification
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const jobs = await github.paginate(
+              github.rest.actions.listJobsForWorkflowRun,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: run.id,
+                per_page: 100
+              }
+            );
+            const failed = jobs.flatMap(job =>
+              (job.steps || [])
+                .filter(step => step.conclusion === "failure")
+                .map(step => `${job.name} / ${step.name}`)
+            );
+            const icon = run.conclusion === "success" ? "✅" : "❌";
+            const lines = [
+              `## ${icon} Build ${run.conclusion}`,
+              `- Workflow: ${run.name}`,
+              `- Branch: \`${run.head_branch}\``,
+              `- Commit: \`${run.head_sha}\``,
+              `- Run: [#${run.run_number}](${run.html_url})`,
+              `- Finished: ${run.updated_at}`
+            ];
+            if (failed.length) {
+              lines.push("- Failed step(s):");
+              for (const step of failed) lines.push(`  - ${step}`);
+            }
+            if (run.conclusion !== "success" && failed.length === 0) {
+              lines.push("- No individual failed step was returned by the Actions API.");
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: lines.join("\n")
+            });
