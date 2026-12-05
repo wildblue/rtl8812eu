@@ -65,9 +65,10 @@ jobs:
           # profile loses package selections that can affect .config.override/.vermagic.
           python3 - <<'PY'
           from pathlib import Path
+          import os
           import yaml
 
-          profiles = Path("$GITHUB_WORKSPACE/gl-infra-builder/profiles")
+          profiles = Path(os.environ["GITHUB_WORKSPACE"]) / "gl-infra-builder" / "profiles"
           profile = yaml.safe_load((profiles / "glinet_ar300m.yml").read_text())
           profile.pop("feeds", None)
           (profiles / "ar300m-kernel-only.yml").write_text(
