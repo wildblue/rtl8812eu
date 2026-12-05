@@ -55,7 +55,7 @@ The required ABI comes from the running router's installed kernel package metada
 
 
 - The strict ABI requirement remains `bcd3946ab03a646ea54610bdb622252d`; no force-install or bypass is permitted.
-- Latest completed run #62 ([47364222770](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770), commit `df4ca88e6b05f0efa277a03f87c3665615e65eac)) failed at the ABI gate: generated `28ce3a6392b66ef6d74fb85cccceda50`, expected `bcd3946ab03a646ea54610bdb622252d`. Kernel compilation itself completed; driver compilation and package verification were correctly skipped.
+- Latest completed run #67 ([47465731597](https://github.com/wildblue/rtl8812eu/actions/runs/47465731597), commit `595aabdefc5baabb26fabbe01cd1446d6edbaddd`) reached the ABI gate after successfully restoring the vendor GL-AR300M profile, preparing configuration, and building the host tools/MIPS toolchain. It still generated `9d1155fa43593e4e80624b5d3e9933b3` instead of required `bcd3946ab03a646ea54610bdb622252d`; driver compilation and package verification were skipped. Run #66's preceding profile-path scripting error was fixed by #67.
 - Run #62 steps 1–7 passed, step 8 failed at the ABI guard, step 9 diagnostics upload passed, steps 10–13 were skipped, and step 14's GitHub issue #1 notifier passed.
 - Run #62 diagnostic artifact [15858746143](https://github.com/wildblue/rtl8812eu/actions/runs/47364222770/artifacts/15858746143), SHA-256 `028b684c16ffbcdb35a4288bbc7769fcd4afc7b84bf5e942632d5dc3e48ef6f8`, was downloaded and inspected.
 - The artifact's `.config.set` contains 8,063 symbols and 2,024 enabled `y/m` entries. Recomputing `grep '=[ym]' .config.set | LC_ALL=C sort | md5sum` reproduces `28ce3a6392b66ef6d74fb85cccceda50` exactly.
