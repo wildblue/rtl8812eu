@@ -100,7 +100,24 @@ See [INDEX.md](INDEX.md) for the documentation map. [build-log.md](build-log.md)
 
 - [Termux/Linux tool installation and usage](tools/README.md)
 - [ABI calculator](tools/owrt-abi) — calculates the sorted active-entry MD5 and compares it with the router's reference ABI.
-- [Configuration candidate finder](tools/owrt-config-find) — recursively ranks likely configuration files by name, size, Kconfig symbol count, and ath79/MIPS indicators.
-- [External GL-AR300M build guide (PDF)](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) — moved unchanged from the top-level docs folder on 2026-12-05.
+- [Configuration candidate finder](tools/owrt-config-find) — recursively ranks likely configuration files.
+- [External build guide (PDF)](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf).
 
-The PDF is present in the repository, but its text could not be extracted in this session. Its build procedure has therefore **not** been independently reviewed or executed. Do not treat compilation as attempted or successful based on this documentation move alone. Once the guide is available as readable text, compare its source revision, feeds, profile, kernel config generation, and build commands with the pinned target before running the procedure.
+### Review of the owner-supplied PDF (2 pages)
+
+The PDF was read page by page on 2026-12-05. It instructs the reader to use the **upstream OpenWrt 22.03.4 ath79/nand buildbot inputs**, or the matching upstream OpenWrt SDK, then build only the driver package.
+
+The upstream archive does contain the named files and SDK. However, the upstream OpenWrt 22.03.4 ath79/nand kernel-module repository is indexed under kernel ABI directory `5.10.176-1-5c9be91b90bda5403fe3a7c4e8ddb26f`. The user's GL.iNet firmware requires `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. These hashes are different. Therefore the guide's upstream build seed/SDK is **not a matching build environment for this GL.iNet firmware**, even though both report Linux 5.10.176 and ath79/nand.
+
+Sources:
+- [Official OpenWrt 22.03.4 ath79/nand archive](https://archive.openwrt.org/releases/22.03.4/targets/ath79/nand/)
+- [Official upstream 22.03.4 kernel module repository showing ABI 5c9be91b...](https://downloads.openwrt.org/releases/22.03.4/targets/ath79/nand/kmods/5.10.176-1-5c9be91b90bda5403fe3a7c4e8ddb26f/)
+- User's router-required kernel package/ABI is recorded in section 3 above.
+
+The guide is useful as a reproducible **upstream OpenWrt control build** and as a source of general build commands. It does not establish compatibility with the vendor GL.iNet kernel. Do not replace the required ABI with the upstream one, and do not install an upstream-built module on the GL.iNet router.
+
+### Compilation decision
+
+The prescribed upstream build was not run: the published upstream kernel ABI is already proven not to match the router's required ABI, and this session has no connected x86_64 build host to execute the SDK/buildroot. Running that procedure would at best produce a package for upstream OpenWrt, not the target firmware. No compilation success is claimed.
+
+The next useful experiment is to obtain the exact GL.iNet SDK/build output for firmware 4.3.31 (or a vendor buildroot pinned to the same source, kernel patches, feeds, and configuration), then verify that its generated ABI equals `bcd3946ab03a646ea54610bdb622252d` before compiling the driver. The official OpenWrt SDK can still be used separately as a driver-source compile test, but its output must be labelled incompatible with the GL.iNet firmware.
