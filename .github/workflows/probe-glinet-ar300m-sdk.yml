@@ -87,9 +87,9 @@ jobs:
         with:
           name: glinet-ar300m-sdk-4.3.6-inspection
           path: |
-            \${{ runner.temp }}/vendor-sdk/sdk-file-list.txt
-            \${{ runner.temp }}/vendor-sdk/kernel-build-file-candidates.txt
-            \${{ runner.temp }}/vendor-sdk/metadata-files.txt
-            \${{ runner.temp }}/vendor-sdk/metadata-report.txt
+            ${{ runner.temp }}/vendor-sdk/sdk-file-list.txt
+            ${{ runner.temp }}/vendor-sdk/kernel-build-file-candidates.txt
+            ${{ runner.temp }}/vendor-sdk/metadata-files.txt
+            ${{ runner.temp }}/vendor-sdk/metadata-report.txt
           if-no-files-found: warn
           retention-days: 30
