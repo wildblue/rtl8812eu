@@ -1,0 +1,95 @@
+name: Probe GL.iNet AR300M vendor SDK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/gl-ar300m-nand
+    paths:
+      - ".github/workflows/probe-glinet-ar300m-sdk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-vendor-sdk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
+      SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
+      EXPECTED_ABI: bcd3946ab03a646ea54610bdb622252d
+    steps:
+      - name: Download and verify vendor SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vendor-sdk"
+          cd "$RUNNER_TEMP/vendor-sdk"
+          curl --fail --location --retry 3 --retry-delay 3 \
+            "$SDK_URL" -o sdk-ar300m-4.3.6.tar.xz
+          echo "$SDK_SHA256  sdk-ar300m-4.3.6.tar.xz" | sha256sum --check -
+          stat -c 'SDK archive size: %s bytes' sdk-ar300m-4.3.6.tar.xz
+          tar -tJf sdk-ar300m-4.3.6.tar.xz > sdk-file-list.txt
+          grep -E '(^|/)(Module.symvers|kernel.release|\.vermagic|\.config\.set|\.config\.target|\.config\.override|\.config)$|linux-5\.10\.176' \
+            sdk-file-list.txt > kernel-build-file-candidates.txt || true
+          echo "Archive members: $(wc -l < sdk-file-list.txt)"
+          echo "Kernel build candidates:"
+          cat kernel-build-file-candidates.txt
+
+      - name: Extract and inspect kernel build metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/vendor-sdk"
+          mkdir extracted
+          tar -xJf sdk-ar300m-4.3.6.tar.xz -C extracted --no-same-owner
+          find extracted -type f \( \
+            -name Module.symvers -o -name kernel.release -o -name .vermagic \
+            -o -name .config.set -o -name .config.target \
+            -o -name .config.override -o -name .config \
+          \) -print > metadata-files.txt
+          : > metadata-report.txt
+          while IFS= read -r f; do
+            case "$f" in
+              */.vermagic)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                cat "$f" >> metadata-report.txt
+                ;;
+              */kernel.release)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                cat "$f" >> metadata-report.txt
+                ;;
+              */.config.set)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                grep -E '^(CONFIG_TARGET|CONFIG_KERNEL|CONFIG_MODULES|CONFIG_MIPS|CONFIG_ATH79)' "$f" | head -n 120 >> metadata-report.txt || true
+                ACTIVE="$(grep -E '=[ym]$' "$f" | LC_ALL=C sort | md5sum | awk '{print $1}')"
+                printf 'calculated_sorted_active_md5=%s\n' "$ACTIVE" >> metadata-report.txt
+                ;;
+              */.config.target|*/.config.override|*/.config)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                grep -E '^(CONFIG_TARGET|CONFIG_KERNEL|CONFIG_MODULES|CONFIG_MIPS|CONFIG_ATH79)' "$f" | head -n 120 >> metadata-report.txt || true
+                ;;
+              */Module.symvers)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                printf 'lines=%s\n' "$(wc -l < "$f")" >> metadata-report.txt
+                ;;
+            esac
+          done < metadata-files.txt
+          cat metadata-report.txt
+          echo "Metadata file count: $(wc -l < metadata-files.txt)"
+          echo "Candidate ABI files:"
+          find extracted -type f -name .vermagic -o -name .config.set
+
+      - name: Upload vendor SDK inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glinet-ar300m-sdk-4.3.6-inspection
+          path: |
+            \${{ runner.temp }}/vendor-sdk/sdk-file-list.txt
+            \${{ runner.temp }}/vendor-sdk/kernel-build-file-candidates.txt
+            \${{ runner.temp }}/vendor-sdk/metadata-files.txt
+            \${{ runner.temp }}/vendor-sdk/metadata-report.txt
+          if-no-files-found: warn
+          retention-days: 30
