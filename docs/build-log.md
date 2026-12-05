@@ -12,6 +12,14 @@ _Last reviewed: 2026-12-04 (Europe/Berlin)_
 - The next investigation must trace the 131 pre-normalization-only entries to the kernel config fragments and package-derived overrides that generated `.config.target` / `.config.override`. Do not blindly add the two final-config symbols, strip unknown symbols, or change the ABI gate. The original router build's `.config.set` (or its exact build inputs) remains the strongest missing evidence.
 - The user's local `domino-team/openwrt-cc` tree is a 2018 OpenWrt CC 15.05-era source tree with Linux 3.18 and `ar71xx` targets. Its tracked GL-AR300M NAND config is historical reference material only; it cannot reproduce this router's OpenWrt 22.03.4 / ath79 / Linux 5.10.176 ABI. Its legacy feed update must not be run for this task.
 
+## Follow-up — restore the vendor AR300M function profile (validation pending)
+
+- Run #65's `.config.set` still hashes to `9d1155fa43593e4e80624b5d3e9933b3`, not the required `bcd3946ab03a646ea54610bdb622252d`.
+- Downloaded artifacts from runs #62 and #65 and compared their active `.config.set` entries. The only five lines present in #62 but absent in #65 are the WireGuard/crypto options: `CONFIG_CRYPTO_LIB_CHACHA=m`, `CONFIG_CRYPTO_LIB_CHACHA20POLY1305=m`, `CONFIG_CRYPTO_LIB_CURVE25519=m`, `CONFIG_CRYPTO_LIB_POLY1305=m`, and `CONFIG_WIREGUARD=m`. All remaining active entries are identical. This isolates the previous all-kmods difference; it does not explain the remaining ABI mismatch.
+- Inspected the pinned GL builder's `profiles/glinet_ar300m.yml`. The workflow had replaced this profile with an empty profile to avoid its private GitLab feed, thereby also dropping the vendor package list and `diffconfig`. The installed opkg inventory cannot prove that every original build-time package selection was installed in the rootfs.
+- Commit [ff235e6](https://github.com/wildblue/rtl8812eu/commit/ff235e60a405bb0dbd174c821b8d345ebb3ec9aa) changes profile generation to copy the vendor profile and remove only its private feed declaration. Commit [595aabd](https://github.com/wildblue/rtl8812eu/commit/595aabdefc5baabb26fabbe01cd1446d6edbaddd) fixes the workflow's profile path lookup. This is a controlled, evidence-based test; it is **not yet validated**.
+- No Actions run has been created for commit `595aabdefc5baabb26fabbe01cd1446d6edbaddd` by the GitHub connector push. Manually dispatch `.github/workflows/build-gl-ar300m-nand.yml` on branch `ci/gl-ar300m-nand`; inspect the first failure and the new `.config.set` artifact before any further config changes.
+
 ## Run #63 diagnosis and correction — validation pending
 
 - Run #63 ([47394709846](https://github.com/wildblue/rtl8812eu/actions/runs/47394709846), commit `e1424f77305aadac211acc9b66a9d3f53e60beca`) completed the kernel build and failed at the unchanged strict ABI gate: generated `28ce3a6392b66ef6d74fb85cccceda50`, expected `bcd3946ab03a646ea54610bdb622252d`. Driver compilation was correctly skipped.
