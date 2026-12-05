@@ -22,7 +22,7 @@ jobs:
       SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
       SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
       EXPECTED_KERNEL: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
-      SDK_CACHE_FILE: \${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+      SDK_CACHE_FILE: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
@@ -34,8 +34,8 @@ jobs:
         id: cache
         uses: actions/cache/restore@v4
         with:
-          path: \${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
-          key: glinet-ar300m-sdk-\${{ env.SDK_SHA256 }}
+          path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+          key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
 
       - name: Download and verify vendor SDK
         id: verify
@@ -53,8 +53,8 @@ jobs:
         if: always() && steps.verify.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: \${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
-          key: glinet-ar300m-sdk-\${{ env.SDK_SHA256 }}
+          path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+          key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
 
       - name: Extract and validate vendor SDK
         id: sdk
@@ -82,7 +82,7 @@ jobs:
       - name: Prepare and compile driver package
         shell: bash
         env:
-          SDK_ROOT: \${{ steps.sdk.outputs.root }}
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
         run: |
           set -euo pipefail
           mkdir -p "$SDK_ROOT/package/rtl8812eu"
@@ -100,7 +100,7 @@ jobs:
         if: success()
         shell: bash
         env:
-          SDK_ROOT: \${{ steps.sdk.outputs.root }}
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
         run: |
           set -euo pipefail
           cd "$SDK_ROOT"
@@ -126,12 +126,12 @@ jobs:
         with:
           name: glinet-sdk-rtl8812eu-build
           path: |
-            \${{ runner.temp }}/sdk-archive-info.txt
-            \${{ runner.temp }}/sdk-environment.txt
-            \${{ runner.temp }}/driver-build.log
-            \${{ runner.temp }}/control
-            \${{ runner.temp }}/module-elf.txt
-            \${{ runner.temp }}/module-vermagic.txt
+            ${{ runner.temp }}/sdk-archive-info.txt
+            ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/driver-build.log
+            ${{ runner.temp }}/control
+            ${{ runner.temp }}/module-elf.txt
+            ${{ runner.temp }}/module-vermagic.txt
             output/
           if-no-files-found: warn
           retention-days: 30
@@ -140,8 +140,8 @@ jobs:
         if: always()
         uses: actions/github-script@v7
         env:
-          JOB_STATUS: \${{ job.status }}
-          CACHE_HIT: \${{ steps.cache.outputs.cache-hit }}
+          JOB_STATUS: ${{ job.status }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
         with:
           script: |
             const runId = Number(process.env.GITHUB_RUN_ID);
