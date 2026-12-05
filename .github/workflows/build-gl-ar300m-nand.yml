@@ -59,10 +59,21 @@ jobs:
           cp "$GITHUB_WORKSPACE/package/rtl8812eu/Makefile" package/rtl8812eu/Makefile
           # The stock glinet_ar300m function profile adds a private GitLab feed
           # that is unavailable to public CI and is not needed to compile a kernel module.
-          cat > "$GITHUB_WORKSPACE/gl-infra-builder/profiles/ar300m-kernel-only.yml" <<'EOF'
-          ---
-          description: Build only the GL-AR300M NAND kernel and external module
-          EOF
+          # Reuse the vendor's actual GL-AR300M function profile, including its
+          # package selections and diffconfig. Remove only its private GitLab feed:
+          # the public CI build must not need credentials, but dropping the whole
+          # profile loses package selections that can affect .config.override/.vermagic.
+          python3 - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          profiles = Path("$GITHUB_WORKSPACE/gl-infra-builder/profiles")
+          profile = yaml.safe_load((profiles / "glinet_ar300m.yml").read_text())
+          profile.pop("feeds", None)
+          (profiles / "ar300m-kernel-only.yml").write_text(
+              yaml.safe_dump(profile, sort_keys=False)
+          )
+          PY
           PROFILES="$GITHUB_WORKSPACE/gl-infra-builder/profiles" \
             ./scripts/gen_config.py target_ath79_gl-ar300m-nand ar300m-kernel-only
           grep -q '^CONFIG_TARGET_ath79=y$' .config
