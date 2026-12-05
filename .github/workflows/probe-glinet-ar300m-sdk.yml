@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/vendor-sdk" "$(dirname "$SDK_CACHE_FILE")"
-          printf 'SDK URL: %s\\nExpected SHA-256: %s\\nExpected kernel ABI: %s\\n' \
+          printf 'SDK URL: %s\nExpected SHA-256: %s\nExpected kernel ABI: %s\n' \
             "$SDK_URL" "$SDK_SHA256" "$EXPECTED_ABI" \
             > "$RUNNER_TEMP/vendor-sdk/probe-context.txt"
 
@@ -74,7 +74,7 @@ jobs:
           cd "$RUNNER_TEMP/vendor-sdk"
           mkdir -p extracted
           tar -tJf sdk-ar300m-4.3.6.tar.xz > sdk-file-list.txt
-          grep -E '(^|/)(Module.symvers|kernel.release|\\.vermagic|\\.config\\.set|\\.config\\.target|\\.config\\.override|\\.config)$|linux-5\\.10\\.176' \
+          grep -E '(^|/)(Module.symvers|kernel.release|\.vermagic|\.config\.set|\.config\.target|\.config\.override|\.config)$|linux-5\.10\.176' \
             sdk-file-list.txt > kernel-build-file-candidates.txt || true
           tar -xJf sdk-ar300m-4.3.6.tar.xz -C extracted --no-same-owner
           find extracted -type f \( \
@@ -86,26 +86,26 @@ jobs:
           while IFS= read -r f; do
             case "$f" in
               */.vermagic)
-                printf '\\n### %s\\n' "$f" >> metadata-report.txt
+                printf '\n### %s\n' "$f" >> metadata-report.txt
                 cat "$f" >> metadata-report.txt
                 ;;
               */kernel.release)
-                printf '\\n### %s\\n' "$f" >> metadata-report.txt
+                printf '\n### %s\n' "$f" >> metadata-report.txt
                 cat "$f" >> metadata-report.txt
                 ;;
               */.config.set)
-                printf '\\n### %s\\n' "$f" >> metadata-report.txt
+                printf '\n### %s\n' "$f" >> metadata-report.txt
                 grep -E '^(CONFIG_TARGET|CONFIG_KERNEL|CONFIG_MODULES|CONFIG_MIPS|CONFIG_ATH79)' "$f" | head -n 120 >> metadata-report.txt || true
                 ACTIVE="$(grep -E '=[ym]$' "$f" | LC_ALL=C sort | md5sum | awk '{print $1}')"
-                printf 'calculated_sorted_active_md5=%s\\n' "$ACTIVE" >> metadata-report.txt
+                printf 'calculated_sorted_active_md5=%s\n' "$ACTIVE" >> metadata-report.txt
                 ;;
               */.config.target|*/.config.override|*/.config)
-                printf '\\n### %s\\n' "$f" >> metadata-report.txt
+                printf '\n### %s\n' "$f" >> metadata-report.txt
                 grep -E '^(CONFIG_TARGET|CONFIG_KERNEL|CONFIG_MODULES|CONFIG_MIPS|CONFIG_ATH79)' "$f" | head -n 120 >> metadata-report.txt || true
                 ;;
               */Module.symvers)
-                printf '\\n### %s\\n' "$f" >> metadata-report.txt
-                printf 'lines=%s\\n' "$(wc -l < "$f")" >> metadata-report.txt
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                printf 'lines=%s\n' "$(wc -l < "$f")" >> metadata-report.txt
                 ;;
             esac
           done < metadata-files.txt
@@ -144,6 +144,7 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
           SDK_CACHE_HIT: ${{ steps.sdk-cache.outputs.cache-hit }}
+          SDK_SHA256: ${{ env.SDK_SHA256 }}
         with:
           script: |
             const runId = Number(process.env.GITHUB_RUN_ID);
