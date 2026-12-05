@@ -34,7 +34,7 @@ The complete captured Linux kernel configuration is maintained at [configs/gl-ar
 - [OpenWrt helper tools](docs/tools/README.md) — Termux/Linux ABI calculator and recursive config finder.
 - [ABI calculator](docs/tools/owrt-abi)
 - [Configuration candidate finder](docs/tools/owrt-config-find)
-- [External GL-AR300M build guide (PDF)](docs/external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf)
+- [External OpenWrt 22.03.4 build guide (PDF)](docs/external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) — upstream reference only; its ABI differs from the GL.iNet firmware ABI. See the [technical review](docs/development.md#8-helper-tools-and-external-build-guide).
 
 ## Scope and safety
 
