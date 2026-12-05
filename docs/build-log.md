@@ -2,6 +2,15 @@
 
 _Last reviewed: 2026-12-04 (Europe/Berlin)_
 
+## Runs #66 and #67 — vendor profile restored; ABI mismatch persists
+
+- Both terminal outcomes were independently confirmed in the issue #1 notification feed and the Actions API. The notifier ran and succeeded in both jobs.
+- Run #66 ([47465707146](https://github.com/wildblue/rtl8812eu/actions/runs/47465707146), commit `ff235e60a405bb0dbd174c821b8d345ebb3ec9aa`, finished 2026-12-05 02:09:12Z) failed at step 5, **Configure GL-AR300M NAND and add the driver package**. The first genuine error was Python `FileNotFoundError` for the literal path `$GITHUB_WORKSPACE/gl-infra-builder/profiles/glinet_ar300m.yml`; the shell variable was not expanded in the Python path construction. This is a workflow scripting/path bug, not an OpenWrt or driver failure. Toolchain, kernel, driver, and ABI checks were not run. The ABI gate was not reached. Step 9 diagnostics upload and step 14 notifier succeeded.
+- Run #67 ([47465731597](https://github.com/wildblue/rtl8812eu/actions/runs/47465731597), commit `595aabdefc5baabb26fabbe01cd1446d6edbaddd`, finished 2026-12-05 02:32:26Z) passed configuration, cache restore, host tools, and MIPS toolchain. Kernel compilation reached the explicit ABI guard and failed: expected `bcd3946ab03a646ea54610bdb622252d`, generated `9d1155fa43593e4e80624b5d3e9933b3`. Thus the prior profile-path blocker is fixed, but the ABI mismatch from #65 is unchanged. Driver compilation, module architecture/vermagic verification, and package upload were skipped. Diagnostic artifact [15910865449](https://github.com/wildblue/rtl8812eu/actions/runs/47465731597/artifacts/15910865449) uploaded successfully.
+- Non-blocking warnings in #67 include missing optional `diffstat`, configure feature probes reporting unavailable optional headers/functions, and a Node `url.parse()` deprecation. These are not the failure. The first terminal blocker is the deliberate ABI comparison after kernel compilation.
+- Next change: do not touch the ABI guard or try another blind config toggle. Compare artifact [15910865449](https://github.com/wildblue/rtl8812eu/actions/runs/47465731597/artifacts/15910865449) against #65's [15894760549](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948), and trace the 131 active pre-normalization-only entries in `.config.set` to the GL vendor profile, package selections, and Kconfig fragments. Run #67 confirms the workflow now preserves the actual vendor profile and gets far enough to reproduce the same ABI hash.
+- No installable IPK was produced in either run. The exact ABI gate did not pass; RTL8812EU module compilation and architecture/vermagic/package-control/artifact acceptance checks remain outstanding.
+
 ## Run #65 — ABI input still differs after package-selection cleanup
 
 - Run #65 ([47428657948](https://github.com/wildblue/rtl8812eu/actions/runs/47428657948), commit `22b994f1df03cb7b5adfa2253eac294a699494f3`) completed kernel compilation and failed only at the strict ABI gate: generated `9d1155fa43593e4e80624b5d3e9933b3`, expected `bcd3946ab03a646ea54610bdb622252d`. Driver compilation and package verification were correctly skipped.
