@@ -139,3 +139,10 @@ A public GL.iNet community build project, [tiancaiV/glbuilder](https://github.co
 The repository's source feeds are pinned to OpenWrt v22.03.4 commit `94adc23fa693d1b129ce1718573dfb12594f20f8`, while the firmware's reported `r20123-38ccc47687` is the `base-files` package revision. These identifiers serve different roles and must not be conflated. The `feeds.conf.default` pins the OpenWrt repository commit; the manifest's `base-files` package version carries the vendor build revision string.
 
 **Next action:** obtain and hash-verify the vendor SDK archive above. If it contains the expected MIPS ath79/nand kernel build tree and ABI metadata, add the driver as a customer source package and compile in that SDK. Then compare its ABI and module metadata against the 4.3.31 router before treating the IPK as installable. A connected x86_64 build host is still required; none is currently connected to this session.
+
+
+### Automated vendor SDK acquisition probe
+
+A dedicated, non-installing GitHub Actions workflow was added at [probe-glinet-ar300m-sdk.yml](../.github/workflows/probe-glinet-ar300m-sdk.yml). It runs on the development branch when that workflow changes or by manual dispatch. It downloads the vendor SDK URL derived from glbuilder's own include/sdk.mk, verifies the exact SHA-256 from the AR300M 4.3.6 version_info.mk, extracts it on an Ubuntu x86_64 runner, and uploads a report listing kernel build artifacts and any .config.set, .vermagic, Module.symvers, kernel.release, and kernel configuration files. This is a read-only SDK inspection; it does not touch the router or install anything.
+
+The workflow file was committed in 4a56a52647247494b6f0aa9518478caec033263c and its artifact-path expression corrected in 6516c689b016c064ade3a9f1eed82f1902cffcde. At the time of this handoff, the GitHub connector has not yet returned a workflow run for those commits; do not claim the probe ran until an Actions run and artifact are actually visible.
