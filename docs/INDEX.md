@@ -1,57 +1,47 @@
 # Documentation index
 
-This page is the navigation map for the RTL8812EU / GL-AR300M NAND project. It is intentionally short so a new AI or developer session can orient itself without loading the full project history.
+This page is the navigation map for the RTL8812EU / GL-AR300M NAND project.
 
 ## Start a new session
-
-Read these in order:
 
 1. **[Development handoff](development.md)** — authoritative hardware facts, current build state, immediate next action, safety boundaries, and acceptance criteria.
 2. **This index** — documentation map and context-loading rules.
 3. **[Current build log](build-log.md)** — concise recent run ledger.
 
-Then inspect only the source file, workflow step, or helper script needed for the next task.
-
-### Preserve context-window capacity
-
-- Do not read the archive during routine startup.
-- Do not load complete historical logs into the working context.
-- Prefer summaries, exact run IDs, commit SHAs, and short log excerpts.
-- Retrieve archived material only when a specific historical decision, regression, or evidence needs verification.
-- After a work session, update the handoff only if the current state/next action changed; add one concise build-log entry for a new run. Avoid duplicating facts across documents.
-- Keep this index and the handoff small. The archive is cold storage, not a second active documentation set.
-
 ## Active documentation
 
-| File | Purpose | When to read |
-|---|---|---|
-| [development.md](development.md) | Single current operational handoff and source of truth | Every new development session |
-| [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing CI |
-| [INDEX.md](INDEX.md) | Documentation navigation and reading policy | When locating project documentation |
-| [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
-| [hardware/gl-ar300m-uboot-environment.md](hardware/gl-ar300m-uboot-environment.md) | Owner-supplied U-Boot environment snapshot, boot/network settings, and recovery-command safety notes | Hardware/bootloader reference only; never treat captured flash commands as instructions |
-| [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | Actual GitHub Actions build pipeline and completion notifier | When diagnosing CI or status notifications |
-| [../configs/README.md](../configs/README.md) | Provenance, classification, and integration status of the captured kernel configuration | When working on kernel config/ABI integration |
-| [../configs/gl-ar300m-nand-kernel.config](../configs/gl-ar300m-nand-kernel.config) | Complete captured Linux 5.10.176 kernel `.config` for the GL-AR300M NAND | Kernel config reference and comparison |
-| [../package/rtl8812eu/Makefile](../package/rtl8812eu/Makefile) | OpenWrt package recipe | When diagnosing driver build/package behavior |
-| [../scripts/import-firmware-package-selections.py](../scripts/import-firmware-package-selections.py) | Firmware opkg inventory importer | When changing firmware package selection reconstruction |
+| File | Purpose |
+|---|---|
+| [development.md](development.md) | Current operational handoff and source of truth |
+| [build-log.md](build-log.md) | Compact build-run ledger |
+| [INDEX.md](INDEX.md) | Documentation navigation |
+| [tools/README.md](tools/README.md) | Termux/OpenWrt ABI and config-discovery utilities |
+| [tools/owrt-abi](tools/owrt-abi) | Calculate and compare an OpenWrt kernel ABI hash |
+| [tools/owrt-config-find](tools/owrt-config-find) | Recursively find and rank likely configuration files |
+| [external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) | Owner-added external build guide; review before following its build procedure |
+| [../README.md](../README.md) | Repository overview |
+| [../configs/README.md](../configs/README.md) | Kernel config provenance and integration status |
+| [../configs/gl-ar300m-nand-kernel.config](../configs/gl-ar300m-nand-kernel.config) | Captured Linux 5.10.176 kernel configuration |
+| [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | GitHub Actions build pipeline and notifier |
 
 ## Archive
 
-Archived files are retained unchanged as historical evidence. They are not current instructions and may contain superseded status, stale schedules, or obsolete next steps. Always prefer the active handoff and latest run data.
+Historical material is cold storage, not current instructions. Do not load it during routine startup.
 
-| Archived file | Original purpose | Retrieval reason |
-|---|---|---|
-| [archive/development-history-through-2026-12-04.md](archive/development-history-through-2026-12-04.md) | Former large development status and accumulated session notes | Historical decisions, technical fixes, or earlier target assessments |
-| [archive/build-log-through-2026-12-04.md](archive/build-log-through-2026-12-04.md) | Full chronological build log | Exact evidence from older Actions runs |
-| [archive/scheduled-tasks-history-through-2026-12-04.md](archive/scheduled-tasks-history-through-2026-12-04.md) | Former task schedule and completion notes | Audit of prior reminders/automation plans only |
-| [archive/feedback-requests-history-through-2026-12-04.md](archive/feedback-requests-history-through-2026-12-04.md) | Former user feedback/decision requests | Historical decision trail only |
-| [archive/upstream-driver-readme.md](archive/upstream-driver-readme.md) | Original upstream-oriented driver usage/readme | Chipset features, driver usage, hardware notes |
+| File | Purpose |
+|---|---|
+| [archive/development-history-through-2026-12-04.md](archive/development-history-through-2026-12-04.md) | Historical development notes |
+| [archive/build-log-through-2026-12-04.md](archive/build-log-through-2026-12-04.md) | Historical build evidence |
+| [archive/scheduled-tasks-history-through-2026-12-04.md](archive/scheduled-tasks-history-through-2026-12-04.md) | Historical task schedule |
+| [archive/feedback-requests-history-through-2026-12-04.md](archive/feedback-requests-history-through-2026-12-04.md) | Historical decisions |
+| [archive/upstream-driver-readme.md](archive/upstream-driver-readme.md) | Upstream driver reference |
 
-## File ownership rules
+## File ownership
 
-- **README.md:** short public repository overview and entry links; no running task diary.
-- **development.md:** current facts, status, next action, constraints, and acceptance criteria; no chronological history.
-- **build-log.md:** concise run ledger; no duplicated full development narrative.
-- **INDEX.md:** navigation and context-loading rules only.
-- **archive/**: immutable historical copies; do not edit to represent current state.
+- **README.md:** short public overview and entry links.
+- **development.md:** current facts, status, next action, constraints, and acceptance criteria.
+- **build-log.md:** concise chronological build evidence.
+- **INDEX.md:** navigation only.
+- **tools/:** maintained helper scripts and usage documentation.
+- **external/:** reference documents supplied from outside the repository's maintained source.
+- **archive/:** historical copies; do not edit to represent current state.

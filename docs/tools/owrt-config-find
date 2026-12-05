@@ -1,0 +1,108 @@
+#!/bin/sh
+# Recursively rank likely OpenWrt/Linux kernel configuration candidates.
+# Usage: owrt-config-find DIRECTORY [MAX_SIZE_MB] [TOP_RESULTS]
+
+set -u
+
+ROOT=${1:-.}
+MAX_SIZE_MB=${2:-100}
+TOP=${3:-50}
+
+usage() {
+    echo "Usage: owrt-config-find DIRECTORY [MAX_SIZE_MB] [TOP_RESULTS]" >&2
+    exit 2
+}
+
+[ -d "$ROOT" ] || { echo "ERROR: directory not found: $ROOT" >&2; exit 2; }
+case "$MAX_SIZE_MB:$TOP" in
+    *[!0-9:]*|:*|*:) usage ;;
+esac
+[ "$MAX_SIZE_MB" -gt 0 ] && [ "$TOP" -gt 0 ] || usage
+
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/owrt-config-find.XXXXXX") || exit 2
+trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
+RESULTS="$TMP_DIR/results"
+CONTENT="$TMP_DIR/content"
+: > "$RESULTS"
+
+echo "Search root : $ROOT"
+echo "Max size   : ${MAX_SIZE_MB} MiB"
+echo "Top results: $TOP"
+echo
+
+find "$ROOT" -type f -size "-${MAX_SIZE_MB}M" \(
+    -name '.config.set' -o
+    -name '.config.target' -o
+    -name '.config.override' -o
+    -name '.config' -o
+    -name '*.config.set' -o
+    -name '*.config' -o
+    -name '*.config.gz' -o
+    -name 'config.gz' -o
+    -name 'config-*'
+\) -print 2>/dev/null |
+while IFS= read -r FILE; do
+    NAME=${FILE##*/}
+    case "$NAME" in
+        .config.set|*.config.set) TYPE="CONFIG.SET"; SCORE=100 ;;
+        .config.target) TYPE="CONFIG.TARGET"; SCORE=85 ;;
+        .config.override) TYPE="CONFIG.OVERRIDE"; SCORE=85 ;;
+        .config) TYPE="KERNEL.CONFIG"; SCORE=80 ;;
+        *.config.gz|config.gz) TYPE="GZIP.CONFIG"; SCORE=65 ;;
+        config-*) TYPE="CONFIG.FILE"; SCORE=50 ;;
+        *.config) TYPE="CONFIG.FILE"; SCORE=45 ;;
+        *) TYPE="POSSIBLE"; SCORE=10 ;;
+    esac
+
+    case "$FILE" in
+        *.gz)
+            gzip -t "$FILE" 2>/dev/null || continue
+            gzip -cd "$FILE" > "$CONTENT" 2>/dev/null || continue
+            ;;
+        *)
+            CONTENT="$FILE"
+            ;;
+    esac
+
+    SYMBOLS=$(awk '
+        /^CONFIG_[A-Za-z0-9_]+=/{n++}
+        /^# CONFIG_[A-Za-z0-9_]+ is not set$/{n++}
+        END {print n+0}
+    ' "$CONTENT")
+    ACTIVE=$(awk '/^CONFIG_[A-Za-z0-9_]+=[ym]$/{n++} END {print n+0}' "$CONTENT")
+
+    [ "$SYMBOLS" -ge 10 ] || continue
+
+    [ "$ACTIVE" -ge 500 ] && SCORE=$((SCORE + 20))
+    [ "$ACTIVE" -ge 100 ] && [ "$ACTIVE" -lt 500 ] && SCORE=$((SCORE + 10))
+    [ "$SYMBOLS" -ge 1000 ] && SCORE=$((SCORE + 20))
+    [ "$SYMBOLS" -ge 200 ] && [ "$SYMBOLS" -lt 1000 ] && SCORE=$((SCORE + 10))
+
+    if grep -q '^CONFIG_ATH79=y$' "$CONTENT" &&
+       grep -q '^CONFIG_MIPS=y$' "$CONTENT"; then
+        SCORE=$((SCORE + 20))
+    fi
+    grep -q '^CONFIG_MODULES=y$' "$CONTENT" && SCORE=$((SCORE + 5))
+
+    BYTES=$(wc -c < "$FILE" | tr -d ' ')
+    SIZE_KB=$((BYTES / 1024))
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
+        "$SCORE" "$SIZE_KB" "$ACTIVE" "$SYMBOLS" "$TYPE" "$FILE" >> "$RESULTS"
+done
+
+if [ ! -s "$RESULTS" ]; then
+    echo "No plausible configuration candidates found."
+    exit 0
+fi
+
+echo "RANK  SCORE  SIZE_KB  ACTIVE  SYMBOLS  TYPE"
+sort -t "$(printf '\t')" -k1,1nr "$RESULTS" |
+    head -n "$TOP" |
+    awk -F '\t' '{
+        printf "%-5d %-6s %-8s %-7s %-8s %s\n", NR, $1, $2, $3, $4, $5
+        print "      " $6
+    }'
+
+echo
+echo "Ranking is heuristic, not proof of ABI provenance."
+echo "Prioritize the exact build's linux-5.10.176/.config.set."
