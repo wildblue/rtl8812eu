@@ -104,6 +104,11 @@ jobs:
               kept = []
               for number, line in enumerate(lines, 1):
                   fields = shlex.split(line, comments=True)
+                  # The vendor SDK includes feeds.conf.default recursively.
+                  # Remove this self-include so OpenWrt does not register every feed twice.
+                  if fields[:3] == ["src-include", "defaults", "feeds.conf.default"]:
+                      print(f"Removing recursive self-include at line {number}")
+                      continue
                   if len(fields) < 2 or not fields[0].startswith("src-"):
                       kept.append(line)
                       continue
