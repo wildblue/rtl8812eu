@@ -54,6 +54,6 @@ define Build/Compile
 		CONFIG_BT_COEXIST=n \
 		USER_EXTRA_CFLAGS="-DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT" \
 		modules
-endeff
+endef
 
 $(eval $(call KernelPackage,rtl8812eu))
