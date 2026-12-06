@@ -118,7 +118,7 @@ jobs:
                           f"Conflicting feed '{name}': line {first_number}: {first_line!r}; "
                           f"line {number}: {line!r}"
                       )
-              p.write_text("\\n".join(kept) + "\\n")
+              p.write_text("\n".join(kept) + "\n")
           PY
           echo "=== SDK feed configuration ==="
           nl -ba feeds.conf.default
