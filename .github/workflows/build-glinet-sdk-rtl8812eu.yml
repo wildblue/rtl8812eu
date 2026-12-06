@@ -1,4 +1,5 @@
 name: Build RTL8812EU with GL.iNet AR300M vendor SDK
+# Manual rerun trigger: 2026-12-06; build configuration unchanged.
 
 on:
   workflow_dispatch:
