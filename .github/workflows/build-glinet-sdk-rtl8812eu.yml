@@ -91,6 +91,37 @@ jobs:
           mkdir -p "$SDK_ROOT/package/rtl8812eu"
           cp package/rtl8812eu/Makefile "$SDK_ROOT/package/rtl8812eu/Makefile"
           cd "$SDK_ROOT"
+          # The vendor SDK currently ships duplicate feed declarations. Remove only
+          # byte-identical duplicates; fail with both line numbers if definitions conflict.
+          python3 - <<'PY'
+          from pathlib import Path
+          import shlex
+          p = Path("feeds.conf.default")
+          if p.exists():
+              lines = p.read_text().splitlines()
+              seen = {}
+              kept = []
+              for number, line in enumerate(lines, 1):
+                  fields = shlex.split(line, comments=True)
+                  if len(fields) < 2 or not fields[0].startswith("src-"):
+                      kept.append(line)
+                      continue
+                  name = fields[1]
+                  if name not in seen:
+                      seen[name] = (number, line)
+                      kept.append(line)
+                  elif seen[name][1] == line:
+                      print(f"Removing identical duplicate feed '{name}' at line {number}; first at line {seen[name][0]}")
+                  else:
+                      first_number, first_line = seen[name]
+                      raise SystemExit(
+                          f"Conflicting feed '{name}': line {first_number}: {first_line!r}; "
+                          f"line {number}: {line!r}"
+                      )
+              p.write_text("\\n".join(kept) + "\\n")
+          PY
+          echo "=== SDK feed configuration ==="
+          nl -ba feeds.conf.default
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
