@@ -1,6 +1,6 @@
 # Development handoff — GL-AR300M NAND
 
-_Last verified: 2026-12-05 (Europe/Berlin)_
+_Last verified: 2026-12-07 (Europe/Berlin)_
 
 > This is the current operational source of truth for a new development session. Keep it short. Put chronological evidence in the build log or archive, not here.
 
@@ -50,7 +50,7 @@ The required ABI comes from the running router's installed kernel package metada
 - The final normalized kernel config is now extremely close to the router capture: 1,892 active entries versus 1,894, with only three differing values (compiler text and the two router-only options `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y` and `CONFIG_SHORTCUT_FE=y`). Both options are present in CI's pre-normalization `.config.set` and therefore still affect the ABI hash even though Kconfig drops them from final `.config`. This does not reveal the original vendor `.config.set` and does not justify a guessed hash correction.
 - Vendor SDK run #9 ([47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949)) verified the 4.3.6 AR300M SDK archive and compiled all driver objects, but MODPOST failed on missing cfg80211 exports (for example `cfg80211_rx_mgmt_khz`, `cfg80211_external_auth_request`, and `wiphy_register`). The SDK report found 11,620 lines in kernel `Module.symvers` but no mac80211/backports files in `staging_dir`. Investigate the matching GL/OpenWrt mac80211 backports and symbol-version inputs; do not bypass MODPOST or fabricate exports.
 - The user's local `~/glinet/openwrt-cc_sdk` is confirmed to be a 2018 Domino/OpenWrt CC tree (commit `8b181297c34d14d3ca521cc9f31430d561dbc688`) with Linux 3.18 configs and the obsolete `ar71xx/nand` target. It is historical reference only, not a 5.10.176 build environment. The feed update was not run and the tree was not modified.
-- Workflow cache handling was corrected in commit `d4a199a83270494cc5da05e02342be576f51d866`: save the OpenWrt build cache after a successful kernel compile even when the later ABI gate fails. This avoids repeating the expensive kernel build during ABI investigation. A new Actions run should be checked for cache-save behavior.
+- Workflow cache handling was corrected in commit `d4a199a83270494cc5da05e02342be576f51d866`: save the OpenWrt build cache after a successful kernel compile even when the later ABI gate fails. This avoids repeating the expensive kernel build during ABI investigation. Run #70 ([47751596545](https://github.com/wildblue/rtl8812eu/actions/runs/47751596545)) was triggered by that change and is in progress; at the last check it was installing build dependencies. Cache-save behavior is not yet verified.
 - **Primary next action:** recover the exact firmware 4.3.31 vendor build's `.config.set` (and ideally `.config.target`, `.config.override`, and `.vermagic`) so its enabled entries can be compared directly with CI. The router's final `.config`, installed package inventory, and old local SDK cannot reconstruct this input. In parallel, trace the vendor SDK's missing cfg80211/backports exports using the SDK's package/feed metadata.
 - Do not change the required ABI, relax the acceptance gate, or treat either failed workflow as a package build. No compatible IPK exists yet.
 
