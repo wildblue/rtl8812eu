@@ -157,6 +157,7 @@ jobs:
           test -x staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc
 
       - name: Compile the matching OpenWrt kernel
+        id: kernel
         shell: bash
         run: |
           set -euxo pipefail
@@ -242,7 +243,7 @@ jobs:
       # Save the completed kernel/toolchain cache before the driver build.
       # Thus even a later driver/MODPOST failure does not waste the kernel build.
       - name: Save OpenWrt build cache
-        if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
+        if: always() && steps.kernel.outcome == 'success' && steps.openwrt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
