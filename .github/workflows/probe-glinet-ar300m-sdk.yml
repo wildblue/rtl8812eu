@@ -16,12 +16,12 @@ jobs:
       SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
       SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
       EXPECTED_ABI: bcd3946ab03a646ea54610bdb622252d
-      SDK_CACHE_FILE: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
     steps:
       - name: Prepare diagnostic workspace
         shell: bash
         run: |
           set -euo pipefail
+          SDK_CACHE_FILE="$RUNNER_TEMP/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz"
           mkdir -p "$RUNNER_TEMP/vendor-sdk" "$(dirname "$SDK_CACHE_FILE")"
           printf 'SDK URL: %s\nExpected SHA-256: %s\nExpected kernel ABI: %s\n' \
             "$SDK_URL" "$SDK_SHA256" "$EXPECTED_ABI" \
@@ -39,6 +39,8 @@ jobs:
       - name: Download and verify vendor SDK
         id: sdk-verify
         shell: bash
+        env:
+          SDK_CACHE_FILE: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
         run: |
           set -euo pipefail
           if [ -s "$SDK_CACHE_FILE" ]; then
