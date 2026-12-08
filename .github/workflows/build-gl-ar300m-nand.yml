@@ -118,7 +118,12 @@ jobs:
           # hook to seed the kernel build from the router's captured full .config.
           # The package-derived .config.override is still merged afterwards.
           mkdir -p env
-          cp "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" env/kernel-config
+          if ! cmp -s "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" env/kernel-config 2>/dev/null; then
+            cp "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" env/kernel-config
+            echo "Updated kernel Kconfig seed"
+          else
+            echo "Kernel Kconfig seed unchanged; preserving cached build timestamps"
+          fi
           test -s env/kernel-config
           echo "Seeded kernel Kconfig from captured router config via env/kernel-config"
           grep -E '^(CONFIG_ALL_KMODS|CONFIG_ALL|CONFIG_ALL_NONSHARED)=' .config || true
@@ -135,13 +140,14 @@ jobs:
         with:
           path: |
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/env/kernel-config
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
-          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile', 'configs/gl-ar300m-nand-kernel.config', 'scripts/import-firmware-package-selections.py') }}
           restore-keys: |
             ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-
 
@@ -163,6 +169,10 @@ jobs:
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           make -j2 target/linux/compile V=s
+          # Mark the kernel build complete before the strict ABI gate below. The
+          # build cache must still be saved when the ABI gate correctly rejects
+          # a kernel built from a non-matching configuration.
+          echo "compiled=true" >> "$GITHUB_OUTPUT"
           # Compare the final Kconfig-normalized result with the router's captured
           # /proc/config.gz export. This is diagnostic only: OpenWrt's ABI hash is
           # calculated from .config.set below, not from this final .config.
@@ -213,19 +223,19 @@ jobs:
           ]
 
           report = [
-              "Router captured final .config versus CI final normalized .config",
+              "Router runtime .config versus CI final normalized .config",
               f"Reference symbols: {len(reference)}; enabled y/m: {len(reference_enabled)}",
               f"CI symbols: {len(effective)}; enabled y/m: {sum(v in ('y', 'm') for v in effective.values())}",
               f"Different/missing final .config values: {len(differences)}",
               "",
-              "ABI INPUT COMPARISON (.config.set enabled entries, sorted exactly as OpenWrt vermagic input)",
-              f"Router reference enabled entries: {len(reference_enabled)}",
+              "CROSS-LEVEL DIAGNOSTIC ONLY: router runtime .config vs CI .config.set (not equivalent ABI inputs; router .config.set unavailable)",
+              f"Router runtime .config enabled entries: {len(reference_enabled)}",
               f"CI .config.set enabled entries: {len(set_enabled)}",
-              f"Router reference MD5: {reference_hash}",
-              f"CI .config.set MD5: {set_hash}",
-              f"ABI input differences: {len(abi_differences)}",
+              f"Router runtime .config sorted-active MD5 (not ABI): {reference_hash}",
+              f"CI .config.set sorted-active MD5 (candidate ABI): {set_hash}",
+              f"Cross-level symbol differences (diagnostic only): {len(abi_differences)}",
               "",
-              "ABI SYMBOL | ROUTER | CI .config.set",
+              "SYMBOL | ROUTER RUNTIME .config | CI .config.set",
           ]
           report.extend(f"{name} | {before} | {after}" for name, before, after in abi_differences)
           report.extend(["", "FINAL CONFIG SYMBOL | ROUTER | CI"])
@@ -269,7 +279,7 @@ jobs:
       # Save the completed kernel/toolchain cache before the driver build.
       # Thus even a later driver/MODPOST failure does not waste the kernel build.
       - name: Save OpenWrt build cache
-        if: always() && steps.kernel.outcome == 'success' && steps.openwrt-cache.outputs.cache-hit != 'true'
+        if: always() && steps.kernel.outputs.compiled == 'true' && steps.openwrt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
