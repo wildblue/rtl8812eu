@@ -87,3 +87,56 @@ This is material negative evidence for the WireGuard hypothesis on the captured 
 This does **not** eliminate other optional LuCI app dependencies as possible build-time ABI contributors. It means WireGuard should be treated as a confirmed example of the mechanism, but not as the explanation for this router's particular ABI mismatch unless the exact firmware package metadata or vendor SDK shows a different kernel config than the captured file.
 
 The next check must therefore be empirical: compare the SDK's original `.config.override` / `.config.set` and package metadata with the router's captured final config. Also check the router's installed package database for `luci-proto-wireguard`, `wireguard-tools`, and `kmod-wireguard`. If those packages are absent, drop WireGuard from the candidate difference list; if present, investigate whether the package is vendor-specific or whether the captured config came from a different firmware build.
+
+## New router evidence supplied by the user — 2026-12-08
+
+The live GL-AR300M reports:
+
+```text
+kernel - 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
+kmod-wireguard - 5.10.176+1.0.20220627-1
+wireguard-tools - 1.0.20210424-3
+```
+
+The installed kmod-wireguard package control metadata says:
+
+```text
+Depends: kernel (= 5.10.176-1-bcd3946ab03a646ea54610bdb622252d), kmod-udptunnel6, kmod-udptunnel4
+```
+
+This establishes that the vendor supplied a WireGuard module package built against the target ABI. It does not establish that the package selection contributed CONFIG_WIREGUARD to the ABI input.
+
+### Critical package provenance clue
+
+The official OpenWrt 22.03.4 ath79 package archive lists the in-tree package as kmod-wireguard_5.10.176-1_mips_24kc.ipk. The router instead has 5.10.176+1.0.20220627-1. The additional WireGuard source version strongly suggests a separately versioned/out-of-tree implementation in the GL.iNet feed, rather than the standard in-tree CONFIG_WIREGUARD kernel module.
+
+This aligns with the captured router kernel config showing CONFIG_WIREGUARD unset, CONFIG_CRYPTO_CURVE25519 unset, CONFIG_CRYPTO_LIB_CURVE25519 unset, and CONFIG_NET_UDP_TUNNEL=m.
+
+Therefore, the earlier statement that the installed WireGuard package proves the in-tree CONFIG_WIREGUARD option was selected is incorrect. The evidence instead supports an out-of-tree module built against the exact kernel ABI, with dependencies on UDP tunnel kernel modules. The standard OpenWrt in-tree package's Kconfig declaration remains a valid example of how a different package implementation can affect the ABI, but it should not be used to explain this router's vendor package without source-level confirmation.
+
+### Revised conclusion
+
+- The vendor's kmod-wireguard is installed and matches the exact kernel ABI.
+- Its version format is materially different from the standard OpenWrt 22.03.4 ath79 in-tree package.
+- The captured CONFIG_WIREGUARD=n is consistent with a vendor out-of-tree module.
+- WireGuard package installation is not, on current evidence, the source of the target ABI difference.
+- The kmod-udptunnel4/6 dependencies may still matter if they changed the kernel's active Kconfig set, but the captured config already has CONFIG_NET_UDP_TUNNEL=m.
+
+### Follow-up evidence requested
+
+Inspect on the router:
+
+```sh
+opkg status kmod-udptunnel4
+opkg status kmod-udptunnel6
+lsmod | grep -E 'wireguard|udp_tunnel'
+find /lib/modules/$(uname -r) -iname '*wireguard*' -o -iname '*udp_tunnel*'
+```
+
+If modinfo is available, also run:
+
+```sh
+modinfo wireguard 2>/dev/null
+```
+
+The exact feed Makefile/source should then be recovered from the GL.iNet SDK or feed index to establish whether its build invokes the kernel's in-tree Kconfig option or compiles an external module. No ABI configuration changes should be made until this is proven.
