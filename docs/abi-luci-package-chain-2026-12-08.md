@@ -268,3 +268,14 @@ Once the exact firmware feed revisions are established, pin those revisions in t
 - Pinned vendor profile: https://github.com/FUjr/gl-infra-builder/blob/54419b12e8cc08116ab8c3138e93de00ccd2afe9/profiles/glinet_ar300m.yml
 - Pinned profile/feed generator: https://github.com/FUjr/gl-infra-builder/blob/54419b12e8cc08116ab8c3138e93de00ccd2afe9/scripts/gen_config.py
 - OpenWrt feed update/install semantics: https://openwrt.org/docs/guide-developer/toolchain/use-buildsystem
+
+
+### Feed provenance instrumentation committed to the active CI branch
+
+The active `ci/gl-ar300m-nand` workflow now has a dedicated step immediately after profile generation and `make defconfig` to write `.feed-provenance.txt`. It records the generated `feeds.conf`, each installed feed's remote URL, resolved Git commit, branch name, and working-tree status. The file is included in the kernel ABI diagnostic artifact.
+
+The OpenWrt build-cache key now includes this feed manifest, so a change in resolved feed revisions selects a distinct cache entry instead of silently reusing kernel/build products from a different feed state. The cache save key was also corrected to match the restore key; previously the save key hashed only the driver Makefile while the restore key hashed additional configuration files, preventing exact-key cache hits.
+
+Implementation commit on `ci/gl-ar300m-nand`: `224ddf33b4fb66ccf5b0aca84d00c91a36e75c12`.
+
+This is provenance/cache hardening only. It does not pin the feeds to an unverified historical revision and does not relax or alter the kernel ABI acceptance gate. The change was committed through the GitHub API; an Actions run for this exact commit has not yet been observed.
