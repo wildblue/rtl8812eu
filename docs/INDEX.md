@@ -23,6 +23,9 @@ Then inspect only the source file, workflow step, or helper script needed for th
 
 ## Active documentation
 
+- [ABI reconstruction findings](abi-reconstruction-2026-12-08.md) — target kernel ABI evidence, missing original `.config.set`, and exact reconstruction path.
+- [Run #73 full log review](abi-run73-log-review-2026-12-08.md) — complete CI log review and vendor SDK ABI metadata probe.
+
 - [Parallel development operating model](parallel-development.md) — active workstreams, isolated branches, scheduling, and integration gates.
 
 | File | Purpose | When to read |
