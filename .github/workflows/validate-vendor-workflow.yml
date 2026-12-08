@@ -1,0 +1,25 @@
+name: Validate vendor SDK workflow syntax
+
+on:
+  push:
+    branches:
+      - work/vendor-sdk
+    paths:
+      - ".github/workflows/build-glinet-sdk-rtl8812eu.yml"
+      - ".github/workflows/validate-vendor-workflow.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Install actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - name: Validate vendor SDK workflow
+        run: "$HOME/go/bin/actionlint" .github/workflows/build-glinet-sdk-rtl8812eu.yml
