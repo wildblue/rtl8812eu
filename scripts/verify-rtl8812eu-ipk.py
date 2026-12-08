@@ -52,15 +52,15 @@ def read_control(ipk_path: Path) -> tuple[dict[str, str], bytes]:
 
 
 def verify_kernel_dependency(depends: str, expected: str) -> None:
-    pattern = re.compile(r"(?:^|,\\s*)kernel\\s*\\(=\\s*" + re.escape(expected) + r"\\s*\\)(?:\\s*,|$)")
+    pattern = re.compile(r"(?:^|,\s*)kernel\s*\(=\s*" + re.escape(expected) + r"\s*\)(?:\s*,|$)")
     if not pattern.search(depends):
         raise ValueError(f"Kernel dependency does not exactly match {expected!r}: {depends!r}")
 
 
 def verify_elf_header(output: str) -> None:
-    elf_class = re.search(r"Class:\\s*(.+)", output)
-    data = re.search(r"Data:\\s*(.+)", output)
-    machine = re.search(r"Machine:\\s*(.+)", output)
+    elf_class = re.search(r"Class:\s*(.+)", output)
+    data = re.search(r"Data:\s*(.+)", output)
+    machine = re.search(r"Machine:\s*(.+)", output)
     if not elf_class or "ELF32" not in elf_class.group(1):
         raise ValueError("Module is not ELF32")
     if not data or "big endian" not in data.group(1).lower():
