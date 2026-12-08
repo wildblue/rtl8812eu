@@ -8,7 +8,7 @@ Keep independent engineering work moving while long-running builds execute. A ru
 
 | Path | GitHub task | Branch | Purpose | Build profile |
 |---|---:|---|---|---|
-| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3) | `ci/gl-ar300m-nand` | Reproduce the exact GL-AR300M NAND kernel ABI (5.10.176 and the router-reported ABI) | Full OpenWrt kernel build; expensive |
+| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3) | `ci/gl-ar300m-nand` | Reproduce the exact GL-AR300M NAND 4.3.31 kernel ABI | Full OpenWrt kernel build; expensive |
 | B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4) | `work/vendor-sdk` | Resolve cfg80211/mac80211 MODPOST dependencies in the pinned GL SDK | SDK compile; independent from A |
 | C — Driver/package audit | [#5](https://github.com/wildblue/rtl8812eu/issues/5) | Read-only until a justified patch is identified | Source provenance, Linux 5.10 APIs, USB IDs, package metadata and runtime assumptions | Static review and focused tests |
 | D — Artifact verification | [#7](https://github.com/wildblue/rtl8812eu/issues/7) | `work/package-verification` | Independent package, ELF, ABI, vermagic and checksum verification | Fast unit/CI checks; no kernel build |
