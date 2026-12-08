@@ -227,21 +227,6 @@ jobs:
             ];
             if (failed.length) lines.push("- Failed step(s):\n" + failed.map(name => "  - " + name).join("\n"));
             await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: 1, body: lines.join("\n")});
- "$MAC80211_SOURCE_CACHE/Makefile"
-          grep -q 'define KernelPackage/cfg80211' "$MAC80211_SOURCE_CACHE/Makefile"
-          mkdir -p "$SDK_ROOT/package/kernel"
-          rm -rf "$SDK_ROOT/package/kernel/mac80211"
-          cp -a "$MAC80211_SOURCE_CACHE" "$SDK_ROOT/package/kernel/mac80211"
-          echo "Injected OpenWrt $OPENWRT_REVISION mac80211 package (backports 5.15.92-1)"
-          find "$SDK_ROOT/package/kernel/mac80211" -maxdepth 2 -type f | wc -l
-
-      - name: Save pinned OpenWrt mac80211 source cache
-        if: always() && steps.mac80211_source.outcome == 'success' && steps.mac80211_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/openwrt-mac80211-src
-          key: openwrt-mac80211-${{ env.OPENWRT_REVISION }}
-
       - name: Prepare and compile driver package
         shell: bash
         env:
