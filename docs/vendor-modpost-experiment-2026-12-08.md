@@ -10,7 +10,7 @@ Branch: `work/vendor-modpost-dec08`
 
 ## Active validation
 
-Run [48080976023](https://github.com/wildblue/rtl8812eu/actions/runs/48080976023), commit `bc3ea15f60c41899a7580bb699a0a1ffed042ebd`, is in progress. At the latest check, setup and checkout completed; **Install build dependencies** is active. SDK restore, extraction, backports staging, cfg80211 build, and driver MODPOST have not started yet. No failure is inferred.
+Latest validation is run [48082503953](https://github.com/wildblue/rtl8812eu/actions/runs/48082503953), commit `fdc485afccea8aa1574033a8d790a058af60f6c1`. Setup, checkout, dependency installation, SDK cache restore, SDK checksum verification, extraction, and matching backports staging have completed. **Prepare and compile driver package** is active. Live logs are not yet available; no failure is inferred. This run selects cfg80211 as `y` to satisfy the SDK's earlier bool Kconfig declaration while retaining the staged backports package and standard symvers collection.
 
 ## Prior evidence
 
@@ -26,3 +26,8 @@ The experiment succeeds only if:
 5. the package's control metadata includes the proper `kmod-cfg80211` runtime dependency and exact kernel ABI.
 
 No package will be accepted or published merely because the cfg80211 provider build succeeds. The exact kernel ABI, ELF, vermagic, embedded module, checksums and provenance gates remain in force.
+
+
+## Metadata iterations
+
+Runs [#20](https://github.com/wildblue/rtl8812eu/actions/runs/48080976023), [#21](https://github.com/wildblue/rtl8812eu/actions/runs/48081518853), and [#22](https://github.com/wildblue/rtl8812eu/actions/runs/48082179227) progressively exposed the stale bool/tristate package metadata and earlier bool Kconfig definition. Their exact findings and fixes are recorded in the run-specific notes linked from `docs/INDEX.md`. The active #23 run is the first attempt using the valid `y` selection and source-location diagnostics.
