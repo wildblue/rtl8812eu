@@ -155,3 +155,61 @@ target-mips_24kc_musl/linux-ath79_nand/wireguard-linux-compat-1.0.20220627/src/c
 ## Guardrails
 
 Do not change the required ABI, bypass the strict package dependency, force-install a mismatched module, or treat a matching Linux version alone as proof. Do not assume every LuCI app changes the ABI; trace its dependency chain to actual kernel Kconfig metadata first.
+
+
+## Public GL.iNet source investigation — 2026-12-08
+
+### Exact source release corroborated in GL.iNet's public Buildroot tree
+
+GitHub code search found GL.iNet repository `gl-inet/buildroot-2024` containing:
+
+- `package/wireguard-linux-compat/wireguard-linux-compat.mk`
+- `package/wireguard-linux-compat/Config.in`
+- `package/wireguard-linux-compat/wireguard-linux-compat.hash`
+
+The Makefile declares:
+
+```make
+WIREGUARD_LINUX_COMPAT_VERSION = 1.0.20220627
+WIREGUARD_LINUX_COMPAT_SITE = https://git.zx2c4.com/wireguard-linux-compat/snapshot
+WIREGUARD_LINUX_COMPAT_SOURCE = wireguard-linux-compat-$(WIREGUARD_LINUX_COMPAT_VERSION).tar.xz
+WIREGUARD_LINUX_COMPAT_MODULE_SUBDIRS = src
+```
+
+Its hash file records the upstream tarball SHA-256:
+`362d412693c8fe82de00283435818d5c5def7f15e2433a07a9fe99d0518f63c0`.
+
+This is an exact match for the source version and package name embedded in the user's live `wireguard.ko`. It independently corroborates the source lineage, but this Buildroot recipe is **not yet proven to be the recipe used for the user's OpenWrt 22.03.4 firmware**.
+
+Important limitation: the Buildroot `Config.in` says this compatibility package is only selectable when toolchain kernel headers are older than 5.6, because native WireGuard is available upstream since Linux 5.6. The user's router runs Linux 5.10.176. Therefore this Buildroot recipe cannot simply be assumed to be the exact 5.10 OpenWrt package integration. It is a useful vendor source lead, not proof of the router's Kbuild path.
+
+### Historical GL.iNet NAND ImageBuilder evidence — not the target firmware
+
+The public repository `gl-inet/openwrt-imagebuilder-ar71xx-nand` contains an older ImageBuilder configuration:
+
+- Target is `ar71xx_nand`, architecture `mips_24kc`.
+- Its `.config` selects `CONFIG_LINUX_4_9=y`, so it is not the user's 5.10.176 build.
+- The configuration has `CONFIG_PACKAGE_kmod-wireguard=m`.
+- `images.json` includes `wireguard` in the optional `vpn` package group, while the shown LuCI WireGuard app is not selected in that ImageBuilder config.
+- The ImageBuilder README says `images.json` controls packages embedded into the image.
+
+This is useful historical evidence that GL.iNet treated the kernel module and LuCI integration as separable package choices. It is not evidence of the exact 4.3.31 package selection or kernel ABI.
+
+### OpenWrt feed search status
+
+The public GL.iNet organization exposes an OpenWrt source repository with branches only through 21.02 in the branch listing inspected, while `gl-feeds` has a `22.03.2` branch. The first-pass recursive tree inspection of that feed branch did not locate a WireGuard path. Further targeted repository/branch searches are required; do not conclude the feed lacks the package from that single tree result.
+
+### Current conclusion
+
+1. The module's embedded strings and GL.iNet's public Buildroot recipe independently agree on `wireguard-linux-compat 1.0.20220627`.
+2. The Buildroot recipe is not the 5.10 OpenWrt package recipe; its toolchain-header constraint is incompatible with directly treating it as such.
+3. The old NAND ImageBuilder config confirms that GL.iNet historically offered WireGuard as a package group and kept its LuCI app separate, but it targets Linux 4.9.
+4. We still need the exact 22.03-era OpenWrt package/feed or retained build output to explain `intree: Y` and whether this module's build integration contributed any ABI-affecting Kconfig symbols.
+5. No change to the candidate kernel config is justified by these leads alone.
+
+Source links:
+- GL.iNet Buildroot recipe: https://github.com/gl-inet/buildroot-2024/blob/1aebc1adc15ebadbc616c597d3f7ee7d05f60160/package/wireguard-linux-compat/wireguard-linux-compat.mk
+- GL.iNet Buildroot Config.in: https://github.com/gl-inet/buildroot-2024/blob/1aebc1adc15ebadbc616c597d3f7ee7d05f60160/package/wireguard-linux-compat/Config.in
+- GL.iNet Buildroot source hash: https://github.com/gl-inet/buildroot-2024/blob/1aebc1adc15ebadbc616c597d3f7ee7d05f60160/package/wireguard-linux-compat/wireguard-linux-compat.hash
+- Historical NAND ImageBuilder config: https://github.com/gl-inet/openwrt-imagebuilder-ar71xx-nand/blob/892db6ae8ffd6c4c5f49598a18fc1656b1609b59/.config
+- Historical NAND ImageBuilder package groups: https://github.com/gl-inet/openwrt-imagebuilder-ar71xx-nand/blob/master/images.json
