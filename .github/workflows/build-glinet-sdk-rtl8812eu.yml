@@ -40,7 +40,7 @@ jobs:
           key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
 
       - name: Restore pinned OpenWrt mac80211 source cache
-        id: mac80211-cache
+        id: mac80211_cache
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/openwrt-mac80211-src
@@ -95,7 +95,7 @@ jobs:
           echo "root=$root" >> "$GITHUB_OUTPUT"
 
       - name: Stage matching OpenWrt mac80211 backports recipe
-        id: mac80211-source
+        id: mac80211_source
         shell: bash
         env:
           SDK_ROOT: ${{ steps.sdk.outputs.root }}
@@ -124,7 +124,7 @@ jobs:
           find "$SDK_ROOT/package/kernel/mac80211" -maxdepth 2 -type f | wc -l
 
       - name: Save pinned OpenWrt mac80211 source cache
-        if: always() && steps.mac80211-source.outcome == 'success' && steps.mac80211-cache.outputs.cache-hit != 'true'
+        if: always() && steps.mac80211_source.outcome == 'success' && steps.mac80211_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/openwrt-mac80211-src
@@ -255,7 +255,7 @@ jobs:
           find "$SDK_ROOT/package/kernel/mac80211" -maxdepth 2 -type f | wc -l
 
       - name: Save pinned OpenWrt mac80211 source cache
-        if: always() && steps.mac80211-source.outcome == 'success' && steps.mac80211-cache.outputs.cache-hit != 'true'
+        if: always() && steps.mac80211_source.outcome == 'success' && steps.mac80211_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/openwrt-mac80211-src
