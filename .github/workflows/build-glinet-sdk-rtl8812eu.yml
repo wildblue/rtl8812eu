@@ -24,6 +24,7 @@ jobs:
       SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
       SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
       EXPECTED_KERNEL: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
+      OPENWRT_REVISION: 38ccc4768719c4a5f67e04383a299e17b6b825cb
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
@@ -37,6 +38,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
           key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
+
+      - name: Restore pinned OpenWrt mac80211 source cache
+        id: mac80211-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/openwrt-mac80211-src
+          key: openwrt-mac80211-${{ env.OPENWRT_REVISION }}
 
       - name: Download and verify vendor SDK
         id: verify
@@ -82,7 +90,161 @@ jobs:
             echo "Backports files:"
             find "$root/staging_dir" -type f \( -path '*/mac80211/*' -o -path '*/mac80211-backport/*' -o -name mac80211.symvers \) -print | head -100
           } | tee "$RUNNER_TEMP/sdk-environment.txt"
+          grep -nE 'PKG_SYMVERS_DIR|collect_module_symvers|KBUILD_EXTRA_SYMBOLS' "$root/include/kernel.mk" | tee -a "$RUNNER_TEMP/sdk-environment.txt"
+          grep -q 'collect_module_symvers' "$root/include/kernel.mk"
           echo "root=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Stage matching OpenWrt mac80211 backports recipe
+        id: mac80211-source
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+          MAC80211_SOURCE_CACHE: ${{ runner.temp }}/openwrt-mac80211-src
+        run: |
+          set -euo pipefail
+          if [ ! -s "$MAC80211_SOURCE_CACHE/Makefile" ]; then
+            rm -rf "$RUNNER_TEMP/openwrt-source"
+            git init "$RUNNER_TEMP/openwrt-source"
+            git -C "$RUNNER_TEMP/openwrt-source" remote add origin https://github.com/openwrt/openwrt.git
+            git -C "$RUNNER_TEMP/openwrt-source" sparse-checkout init --cone
+            git -C "$RUNNER_TEMP/openwrt-source" sparse-checkout set package/kernel/mac80211
+            git -C "$RUNNER_TEMP/openwrt-source" fetch --depth 1 --filter=blob:none origin "$OPENWRT_REVISION"
+            git -C "$RUNNER_TEMP/openwrt-source" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/openwrt-source" rev-parse HEAD)" = "$OPENWRT_REVISION"
+            mkdir -p "$MAC80211_SOURCE_CACHE"
+            cp -a "$RUNNER_TEMP/openwrt-source/package/kernel/mac80211/." "$MAC80211_SOURCE_CACHE/"
+          fi
+          test -s "$MAC80211_SOURCE_CACHE/Makefile"
+          grep -q '^PKG_VERSION:=5.15.92-1
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$SDK_ROOT/package/rtl8812eu"
+          cp package/rtl8812eu/Makefile "$SDK_ROOT/package/rtl8812eu/Makefile"
+          cd "$SDK_ROOT"
+          # The vendor SDK currently ships duplicate feed declarations. Remove only
+          # byte-identical duplicates; fail with both line numbers if definitions conflict.
+          python3 - <<'PY'
+          from pathlib import Path
+          import shlex
+          p = Path("feeds.conf.default")
+          if p.exists():
+              lines = p.read_text().splitlines()
+              seen = {}
+              kept = []
+              for number, line in enumerate(lines, 1):
+                  fields = shlex.split(line, comments=True)
+                  # The vendor SDK includes feeds.conf.default recursively.
+                  # Remove this self-include so OpenWrt does not register every feed twice.
+                  if fields[:3] == ["src-include", "defaults", "feeds.conf.default"]:
+                      print(f"Removing recursive self-include at line {number}")
+                      continue
+                  if len(fields) < 2 or not fields[0].startswith("src-"):
+                      kept.append(line)
+                      continue
+                  name = fields[1]
+                  if name not in seen:
+                      seen[name] = (number, line)
+                      kept.append(line)
+                  elif seen[name][1] == line:
+                      print(f"Removing identical duplicate feed '{name}' at line {number}; first at line {seen[name][0]}")
+                  else:
+                      first_number, first_line = seen[name]
+                      raise SystemExit(
+                          f"Conflicting feed '{name}': line {first_number}: {first_line!r}; "
+                          f"line {number}: {line!r}"
+                      )
+              p.write_text("\n".join(kept) + "\n")
+          PY
+          echo "=== SDK feed configuration ==="
+          nl -ba feeds.conf.default
+          make defconfig
+          grep -q '^CONFIG_TARGET_ath79=y$' .config
+          grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
+          echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
+          make defconfig
+          grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
+          make -j2 package/rtl8812eu/compile V=s 2>&1 | tee "$RUNNER_TEMP/driver-build.log"
+
+      - name: Verify and stage package
+        if: success()
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+        run: |
+          set -euo pipefail
+          cd "$SDK_ROOT"
+          ipk="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$ipk"
+          tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          module="$(find build_dir -type f -name 8812eu.ko -print -quit)"
+          test -n "$module"
+          readelf -h "$module" | tee "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$ipk" "$module" "$GITHUB_WORKSPACE/output/"
+          cp "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$GITHUB_WORKSPACE/output/"
+          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$GITHUB_WORKSPACE/output/build-info.txt"
+
+      - name: Upload diagnostics and package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glinet-sdk-rtl8812eu-build
+          path: |
+            ${{ runner.temp }}/sdk-archive-info.txt
+            ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/driver-build.log
+            ${{ runner.temp }}/control
+            ${{ runner.temp }}/module-elf.txt
+            ${{ runner.temp }}/module-vermagic.txt
+            output/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Notify build-status feed
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOB_STATUS: ${{ job.status }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        with:
+          script: |
+            const runId = Number(process.env.GITHUB_RUN_ID);
+            const run = (await github.rest.actions.getWorkflowRun({owner: context.repo.owner, repo: context.repo.repo, run_id: runId})).data;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {owner: context.repo.owner, repo: context.repo.repo, run_id: runId, per_page: 100});
+            const failed = jobs.flatMap(job => (job.steps || []).filter(step => step.conclusion === "failure").map(step => job.name + " / " + step.name));
+            const status = process.env.JOB_STATUS;
+            const lines = [
+              "## " + (status === "success" ? "✅" : "❌") + " Vendor SDK RTL8812EU build " + status,
+              "- Branch: \`" + run.head_branch + "\`",
+              "- Commit: \`" + run.head_sha + "\`",
+              "- Run: [#" + run.run_number + "](" + run.html_url + ")",
+              "- SDK cache: " + (process.env.CACHE_HIT === "true" ? "hit" : "miss"),
+              "- SDK SHA-256: \`bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9\`"
+            ];
+            if (failed.length) lines.push("- Failed step(s):\n" + failed.map(name => "  - " + name).join("\n"));
+            await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: 1, body: lines.join("\n")});
+ "$MAC80211_SOURCE_CACHE/Makefile"
+          grep -q 'define KernelPackage/cfg80211' "$MAC80211_SOURCE_CACHE/Makefile"
+          mkdir -p "$SDK_ROOT/package/kernel"
+          rm -rf "$SDK_ROOT/package/kernel/mac80211"
+          cp -a "$MAC80211_SOURCE_CACHE" "$SDK_ROOT/package/kernel/mac80211"
+          echo "Injected OpenWrt $OPENWRT_REVISION mac80211 package (backports 5.15.92-1)"
+          find "$SDK_ROOT/package/kernel/mac80211" -maxdepth 2 -type f | wc -l
+
+      - name: Save pinned OpenWrt mac80211 source cache
+        if: always() && steps.mac80211-source.outcome == 'success' && steps.mac80211-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/openwrt-mac80211-src
+          key: openwrt-mac80211-${{ env.OPENWRT_REVISION }}
 
       - name: Prepare and compile driver package
         shell: bash
