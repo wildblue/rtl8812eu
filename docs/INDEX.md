@@ -23,6 +23,8 @@ Then inspect only the source file, workflow step, or helper script needed for th
 
 ## Active documentation
 
+- [Release verifier hardening](release-verification-hardening-2026-12-08.md) — strict IPK/module/provenance checks and synthetic test status.
+
 | File | Purpose | When to read |
 |---|---|---|
 | [development.md](development.md) | Single current operational handoff and source of truth | Every new development session |
