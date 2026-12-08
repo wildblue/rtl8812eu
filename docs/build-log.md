@@ -1,6 +1,26 @@
 # Build log — current run ledger
 
-_Last reviewed: 2026-12-04 (Europe/Berlin)_
+_Last reviewed: 2026-12-08 (Europe/Berlin)_
+
+## Parallel workstream update — 2026-12-08
+
+### A — full OpenWrt ABI path
+- Run #72 ([48029844153](https://github.com/wildblue/rtl8812eu/actions/runs/48029844153), commit `04108454741ba35b60b508f1dd91a31b84b1b398`) completed and failed at the strict ABI gate after kernel compilation: generated `9d1155fa43593e4e80624b5d3e9933b3`, expected `bcd3946ab03a646ea54610bdb622252d`. The improved diagnostic now compares router enabled entries with the actual `.config.set` ABI input and reports every symbol/value difference.
+- Run #73 ([48035792185](https://github.com/wildblue/rtl8812eu/actions/runs/48035792185), commit `b4f3e81a29488462d3d85814731b4b763c960fd8`) is active on a cold cache. At the latest check it was building OpenWrt host tools and the MIPS toolchain; kernel compilation has not started. No matching prior cache was available, so this run is also intended to seed the corrected cache for subsequent ABI iterations.
+
+### B — vendor SDK / cfg80211 backports
+- Run #10 ([48036072251](https://github.com/wildblue/rtl8812eu/actions/runs/48036072251), commit `4c7c26999f501539c9f900437ebf289813fc48d8`) failed before MODPOST because the stripped SDK has no `mac80211` or `kmod-cfg80211` package definition; the new symvers guard correctly stopped the build.
+- The workflow now stages `package/kernel/mac80211` and its patches from pinned OpenWrt revision `38ccc4768719c4a5f67e04383a299e17b6b825cb` (backports `5.15.92-1`). The vendor SDK's `include/kernel.mk` exposes the `collect_module_symvers` hook. Actionlint validation passed in [run 48037985557](https://github.com/wildblue/rtl8812eu/actions/runs/48037985557).
+- Runs #15 ([48037834111](https://github.com/wildblue/rtl8812eu/actions/runs/48037834111), commit `a6e28e3f379c6bcc81b093d09b41a91c99899501`) and #16 ([48037985608](https://github.com/wildblue/rtl8812eu/actions/runs/48037985608), commit `60db42597d2649c502627d13990a4e688b3e4034`) are still active. #15 began before duplicate workflow steps were removed and is not authoritative. #16 uses the cleaned workflow but currently exposes stale SDK package metadata (`kmod-cfg80211` bool/tristate conflict) and an inherited selection that builds many unrelated kmods. The next controlled change is to regenerate `tmp/.config-package.in` / `tmp/.packageinfo`, clear inherited package/all-kmods selections, explicitly select cfg80211 and RTL8812EU, and omit cfg80211's optional userspace runtime dependencies from the temporary symvers-only recipe. Do not start another expensive SDK run until these two active runs finish.
+
+### C — driver/source audit
+- Remains read-only. No speculative driver-source change has been made; continue checking Linux 5.10 API compatibility and USB IDs independently of the builds.
+
+### D — package artifact verification
+- The independent verifier passed 11 unit tests in [run 48038108313](https://github.com/wildblue/rtl8812eu/actions/runs/48038108313), commit `db9e5e18dec23268e893ebd1b5d81e18756aecd8`.
+- Draft [PR #8](https://github.com/wildblue/rtl8812eu/pull/8) targets `ci/gl-ar300m-nand` and adds the verifier plus negative tests. It has not been merged and has not yet been run against a real driver IPK.
+
+**Overall:** no compatible IPK has been produced or accepted. The strict ABI, MODPOST, architecture, endianness, vermagic, package-control and embedded-module checks remain mandatory.
 
 ## Runs #66 and #67 — vendor profile restored; ABI mismatch persists
 
