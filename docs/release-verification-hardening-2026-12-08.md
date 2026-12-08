@@ -17,8 +17,8 @@ The verifier fails closed and never installs a package or suppresses MODPOST err
 
 ## Test result
 
-The isolated test workflow passed in [run 48082032130](https://github.com/wildblue/rtl8812eu/actions/runs/48082032130), commit `8f3d7ab5b42ee17b0d9d7926b927db75996a53cf`:
-- 18 unit tests passed.
+The isolated test workflow passed in [run 48082854644](https://github.com/wildblue/rtl8812eu/actions/runs/48082854644), commit `d4c69254c7734a3ac45c8a5e8a75a7c2ebdb7446`:
+- 19 unit tests passed.
 - Negative cases cover wrong package version/architecture/ABI, duplicate control metadata, ELF64/little-endian/non-MIPS, missing/duplicate module payload, vermagic mismatch despite the correct kernel release, missing required dependencies/USB aliases, and invalid provenance commit/URL/checksum.
 
 ## Remaining release qualification
