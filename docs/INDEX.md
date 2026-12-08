@@ -23,6 +23,8 @@ Then inspect only the source file, workflow step, or helper script needed for th
 
 ## Active documentation
 
+- [RTL8812EU Linux 5.10/MIPS audit](driver-compatibility-audit-2026-12-08.md) — source/recipe review and compatibility evidence from the vendor SDK object build.
+
 - [Parallel development operating model](parallel-development.md) — active workstreams, isolated branches, scheduling, and integration gates.
 
 | File | Purpose | When to read |
