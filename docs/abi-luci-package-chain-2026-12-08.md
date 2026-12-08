@@ -213,3 +213,58 @@ Source links:
 - GL.iNet Buildroot source hash: https://github.com/gl-inet/buildroot-2024/blob/1aebc1adc15ebadbc616c597d3f7ee7d05f60160/package/wireguard-linux-compat/wireguard-linux-compat.hash
 - Historical NAND ImageBuilder config: https://github.com/gl-inet/openwrt-imagebuilder-ar71xx-nand/blob/892db6ae8ffd6c4c5f49598a18fc1656b1609b59/.config
 - Historical NAND ImageBuilder package groups: https://github.com/gl-inet/openwrt-imagebuilder-ar71xx-nand/blob/master/images.json
+
+
+## Feed update ordering audit — pinned GL infrastructure builder revision
+
+The current public CI workflow was traced against the exact GL infrastructure builder commit it checks out:
+
+- Workflow: `.github/workflows/build-gl-ar300m-nand.yml`
+- Builder: `FUjr/gl-infra-builder@54419b12e8cc08116ab8c3138e93de00ccd2afe9`
+- Builder setup config: `configs/config-22.03.4.yml`
+- Device profile: `profiles/target_ath79_gl-ar300m-nand.yml`
+- Vendor profile: `profiles/glinet_ar300m.yml`
+- Profile generator: `scripts/gen_config.py`
+
+### Actual sequence in this workflow
+
+1. The workflow clones the builder and checks out the pinned builder commit.
+2. It rewrites the builder's OpenWrt config to the workflow's pinned OpenWrt revision and runs `python3 setup.py -c configs/config-gl-ar300m-match.yml`.
+3. In this builder revision, `setup.py` resets the OpenWrt checkout to the configured OpenWrt revision and copies the builder's scripts, patches and profile symlinks. It does **not** update or install package feeds.
+4. The workflow then copies the AR300M profile, removes only the vendor profile's private `feeds` key, and calls `scripts/gen_config.py target_ath79_gl-ar300m-nand ar300m-kernel-only`.
+5. The target profile still declares two feeds:
+   - `gl_feed_common`: GL feed branch `common`
+   - `gl_feeds_22_03`: GL feed branch `22.03.2`
+6. In this exact `gen_config.py`, the normal path deletes old `feeds/` and `package/feeds`, merges the device profiles, deletes/recreates `feeds.conf`, runs `scripts/feeds setup`, then `scripts/feeds update`, and runs `scripts/feeds install -a -f -p <feed>` for each selected feed. Only after those feed operations does it write the device-derived top-level `.config` and run `make defconfig`.
+7. The workflow adds its driver package selection and then runs `make defconfig` again after importing the installed firmware package inventory and seeding the kernel configuration.
+
+**Answer to the original question:** yes, the feed update/install happens after the device profile has been selected and merged, but before the final `make defconfig` and kernel ABI calculation. It is not a later hidden update performed by `make menuconfig` in this workflow; it is an explicit step inside the profile generator.
+
+### Are feed Git hashes pinned in the device-specific configuration?
+
+Not in the current AR300M profile. Its two feed entries specify branch names, not immutable Git commit IDs. The builder's profile generator does support a `revision` field and translates it into a revision-qualified feed source in `feeds.conf`, but the current device profile uses `branch` instead.
+
+The OpenWrt source revision is pinned separately by the builder config/workflow. That does not pin the GL package feeds. The feed checkouts are therefore resolved from the named branch when `scripts/feeds update` runs. Because the generator first removes the old feed checkout directories, a previously cached feed checkout cannot preserve an earlier commit in this path.
+
+The vendor `glinet_ar300m.yml` profile also contains a private GitLab feed, but the workflow removes that profile's `feeds` key before profile generation. This removal occurs before `gen_config.py` builds `feeds.conf`; it does not remove the two public feeds inherited from the target profile. The vendor package selections and diffconfig are retained.
+
+### ABI significance and limits
+
+A feed commit is not itself included in the kernel ABI hash. Its effect is indirect: the selected feed's package Makefiles and metadata are installed into the OpenWrt tree, and package metadata can contribute kernel Kconfig requirements to `.config.override`, then `.config.set`, then `.vermagic`.
+
+This makes unpinned feed revisions a real reproducibility gap and a plausible source of different package metadata. It does **not** yet prove that feed movement caused the current ABI mismatch. The previous historical check found candidate feed revisions around the 4.3.31 firmware build, but not the exact release lock. Do not silently substitute those candidates as authoritative pins.
+
+### Required workflow hardening
+
+Before another expensive kernel build, record the exact contents of `feeds.conf` and the commit SHA, remote URL, and working-tree status for every installed feed after profile generation. Preserve that manifest with the ABI diagnostics. Then compare the observed commits with any recoverable 4.3.31 release manifest.
+
+Once the exact firmware feed revisions are established, pin those revisions in the device profile using the builder's supported `revision` field. Until then, retain the current strict ABI gate and treat feed pinning as a reproducibility fix, not as a presumed ABI fix.
+
+### Source references
+
+- Workflow under audit: https://github.com/wildblue/rtl8812eu/blob/ci/gl-ar300m-nand/.github/workflows/build-gl-ar300m-nand.yml
+- Pinned builder setup: https://github.com/FUjr/gl-infra-builder/blob/54419b12e8cc08116ab8c3138e93de00ccd2afe9/setup.py
+- Pinned device profile: https://github.com/FUjr/gl-infra-builder/blob/54419b12e8cc08116ab8c3138e93de00ccd2afe9/profiles/target_ath79_gl-ar300m-nand.yml
+- Pinned vendor profile: https://github.com/FUjr/gl-infra-builder/blob/54419b12e8cc08116ab8c3138e93de00ccd2afe9/profiles/glinet_ar300m.yml
+- Pinned profile/feed generator: https://github.com/FUjr/gl-infra-builder/blob/54419b12e8cc08116ab8c3138e93de00ccd2afe9/scripts/gen_config.py
+- OpenWrt feed update/install semantics: https://openwrt.org/docs/guide-developer/toolchain/use-buildsystem
