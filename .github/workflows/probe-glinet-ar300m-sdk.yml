@@ -1,0 +1,189 @@
+name: Probe GL.iNet AR300M vendor SDK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  inspect-vendor-sdk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
+      SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
+      EXPECTED_ABI: bcd3946ab03a646ea54610bdb622252d
+      SDK_CACHE_FILE: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+    steps:
+      - name: Prepare diagnostic workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vendor-sdk" "$(dirname "$SDK_CACHE_FILE")"
+          printf 'SDK URL: %s\nExpected SHA-256: %s\nExpected kernel ABI: %s\n' \
+            "$SDK_URL" "$SDK_SHA256" "$EXPECTED_ABI" \
+            > "$RUNNER_TEMP/vendor-sdk/probe-context.txt"
+
+      # Cache the immutable, checksum-pinned SDK archive. The cache key changes
+      # only when the vendor archive fingerprint changes, not on every commit.
+      - name: Restore vendor SDK archive cache
+        id: sdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+          key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
+
+      - name: Download and verify vendor SDK
+        id: sdk-verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -s "$SDK_CACHE_FILE" ]; then
+            echo "Using cached SDK archive"
+          else
+            echo "SDK cache miss; downloading vendor archive"
+            curl --fail --location --retry 3 --retry-delay 3 \
+              "$SDK_URL" -o "$SDK_CACHE_FILE"
+          fi
+          echo "$SDK_SHA256  $SDK_CACHE_FILE" | sha256sum --check -
+          stat -c 'SDK archive size: %s bytes' "$SDK_CACHE_FILE" \
+            | tee "$RUNNER_TEMP/vendor-sdk/archive-info.txt"
+          cp "$SDK_CACHE_FILE" "$RUNNER_TEMP/vendor-sdk/sdk-ar300m-4.3.6.tar.xz"
+
+      # Save immediately after checksum verification, so later extraction or
+      # metadata-report failures do not force another large SDK download.
+      - name: Save verified vendor SDK archive cache
+        if: always() && steps.sdk-verify.outcome == 'success' && steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+          key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
+
+      - name: Extract and inspect kernel build metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/vendor-sdk"
+          mkdir -p extracted
+          tar -tJf sdk-ar300m-4.3.6.tar.xz > sdk-file-list.txt
+          grep -E '(^|/)(Module.symvers|kernel.release|\.vermagic|\.config\.set|\.config\.target|\.config\.override|\.config)$|linux-5\.10\.176' \
+            sdk-file-list.txt > kernel-build-file-candidates.txt || true
+          tar -xJf sdk-ar300m-4.3.6.tar.xz -C extracted --no-same-owner
+          find extracted -type f \( \
+            -name Module.symvers -o -name kernel.release -o -name .vermagic \
+            -o -name .config.set -o -name .config.target \
+            -o -name .config.override -o -name .config \
+          \) -print > metadata-files.txt
+          : > metadata-report.txt
+          while IFS= read -r f; do
+            case "$f" in
+              */.vermagic)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                cat "$f" >> metadata-report.txt
+                ;;
+              */kernel.release)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                cat "$f" >> metadata-report.txt
+                ;;
+              */.config.set)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                grep -E '^(CONFIG_TARGET|CONFIG_KERNEL|CONFIG_MODULES|CONFIG_MIPS|CONFIG_ATH79)' "$f" | head -n 120 >> metadata-report.txt || true
+                ACTIVE="$(grep -E '=[ym]$' "$f" | LC_ALL=C sort | md5sum | awk '{print $1}')"
+                printf 'calculated_sorted_active_md5=%s\n' "$ACTIVE" >> metadata-report.txt
+                ;;
+              */.config.target|*/.config.override|*/.config)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                grep -E '^(CONFIG_TARGET|CONFIG_KERNEL|CONFIG_MODULES|CONFIG_MIPS|CONFIG_ATH79)' "$f" | head -n 120 >> metadata-report.txt || true
+                ;;
+              */Module.symvers)
+                printf '\n### %s\n' "$f" >> metadata-report.txt
+                printf 'lines=%s\n' "$(wc -l < "$f")" >> metadata-report.txt
+                ;;
+            esac
+          done < metadata-files.txt
+          {
+            echo "Archive members: $(wc -l < sdk-file-list.txt)"
+            echo "Metadata file count: $(wc -l < metadata-files.txt)"
+            echo "Expected ABI: $EXPECTED_ABI"
+            echo "Candidate ABI files:"
+            find extracted -type f \( -name .vermagic -o -name .config.set \) -print
+            echo
+            cat metadata-report.txt
+          } | tee "$RUNNER_TEMP/vendor-sdk/inspection-summary.txt"
+
+      - name: Upload vendor SDK inspection diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glinet-ar300m-sdk-4.3.6-inspection
+          path: |
+            ${{ runner.temp }}/vendor-sdk/probe-context.txt
+            ${{ runner.temp }}/vendor-sdk/archive-info.txt
+            ${{ runner.temp }}/vendor-sdk/sdk-file-list.txt
+            ${{ runner.temp }}/vendor-sdk/kernel-build-file-candidates.txt
+            ${{ runner.temp }}/vendor-sdk/metadata-files.txt
+            ${{ runner.temp }}/vendor-sdk/metadata-report.txt
+            ${{ runner.temp }}/vendor-sdk/inspection-summary.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+      # Mirror the main build workflow: issue #1 is the durable status feed.
+      # Include the terminal conclusion, run URL, commit, cache result and failed
+      # step names so the result can be triaged without opening the Actions UI.
+      - name: Notify ChatGPT build-status feed
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOB_STATUS: ${{ job.status }}
+          SDK_CACHE_HIT: ${{ steps.sdk-cache.outputs.cache-hit }}
+          SDK_SHA256: ${{ env.SDK_SHA256 }}
+        with:
+          script: |
+            const runId = Number(process.env.GITHUB_RUN_ID);
+            const runResponse = await github.rest.actions.getWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: runId
+            });
+            const run = runResponse.data;
+            const jobs = await github.paginate(
+              github.rest.actions.listJobsForWorkflowRun,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: runId,
+                per_page: 100
+              }
+            );
+            const failed = jobs.flatMap(job =>
+              (job.steps || [])
+                .filter(step => step.conclusion === "failure")
+                .map(step => `${job.name} / ${step.name}`)
+            );
+            const conclusion = process.env.JOB_STATUS;
+            const icon = conclusion === "success" ? "✅" : conclusion === "cancelled" ? "⚠️" : "❌";
+            const lines = [
+              `## ${icon} Vendor SDK probe ${conclusion}`,
+              `- Workflow: ${run.name}`,
+              `- Branch: \`${run.head_branch}\``,
+              `- Commit: \`${run.head_sha}\``,
+              `- Run: [#${run.run_number}](${run.html_url})`,
+              `- Finished: ${run.updated_at}`,
+              `- SDK cache: ${process.env.SDK_CACHE_HIT === "true" ? "hit" : "miss"}`,
+              `- SDK fingerprint: \`${process.env.SDK_SHA256 || "bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9"}\``
+            ];
+            if (failed.length) {
+              lines.push("- Failed step(s):");
+              for (const step of failed) lines.push(`  - ${step}`);
+            } else if (conclusion !== "success") {
+              lines.push("- No individual failed step was returned by the Actions API.");
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: lines.join("\n")
+            });
