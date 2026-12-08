@@ -7,6 +7,10 @@ PKG_NAME:=rtl8812eu
 PKG_VERSION:=5.15.0.1
 PKG_RELEASE:=1
 
+# Build cfg80211/backports first so its Module.symvers is collected and passed
+# to this external module through OpenWrt's KERNEL_MAKE_FLAGS.
+PKG_BUILD_DEPENDS:=mac80211
+
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/wildblue/rtl8812eu.git
 PKG_SOURCE_VERSION:=28078dffec12d709906b0ea14108545287530ab4
@@ -16,7 +20,7 @@ PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz
 define KernelPackage/rtl8812eu
   SUBMENU:=Wireless Drivers
   TITLE:=Realtek RTL8812EU/RTL8822EU USB wireless driver
-  DEPENDS:=@TARGET_ath79 +kmod-usb-core
+  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211
   FILES:=$(PKG_BUILD_DIR)/8812eu.ko
   AUTOLOAD:=$(call AutoProbe,8812eu)
 endef
@@ -37,9 +41,11 @@ define Build/Prepare
 endef
 
 define Build/Compile
-	# Build against the exact vendor 5.10.176 kernel tree and its own exported symbols.
-	# This SDK does not ship the separate OpenWrt mac80211 backports development package.
+	# Build against the exact vendor 5.10.176 kernel tree and the pinned cfg80211
+	# backports exports collected by the OpenWrt mac80211 build dependency.
 	test -s "$(LINUX_DIR)/Module.symvers"
+	test -s "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
+	grep -q 'cfg80211_external_auth_request' "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
