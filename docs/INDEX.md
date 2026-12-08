@@ -28,6 +28,7 @@ Then inspect only the source file, workflow step, or helper script needed for th
 - [Vendor SDK run #19 update](vendor-sdk-run19-update-2026-12-08.md) — last completed build evidence and MODPOST failure.
 - [cfg80211 provider experiment](vendor-modpost-experiment-2026-12-08.md) — isolated workflow and package dependency changes.
 - [Vendor SDK run #20 metadata failure](vendor-sdk-run20-metadata-failure-2026-12-08.md) — stale bool/tristate package metadata diagnosis and correction.
+- [Vendor SDK run #21 metadata rescan](vendor-sdk-run21-metadata-rescan-2026-12-08.md) — regenerated metadata assertion outcome and next diagnostic.
 
 | File | Purpose | When to read |
 |---|---|---|
