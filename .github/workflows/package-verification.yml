@@ -1,0 +1,26 @@
+name: RTL8812EU package verifier tests
+
+on:
+  push:
+    branches:
+      - work/package-verification
+    paths:
+      - "scripts/verify-rtl8812eu-ipk.py"
+      - "tests/**"
+      - ".github/workflows/package-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run verifier unit tests
+        run: python3 -m unittest discover -s tests -v
