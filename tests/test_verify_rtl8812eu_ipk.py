@@ -95,6 +95,7 @@ def make_args(tmp, ipk, module, provenance, **overrides):
         expected_workflow_path=".github/workflows/build-glinet-sdk-rtl8812eu.yml",
         expected_sdk_sha256="a" * 64,
         arch="mips_24kc",
+        required_package_dependency=["kmod-usb-core", "kmod-cfg80211"],
         required_module_dependency=["cfg80211", "usbcore"],
         required_usb_alias=["usb:v0BDAp8812*"],
         readelf="readelf",
@@ -117,9 +118,9 @@ def mocked_tool_results(vermagic=EXPECTED_VERMAGIC, depends="cfg80211,usbcore",
 
 class VerifyIPKTests(unittest.TestCase):
     def prepare(self, tmp, *, version=EXPECTED_VERSION, arch="mips_24kc",
-                extra_control="", module_paths=None, provenance_overrides=None):
+                depends=None, extra_control="", module_paths=None, provenance_overrides=None):
         module_bytes = b"identical module payload"
-        ipk_bytes = make_ipk(module_bytes, version=version, arch=arch,
+        ipk_bytes = make_ipk(module_bytes, version=version, arch=arch, depends=depends,
                              extra_control=extra_control, module_paths=module_paths)
         ipk = Path(tmp) / "driver.ipk"
         module = Path(tmp) / "8812eu.ko"
@@ -160,6 +161,12 @@ class VerifyIPKTests(unittest.TestCase):
             with mock.patch.object(VERIFY.subprocess, "run", side_effect=mocked_tool_results()):
                 with self.assertRaisesRegex(ValueError, "package version"):
                     VERIFY.verify(args)
+
+    def test_rejects_missing_required_package_dependency(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = self.prepare(tmp, depends=f"kernel (= {EXPECTED_KERNEL}), kmod-usb-core")
+            with self.assertRaisesRegex(ValueError, "missing required dependencies"):
+                VERIFY.verify(args)
 
     def test_rejects_wrong_package_architecture(self):
         with tempfile.TemporaryDirectory() as tmp:
