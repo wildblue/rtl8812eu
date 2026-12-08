@@ -1,0 +1,398 @@
+name: Build GL-AR300M NAND RTL8812EU package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/gl-ar300m-nand
+    paths:
+      - ".github/workflows/build-gl-ar300m-nand.yml"
+      - "package/rtl8812eu/**"
+      - "include/**"
+      - "configs/gl-ar300m-nand-kernel.config"
+      - "scripts/import-firmware-package-selections.py"
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      EXPECTED_KERNEL_PACKAGE_VERSION: "5.10.176-1-bcd3946ab03a646ea54610bdb622252d"
+      OPENWRT_REVISION: "38ccc4768719c4a5f67e04383a299e17b6b825cb"
+      GL_INFRA_BUILDER_REVISION: "54419b12e8cc08116ab8c3138e93de00ccd2afe9"
+    steps:
+      - name: Check out driver repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenWrt build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang flex bison g++ gawk gcc-multilib g++-multilib kmod \
+            gettext git libncurses-dev libssl-dev python3-setuptools python3-yaml \
+            rsync squashfs-tools unzip zlib1g-dev file wget curl time
+
+      - name: Prepare matching GL.iNet OpenWrt source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git clone https://github.com/FUjr/gl-infra-builder.git gl-infra-builder
+          cd gl-infra-builder
+          git checkout "$GL_INFRA_BUILDER_REVISION"
+          git config --global user.name "OpenWrt Build Bot"
+          git config --global user.email "openwrt-build-bot@example.invalid"
+          sed "s/^revision:.*/revision: $OPENWRT_REVISION/" \
+            configs/config-22.03.4.yml > configs/config-gl-ar300m-match.yml
+          python3 setup.py -c configs/config-gl-ar300m-match.yml
+
+      - name: Configure GL-AR300M NAND and add the driver package
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          mkdir -p package/rtl8812eu
+          cp "$GITHUB_WORKSPACE/package/rtl8812eu/Makefile" package/rtl8812eu/Makefile
+          # The stock glinet_ar300m function profile adds a private GitLab feed
+          # that is unavailable to public CI and is not needed to compile a kernel module.
+          # Reuse the vendor's actual GL-AR300M function profile, including its
+          # package selections and diffconfig. Remove only its private GitLab feed:
+          # the public CI build must not need credentials, but dropping the whole
+          # profile loses package selections that can affect .config.override/.vermagic.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import yaml
+
+          profiles = Path(os.environ["GITHUB_WORKSPACE"]) / "gl-infra-builder" / "profiles"
+          profile = yaml.safe_load((profiles / "glinet_ar300m.yml").read_text())
+          profile.pop("feeds", None)
+          (profiles / "ar300m-kernel-only.yml").write_text(
+              yaml.safe_dump(profile, sort_keys=False)
+          )
+          PY
+          PROFILES="$GITHUB_WORKSPACE/gl-infra-builder/profiles" \
+            ./scripts/gen_config.py target_ath79_gl-ar300m-nand ar300m-kernel-only
+          grep -q '^CONFIG_TARGET_ath79=y$' .config
+          grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
+          grep -q '^CONFIG_TARGET_ath79_nand_DEVICE_glinet_gl-ar300m-nand=y$' .config
+          # gl-ar300m-nand-kernel.config is a complete Linux kernel .config
+          # captured from the target firmware, not an OpenWrt top-level .config
+          # fragment. Do not concatenate it here: kernel-config integration must
+          # happen in the Linux kernel build directory, not this package config.
+
+          # Recover all installed package selections from the exact firmware image.
+          FIRMWARE_DIR="$RUNNER_TEMP/gl-ar300m-firmware"
+          ROOTFS_DIR="$RUNNER_TEMP/gl-ar300m-rootfs"
+          mkdir -p "$FIRMWARE_DIR"
+          FIRMWARE_ARCHIVE="$GITHUB_WORKSPACE/tmp/ar300m-4.3.31_release1-484-1124-1795455077.tar"
+          echo "Checking supplied firmware archive integrity"
+          echo "7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b  $FIRMWARE_ARCHIVE" | sha256sum -c -
+          # The vendor TAR stores members below a versioned top-level directory.
+          # Extract the archive tree, then locate CONTROL and the SquashFS image.
+          tar -xf "$FIRMWARE_ARCHIVE" -C "$FIRMWARE_DIR"
+          CONTROL_FILE="$(find "$FIRMWARE_DIR" -type f -name CONTROL -print -quit)"
+          ROOT_IMAGE="$(find "$FIRMWARE_DIR" -type f \( -name root -o -name root.squashfs -o -name rootfs.squashfs \) -print -quit)"
+          test -n "$CONTROL_FILE"
+          test -n "$ROOT_IMAGE"
+          grep -q "^BOARD=glinet_gl-ar300m-nand$" "$CONTROL_FILE"
+          # The firmware contains /dev/console. Extract into a disposable runner-temp
+          # directory with sudo so SquashFS can recreate device nodes without failing.
+          # This avoids relying on -no-dev, which Ubuntu 22.04's squashfs-tools lacks.
+          sudo unsquashfs -f -d "$ROOTFS_DIR" "$ROOT_IMAGE"
+          sudo chown -R "$(id -u):$(id -g)" "$ROOTFS_DIR"
+          STATUS_FILE="$(find "$ROOTFS_DIR" -path "*/usr/lib/opkg/status" -type f -print -quit)"
+          test -n "$STATUS_FILE"
+          python3 "$GITHUB_WORKSPACE/scripts/import-firmware-package-selections.py" "$STATUS_FILE" .config "$RUNNER_TEMP/gl-ar300m-installed-packages.txt"
+          echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
+          # Do not set CONFIG_ALL_KMODS: it selects every kernel-module package,
+          # including kmod-wireguard, and changes the target kernel ABI. The exact
+          # installed package inventory above is the package-selection source.
+          make defconfig
+          # OpenWrt's include/target.mk adds TOPDIR/env/kernel-config as the
+          # final kernel Kconfig input when this file exists. Use that supported
+          # hook to seed the kernel build from the router's captured full .config.
+          # The package-derived .config.override is still merged afterwards.
+          mkdir -p env
+          if ! cmp -s "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" env/kernel-config 2>/dev/null; then
+            cp "$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config" env/kernel-config
+            echo "Updated kernel Kconfig seed"
+          else
+            echo "Kernel Kconfig seed unchanged; preserving cached build timestamps"
+          fi
+          test -s env/kernel-config
+          echo "Seeded kernel Kconfig from captured router config via env/kernel-config"
+          grep -E '^(CONFIG_ALL_KMODS|CONFIG_ALL|CONFIG_ALL_NONSHARED)=' .config || true
+          echo "Installed firmware package count: $(wc -l < "$RUNNER_TEMP/gl-ar300m-installed-packages.txt")"
+          echo "Retained selected package count: $(grep -c "^CONFIG_PACKAGE_.*=y$" .config || true)"
+
+      # Reuse the expensive OpenWrt build products across workflow runs.
+      # The cache is scoped to the exact OpenWrt/GL builder revisions and driver
+      # package recipe. A changed recipe gets a new cache key but may restore the
+      # compatible toolchain/kernel cache through the restore prefix.
+      - name: Restore OpenWrt build cache
+        id: openwrt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/env/kernel-config
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile', 'configs/gl-ar300m-nand-kernel.config', 'scripts/import-firmware-package-selections.py') }}
+          restore-keys: |
+            ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-
+
+      - name: Build OpenWrt host tools and MIPS toolchain
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          # Cached directories make these install targets incremental.
+          make -j2 tools/install V=s
+          make -j2 toolchain/install V=s
+          test -x staging_dir/host/bin/m4
+          test -x staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc
+
+      - name: Compile the matching OpenWrt kernel
+        id: kernel
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          make -j2 target/linux/compile V=s
+          # Mark the kernel build complete before the strict ABI gate below. The
+          # build cache must still be saved when the ABI gate correctly rejects
+          # a kernel built from a non-matching configuration.
+          echo "compiled=true" >> "$GITHUB_OUTPUT"
+          # Compare the final Kconfig-normalized result with the router's captured
+          # /proc/config.gz export. This is diagnostic only: OpenWrt's ABI hash is
+          # calculated from .config.set below, not from this final .config.
+          REFERENCE_CONFIG="$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config"
+          EFFECTIVE_CONFIG="build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config"
+          test -s "$REFERENCE_CONFIG"
+          test -s "$EFFECTIVE_CONFIG"
+          KERNEL_CONFIG_SET="build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.set"
+          python3 - "$REFERENCE_CONFIG" "$EFFECTIVE_CONFIG" "$KERNEL_CONFIG_SET" "$RUNNER_TEMP/kernel-config-comparison.txt" <<'PY'
+          import hashlib
+          import re
+          import sys
+
+          def read_config(path):
+              result = {}
+              with open(path, encoding="utf-8", errors="replace") as stream:
+                  for raw in stream:
+                      line = raw.rstrip("\n")
+                      match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", line)
+                      if match:
+                          result[match.group(1)] = match.group(2)
+                          continue
+                      match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", line)
+                      if match:
+                          result[match.group(1)] = "n"
+              return result
+
+          reference = read_config(sys.argv[1])
+          effective = read_config(sys.argv[2])
+          kernel_set = read_config(sys.argv[3])
+          names = sorted(set(reference) | set(effective))
+          differences = [(name, reference.get(name, "<absent>"), effective.get(name, "<absent>"))
+                         for name in names if reference.get(name) != effective.get(name)]
+          reference_enabled = sorted(
+              f"{name}={value}" for name, value in reference.items() if value in ("y", "m")
+          )
+          set_enabled = sorted(
+              f"{name}={value}" for name, value in kernel_set.items() if value in ("y", "m")
+          )
+          reference_hash = hashlib.md5(("\n".join(reference_enabled) + "\n").encode()).hexdigest()
+          set_hash = hashlib.md5(("\n".join(set_enabled) + "\n").encode()).hexdigest()
+          reference_map = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in reference_enabled}
+          set_map = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in set_enabled}
+          active_names = sorted(set(reference_map) | set(set_map))
+          abi_differences = [
+              (name, reference_map.get(name, "<not enabled>"), set_map.get(name, "<not enabled>"))
+              for name in active_names if reference_map.get(name) != set_map.get(name)
+          ]
+
+          report = [
+              "Router runtime .config versus CI final normalized .config",
+              f"Reference symbols: {len(reference)}; enabled y/m: {len(reference_enabled)}",
+              f"CI symbols: {len(effective)}; enabled y/m: {sum(v in ('y', 'm') for v in effective.values())}",
+              f"Different/missing final .config values: {len(differences)}",
+              "",
+              "CROSS-LEVEL DIAGNOSTIC ONLY: router runtime .config vs CI .config.set (not equivalent ABI inputs; router .config.set unavailable)",
+              f"Router runtime .config enabled entries: {len(reference_enabled)}",
+              f"CI .config.set enabled entries: {len(set_enabled)}",
+              f"Router runtime .config sorted-active MD5 (not ABI): {reference_hash}",
+              f"CI .config.set sorted-active MD5 (candidate ABI): {set_hash}",
+              f"Cross-level symbol differences (diagnostic only): {len(abi_differences)}",
+              "",
+              "SYMBOL | ROUTER RUNTIME .config | CI .config.set",
+          ]
+          report.extend(f"{name} | {before} | {after}" for name, before, after in abi_differences)
+          report.extend(["", "FINAL CONFIG SYMBOL | ROUTER | CI"])
+          report.extend(f"{name} | {before} | {after}" for name, before, after in differences)
+          with open(sys.argv[4], "w", encoding="utf-8") as stream:
+              stream.write("\n".join(report) + "\n")
+          print("\n".join(report))
+          PY
+          # OpenWrt derives the kernel package ABI from the MD5 of sorted
+          # CONFIG_* entries enabled as =y or =m in .config.set (not .config).
+          # Stop here unless it exactly matches the real router's kernel ABI.
+          VERMAGIC_FILE="$(find build_dir -type f -path '*/linux-5.10.176/.vermagic' -print -quit)"
+          test -n "$VERMAGIC_FILE"
+          ACTUAL_VERMAGIC="$(tr -d '\r\n' < "$VERMAGIC_FILE")"
+          EXPECTED_VERMAGIC="${EXPECTED_KERNEL_PACKAGE_VERSION##*-}"
+          if [ "$ACTUAL_VERMAGIC" != "$EXPECTED_VERMAGIC" ]; then
+            echo "::error::Kernel config ABI mismatch: expected $EXPECTED_VERMAGIC, got $ACTUAL_VERMAGIC"
+            exit 1
+          fi
+          echo "Kernel config ABI verified: $ACTUAL_VERMAGIC"
+
+      # Keep the actual OpenWrt ABI inputs when the strict comparison fails.
+      - name: Upload kernel ABI diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gl-ar300m-kernel-abi-diagnostics
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/.config
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.set
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.target
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.override
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.vermagic
+            ${{ runner.temp }}/kernel-config-comparison.txt
+            ${{ runner.temp }}/gl-ar300m-installed-packages.txt
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+      # Save the completed kernel/toolchain cache before the driver build.
+      # Thus even a later driver/MODPOST failure does not waste the kernel build.
+      - name: Save OpenWrt build cache
+        if: always() && steps.kernel.outputs.compiled == 'true' && steps.openwrt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/dl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/staging_dir/target-mips_24kc_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+
+      - name: Compile RTL8812EU module
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          make -j2 package/rtl8812eu/compile V=s
+
+      - name: Verify kernel ABI, module architecture and vermagic
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          IPK="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$IPK"
+          # OpenWrt 22.03 ipkg-build emits a gzip-compressed tar containing
+          # debian-binary, data.tar.gz and control.tar.gz (not a Debian ar archive).
+          test "$(tar -xzOf "$IPK" ./debian-binary)" = "2.0"
+          tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          if ! grep -Eq "kernel \\(=[[:space:]]*$EXPECTED_KERNEL_PACKAGE_VERSION\\)" "$RUNNER_TEMP/control"; then
+            echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
+            cat "$RUNNER_TEMP/control"
+            exit 1
+          fi
+          MODULE="$(find build_dir -type f -name '8812eu.ko' -print -quit)"
+          test -n "$MODULE"
+          readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          modinfo -F vermagic "$MODULE" | tee "$RUNNER_TEMP/vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/vermagic.txt"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$IPK" "$GITHUB_WORKSPACE/output/"
+          cp "$MODULE" "$GITHUB_WORKSPACE/output/8812eu.ko"
+          printf '%s\n' \
+            "Device: GL.iNet GL-AR300M NAND" \
+            "Target: ath79/nand" \
+            "Architecture: mips_24kc" \
+            "Endianness: big-endian" \
+            "OpenWrt revision: $OPENWRT_REVISION" \
+            "Kernel package: $EXPECTED_KERNEL_PACKAGE_VERSION" \
+            "Driver source: wildblue/rtl8812eu@$GITHUB_SHA" \
+            "Module: 8812eu.ko" > "$GITHUB_WORKSPACE/output/build-info.txt"
+
+      - name: Upload verified package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl8812eu-gl-ar300m-nand
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+
+      # Always report the terminal outcome to issue #1. This is in the build
+      # workflow itself so it works on the development branch without merging
+      # a separate workflow_run listener into the repository's default branch.
+      - name: Notify ChatGPT build-status feed
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOB_STATUS: ${{ job.status }}
+        with:
+          script: |
+            const runId = Number(process.env.GITHUB_RUN_ID);
+            const runResponse = await github.rest.actions.getWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: runId
+            });
+            const run = runResponse.data;
+            const jobs = await github.paginate(
+              github.rest.actions.listJobsForWorkflowRun,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: runId,
+                per_page: 100
+              }
+            );
+            const failed = jobs.flatMap(job =>
+              (job.steps || [])
+                .filter(step => step.conclusion === "failure")
+                .map(step => `${job.name} / ${step.name}`)
+            );
+            const conclusion = process.env.JOB_STATUS;
+            const icon = conclusion === "success" ? "✅" : "❌";
+            const lines = [
+              `## ${icon} Build ${conclusion}`,
+              `- Workflow: ${run.name}`,
+              `- Branch: \`${run.head_branch}\``,
+              `- Commit: \`${run.head_sha}\``,
+              `- Run: [#${run.run_number}](${run.html_url})`,
+              `- Finished: ${run.updated_at}`
+            ];
+            if (failed.length) {
+              lines.push("- Failed step(s):");
+              for (const step of failed) lines.push(`  - ${step}`);
+            } else if (conclusion !== "success") {
+              lines.push("- No individual failed step was returned by the Actions API.");
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: lines.join("\n")
+            });
