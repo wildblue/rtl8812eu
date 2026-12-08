@@ -115,6 +115,15 @@ def parse_dependencies(value: str) -> set[str]:
     return {item.strip() for item in value.split(",") if item.strip()}
 
 
+def parse_package_dependencies(value: str) -> set[str]:
+    names = set()
+    for item in value.split(","):
+        match = re.match(r"\\s*([A-Za-z0-9+_.-]+)", item)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
 def verify_provenance(
     provenance_path: Path,
     args: argparse.Namespace,
@@ -194,6 +203,11 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     if fields["Architecture"] != args.arch:
         raise ValueError(f"Wrong package architecture: {fields['Architecture']!r}; expected {args.arch!r}")
     verify_kernel_dependency(fields["Depends"], args.expected_kernel)
+    package_dependencies = parse_package_dependencies(fields["Depends"])
+    required_package_dependencies = set(args.required_package_dependency or [])
+    missing_package_dependencies = required_package_dependencies - package_dependencies
+    if missing_package_dependencies:
+        raise ValueError("Package is missing required dependencies: " + ", ".join(sorted(missing_package_dependencies)))
 
     with tarfile.open(fileobj=io.BytesIO(data_bytes), mode="r:gz") as data_tar:
         module_members = [
@@ -248,6 +262,7 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
         "package_version": fields["Version"],
         "architecture": fields["Architecture"],
         "package_dependencies": fields["Depends"],
+        "package_dependency_names": sorted(package_dependencies),
         "kernel_dependency": args.expected_kernel,
         "module": module.name,
         "module_vermagic": vermagic,
@@ -272,6 +287,7 @@ def main() -> int:
     parser.add_argument("--expected-workflow-path", required=True)
     parser.add_argument("--expected-sdk-sha256", required=True)
     parser.add_argument("--arch", default="mips_24kc")
+    parser.add_argument("--required-package-dependency", action="append", default=["kmod-usb-core", "kmod-cfg80211"])
     parser.add_argument("--required-module-dependency", action="append", default=[])
     parser.add_argument("--required-usb-alias", action="append", default=[])
     parser.add_argument("--readelf", default="readelf")
