@@ -118,7 +118,7 @@ def parse_dependencies(value: str) -> set[str]:
 def parse_package_dependencies(value: str) -> set[str]:
     names = set()
     for item in value.split(","):
-        match = re.match(r"\\s*([A-Za-z0-9+_.-]+)", item)
+        match = re.match(r"\s*([A-Za-z0-9+_.-]+)", item)
         if match:
             names.add(match.group(1))
     return names
