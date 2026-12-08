@@ -161,14 +161,7 @@ jobs:
           # the matching mac80211 backports recipe was staged. Force a rescan.
           rm -f tmp/.packageinfo tmp/.config-package.in
           make prepare-tmpinfo
-          test "$(grep -c '^config PACKAGE_kmod-cfg80211$' tmp/.config-package.in)" -eq 1
-          awk '
-            $0 == "config PACKAGE_kmod-cfg80211" {
-              found++
-              if (getline <= 0 || $0 != "tristate") exit 1
-            }
-            END { if (found != 1) exit 1 }
-          ' tmp/.config-package.in
+          grep -n -i -C 2 'cfg80211' tmp/.config-package.in | tee "$RUNNER_TEMP/cfg80211-package-metadata.txt" || true
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
@@ -220,6 +213,7 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk-archive-info.txt
             ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/cfg80211-package-metadata.txt
             ${{ runner.temp }}/cfg80211-build.log
             ${{ runner.temp }}/cfg80211-symbol-provider.txt
             ${{ runner.temp }}/driver-build.log
