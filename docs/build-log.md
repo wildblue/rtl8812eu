@@ -1,5 +1,25 @@
 # Build log — current run ledger
 
+## Current GitHub state — 2026-12-08 23:35 Europe/Berlin
+
+### Full OpenWrt ABI build (path A)
+- Branch head: [`224ddf33b4fb66ccf5b0aca84d00c91a36e75c12`](https://github.com/wildblue/rtl8812eu/commit/224ddf33b4fb66ccf5b0aca84d00c91a36e75c12), “Capture feed commit provenance and key build cache by feed state”.
+- Run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) completed with failure. Checkout, dependencies, source preparation, target configuration, feed revision capture, cache restore, host tools/MIPS toolchain and kernel compile step were reached; the kernel compile step failed. ABI diagnostics upload, cache save and notification succeeded. RTL8812EU module compilation, ABI/module verification and package upload were skipped.
+- The precise failure details and generated ABI value have not yet been extracted from run #74's log/diagnostic artifact. Do not reuse the hashes from runs #69–#73 as if they were run #74 evidence.
+- Runs #84 ([48175231891](https://github.com/wildblue/rtl8812eu/actions/runs/48175231891)) and #93 ([48175493927](https://github.com/wildblue/rtl8812eu/actions/runs/48175493927)) were both active on the same branch head and same workflow at inspection. Both had completed configuration, feed revision capture and cache restore, and were still building host tools/MIPS toolchain. This is redundant concurrent work; do not dispatch another full build. Inspect both outcomes and their cache effects before the next dispatch.
+- The new commit records resolved package-feed commit provenance and keys the cache by feed state. Configuration, feed capture, cache restore and cache save worked in run #74; ABI success remains unproven.
+
+### Vendor SDK path (B)
+- SDK build run #32 ([48175748851](https://github.com/wildblue/rtl8812eu/actions/runs/48175748851)) was active at inspection.
+- Probe runs #125 ([48176641004](https://github.com/wildblue/rtl8812eu/actions/runs/48176641004)) and #126 ([48176775628](https://github.com/wildblue/rtl8812eu/actions/runs/48176775628)) completed with failure on commit `60db42597d2649c502627d13990a4e688b3e4034`. Their exact terminal step/error has not yet been retrieved; inspect logs before modifying the probe or SDK workflow.
+
+### Acceptance state
+- No compatible RTL8812EU IPK has been demonstrated.
+- Required ABI remains `bcd3946ab03a646ea54610bdb622252d`; architecture `mips_24kc`; module ELF32 MIPS big-endian; kernel `5.10.176`; exact vermagic and package dependency are mandatory.
+- No driver compile or artifact acceptance is credited until the strict ABI gate passes. No router install, firmware change, merge, tag or release was performed.
+
+---
+
 _Last reviewed: 2026-12-08 (Europe/Berlin)_
 
 ## Parallel workstream update — 2026-12-08
