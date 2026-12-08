@@ -180,7 +180,7 @@ jobs:
               result = {}
               with open(path, encoding="utf-8", errors="replace") as stream:
                   for raw in stream:
-                      line = raw.rstrip("\\n")
+                      line = raw.rstrip("\n")
                       match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", line)
                       if match:
                           result[match.group(1)] = match.group(2)
@@ -202,8 +202,8 @@ jobs:
           set_enabled = sorted(
               f"{name}={value}" for name, value in kernel_set.items() if value in ("y", "m")
           )
-          reference_hash = hashlib.md5(("\\n".join(reference_enabled) + "\\n").encode()).hexdigest()
-          set_hash = hashlib.md5(("\\n".join(set_enabled) + "\\n").encode()).hexdigest()
+          reference_hash = hashlib.md5(("\n".join(reference_enabled) + "\n").encode()).hexdigest()
+          set_hash = hashlib.md5(("\n".join(set_enabled) + "\n").encode()).hexdigest()
           reference_map = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in reference_enabled}
           set_map = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in set_enabled}
           active_names = sorted(set(reference_map) | set(set_map))
@@ -231,8 +231,8 @@ jobs:
           report.extend(["", "FINAL CONFIG SYMBOL | ROUTER | CI"])
           report.extend(f"{name} | {before} | {after}" for name, before, after in differences)
           with open(sys.argv[4], "w", encoding="utf-8") as stream:
-              stream.write("\\n".join(report) + "\\n")
-          print("\\n".join(report))
+              stream.write("\n".join(report) + "\n")
+          print("\n".join(report))
           PY
           # OpenWrt derives the kernel package ABI from the MD5 of sorted
           # CONFIG_* entries enabled as =y or =m in .config.set (not .config).
