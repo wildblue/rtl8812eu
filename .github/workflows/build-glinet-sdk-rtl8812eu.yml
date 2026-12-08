@@ -39,13 +39,6 @@ jobs:
           path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
           key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
 
-      - name: Restore pinned OpenWrt mac80211 source cache
-        id: mac80211_cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/openwrt-mac80211-src
-          key: openwrt-mac80211-${{ env.OPENWRT_REVISION }}
-
       - name: Download and verify vendor SDK
         id: verify
         shell: bash
@@ -99,36 +92,24 @@ jobs:
         shell: bash
         env:
           SDK_ROOT: ${{ steps.sdk.outputs.root }}
-          MAC80211_SOURCE_CACHE: ${{ runner.temp }}/openwrt-mac80211-src
         run: |
           set -euo pipefail
-          if [ ! -s "$MAC80211_SOURCE_CACHE/Makefile" ]; then
-            rm -rf "$RUNNER_TEMP/openwrt-source"
-            git init "$RUNNER_TEMP/openwrt-source"
-            git -C "$RUNNER_TEMP/openwrt-source" remote add origin https://github.com/openwrt/openwrt.git
-            git -C "$RUNNER_TEMP/openwrt-source" sparse-checkout init --cone
-            git -C "$RUNNER_TEMP/openwrt-source" sparse-checkout set package/kernel/mac80211
-            git -C "$RUNNER_TEMP/openwrt-source" fetch --depth 1 --filter=blob:none origin "$OPENWRT_REVISION"
-            git -C "$RUNNER_TEMP/openwrt-source" checkout --detach FETCH_HEAD
-            test "$(git -C "$RUNNER_TEMP/openwrt-source" rev-parse HEAD)" = "$OPENWRT_REVISION"
-            mkdir -p "$MAC80211_SOURCE_CACHE"
-            cp -a "$RUNNER_TEMP/openwrt-source/package/kernel/mac80211/." "$MAC80211_SOURCE_CACHE/"
-          fi
-          test -s "$MAC80211_SOURCE_CACHE/Makefile"
-          grep -Fq 'PKG_VERSION:=5.15.92-1' "$MAC80211_SOURCE_CACHE/Makefile"
-          grep -q 'define KernelPackage/cfg80211' "$MAC80211_SOURCE_CACHE/Makefile"
+          rm -rf "$RUNNER_TEMP/openwrt-source"
+          git init "$RUNNER_TEMP/openwrt-source"
+          git -C "$RUNNER_TEMP/openwrt-source" remote add origin https://github.com/openwrt/openwrt.git
+          git -C "$RUNNER_TEMP/openwrt-source" sparse-checkout init --cone
+          git -C "$RUNNER_TEMP/openwrt-source" sparse-checkout set package/kernel/mac80211
+          git -C "$RUNNER_TEMP/openwrt-source" fetch --depth 1 --filter=blob:none origin "$OPENWRT_REVISION"
+          git -C "$RUNNER_TEMP/openwrt-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/openwrt-source" rev-parse HEAD)" = "$OPENWRT_REVISION"
+          test -s "$RUNNER_TEMP/openwrt-source/package/kernel/mac80211/Makefile"
+          grep -Fq 'PKG_VERSION:=5.15.92-1' "$RUNNER_TEMP/openwrt-source/package/kernel/mac80211/Makefile"
+          grep -q 'define KernelPackage/cfg80211' "$RUNNER_TEMP/openwrt-source/package/kernel/mac80211/Makefile"
           mkdir -p "$SDK_ROOT/package/kernel"
           rm -rf "$SDK_ROOT/package/kernel/mac80211"
-          cp -a "$MAC80211_SOURCE_CACHE" "$SDK_ROOT/package/kernel/mac80211"
+          cp -a "$RUNNER_TEMP/openwrt-source/package/kernel/mac80211" "$SDK_ROOT/package/kernel/mac80211"
           echo "Injected OpenWrt $OPENWRT_REVISION mac80211 package (backports 5.15.92-1)"
           find "$SDK_ROOT/package/kernel/mac80211" -maxdepth 2 -type f | wc -l
-
-      - name: Save pinned OpenWrt mac80211 source cache
-        if: always() && steps.mac80211_source.outcome == 'success' && steps.mac80211_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/openwrt-mac80211-src
-          key: openwrt-mac80211-${{ env.OPENWRT_REVISION }}
 
       - name: Prepare and compile driver package
         shell: bash
