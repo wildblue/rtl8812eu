@@ -162,13 +162,14 @@ jobs:
           rm -f tmp/.packageinfo tmp/.config-package.in
           make prepare-tmpinfo
           grep -n -i -C 2 'cfg80211' tmp/.config-package.in | tee "$RUNNER_TEMP/cfg80211-package-metadata.txt" || true
+          grep -R -n -B 2 -A 3 --include='*.in' --include='Config.in' 'config PACKAGE_kmod-cfg80211' Config.in tmp target package include 2>/dev/null | tee "$RUNNER_TEMP/cfg80211-kconfig-definitions.txt" || true
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
-          echo 'CONFIG_PACKAGE_kmod-cfg80211=m' >> .config
+          echo 'CONFIG_PACKAGE_kmod-cfg80211=y' >> .config
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
-          grep -q '^CONFIG_PACKAGE_kmod-cfg80211=m$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-cfg80211=y$' .config
           grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
           make -j2 package/kernel/mac80211/compile V=s 2>&1 | tee "$RUNNER_TEMP/cfg80211-build.log"
           kernel="$(find "$SDK_ROOT/build_dir" -type d -path '*/linux-ath79_nand/linux-5.10.176' -print -quit)"
@@ -214,6 +215,7 @@ jobs:
             ${{ runner.temp }}/sdk-archive-info.txt
             ${{ runner.temp }}/sdk-environment.txt
             ${{ runner.temp }}/cfg80211-package-metadata.txt
+            ${{ runner.temp }}/cfg80211-kconfig-definitions.txt
             ${{ runner.temp }}/cfg80211-build.log
             ${{ runner.temp }}/cfg80211-symbol-provider.txt
             ${{ runner.temp }}/driver-build.log
