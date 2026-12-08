@@ -1,6 +1,6 @@
 # Development handoff — GL-AR300M NAND RTL8812EU
 
-_Last verified: 2026-12-08 (Europe/Berlin)_
+_Last verified: 2026-12-08 23:35 Europe/Berlin; GitHub branch head checked at 224ddf33b4fb66ccf5b0aca84d00c91a36e75c12._
 
 > Operational source of truth for the next session. Keep this concise; chronological run evidence belongs in [build-log.md](build-log.md).
 
@@ -40,18 +40,19 @@ See [parallel-development.md](parallel-development.md) for the operating model, 
 
 | Path | Issue / branch | Current state | Next independent action |
 |---|---|---|---|
-| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3), `ci/gl-ar300m-nand` | Latest authoritative full OpenWrt run #73 completed and failed at the strict ABI guard: generated `9d1155fa43593e4e80624b5d3e9933b3`, expected `bcd3946ab03a646ea54610bdb622252d`. No driver compile or IPK verification occurred. | Inspect the next run's corrected `.config.set` report; identify why the generated ABI input diverges before starting another expensive kernel build. |
-| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), `work/vendor-sdk` | Two SDK runs (#15/#16) are active. The pinned SDK archive is verified and the exact OpenWrt `package/kernel/mac80211` recipe (backports 5.15.92-1) is staged. Actionlint passes on the workflow. | After current runs finish, clear stale package metadata, disable inherited all-kmods selections, select only cfg80211/RTL8812EU, and verify `mac80211.symvers`. |
+| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3), `ci/gl-ar300m-nand` | Run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) failed at kernel compilation after toolchain success; ABI diagnostic upload and cache save succeeded. Two duplicate full builds on the same commit are now active: #84 ([48175231891](https://github.com/wildblue/rtl8812eu/actions/runs/48175231891)) and #93 ([48175493927](https://github.com/wildblue/rtl8812eu/actions/runs/48175493927)). Both are still in host-tools/MIPS-toolchain step at last check. | Inspect #74's uploaded ABI diagnostic first. Do not start another full build; compare the two active runs and avoid duplicating work. |
+| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), `work/vendor-sdk` | SDK build run #32 ([48175748851](https://github.com/wildblue/rtl8812eu/actions/runs/48175748851)) is active. Probe runs #125/#126 ([48176641004](https://github.com/wildblue/rtl8812eu/actions/runs/48176641004), [48176775628](https://github.com/wildblue/rtl8812eu/actions/runs/48176775628)) failed on commit `60db4259…`; exact terminal cause not yet recorded in this handoff. | Inspect run #32 after completion and inspect the probe failure logs before changing the SDK recipe. |
 | C — Driver/source audit | [#5](https://github.com/wildblue/rtl8812eu/issues/5) | Read-only audit; no speculative source patch. | Continue checking Linux 5.10 API compatibility, USB IDs and runtime assumptions; change source only with evidence. |
-| D — Artifact verifier | [#7](https://github.com/wildblue/rtl8812eu/issues/7), `work/package-verification` | 11 tests pass. Draft [PR #8](https://github.com/wildblue/rtl8812eu/pull/8) adds strict IPK/module verification; no real IPK has been tested yet. | Keep the verifier isolated; wire it into the authoritative build after review and once a real candidate IPK exists. |
+| D — Artifact verifier | [#7](https://github.com/wildblue/rtl8812eu/issues/7), `work/package-verification` | Draft [PR #8](https://github.com/wildblue/rtl8812eu/pull/8) adds strict IPK/module verification; 11 unit tests passed previously. No real IPK has been tested. | Keep verifier isolated; integrate after review and once a real candidate IPK exists. |
 
 ## 3. Current technical findings
 
 ### Full OpenWrt path (A)
-- Run #73 ([48035792185](https://github.com/wildblue/rtl8812eu/actions/runs/48035792185)) completed kernel compilation but failed the strict ABI check: generated `9d1155fa43593e4e80624b5d3e9933b3`, expected `bcd3946ab03a646ea54610bdb622252d`. The failure is at `Compile the matching OpenWrt kernel`; driver/package steps were not reached. The final normalized kernel `.config` differs from the captured router config in only three entries (compiler text, `CONFIG_NF_CONNTRACK_CHAIN_EVENTS`, `CONFIG_SHORTCUT_FE`), but those three display differences do not explain the much broader `.config.set` hash mismatch by themselves.
-- Its final normalized kernel config is close to the router capture, but that does not prove ABI equality: OpenWrt hashes sorted active `=y/m` entries from `.config.set`, not the final normalized `.config`.
-- The corrected diagnostics now compare the actual ABI input and report symbol/value differences. Run #73 is a cold-cache build intended to seed the revised cache and produce the clearer report.
-- The two router-only options `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y` and `CONFIG_SHORTCUT_FE=y` already appear in CI's pre-normalization `.config.set`; re-adding them is not a justified fix.
+- Current branch head: `224ddf33b4fb66ccf5b0aca84d00c91a36e75c12`, commit message “Capture feed commit provenance and key build cache by feed state” (2026-12-08 15:46:39Z).
+- Latest completed full build: run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) passed checkout, dependency installation, source preparation, configuration, feed-revision capture, cache restore, host tools/toolchain and kernel compilation setup; the kernel compile step failed. ABI diagnostics uploaded and cache save succeeded; driver compile, verification and package upload were skipped. The exact generated ABI and symbol delta must be read from its diagnostic artifact/log before diagnosing the failure.
+- Two full builds for the same branch head are concurrently active: run #84 ([48175231891](https://github.com/wildblue/rtl8812eu/actions/runs/48175231891)) and run #93 ([48175493927](https://github.com/wildblue/rtl8812eu/actions/runs/48175493927)). At last inspection both were still in “Build OpenWrt host tools and MIPS toolchain”; kernel compilation had not started. This duplicates expensive work and must not be repeated.
+- Recent workflow change records resolved feed commit provenance and keys the build cache by feed state. Run #74 shows cache restore and cache save steps succeeded, but does not prove ABI compatibility.
+- The strict acceptance ABI remains `bcd3946ab03a646ea54610bdb622252d`. Do not infer the run #74 hash from earlier runs; inspect its own diagnostics.
 
 ### Vendor SDK path (B)
 - The checksum-pinned GL.iNet AR300M SDK 4.3.6 archive has SHA-256 `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`. Its public glbuilder manifest declares the same kernel ABI and `base-files` revision string as the target, making it a strong candidate, but it is not proven identical to the 4.3.31 build after later vendor updates.
@@ -62,7 +63,7 @@ See [parallel-development.md](parallel-development.md) for the operating model, 
 
 ### Artifact verifier path (D)
 - Draft PR #8 contains the independent IPK parser and tests for package identity, ABI dependency, ELF class/machine/endianness, vermagic and embedded-module identity.
-- It has passed 11 unit tests in [run 48038108313](https://github.com/wildblue/rtl8812eu/actions/runs/48038108313). It has not yet verified a real driver IPK.
+- It previously passed 11 unit tests in [run 48038108313](https://github.com/wildblue/rtl8812eu/actions/runs/48038108313). It has not yet verified a real driver IPK.
 
 ## 4. Build and repository references
 
