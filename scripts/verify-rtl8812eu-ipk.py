@@ -76,6 +76,8 @@ def verify(args: argparse.Namespace) -> dict[str, object]:
         raise ValueError("Both the IPK and standalone module must exist")
 
     fields, data_bytes = read_control(ipk)
+    if fields.get("Package") != "kmod-rtl8812eu":
+        raise ValueError(f"Wrong package name: {fields.get('Package')!r}")
     if fields.get("Architecture") != args.arch:
         raise ValueError(f"Wrong package architecture: {fields.get('Architecture')!r}; expected {args.arch!r}")
     verify_kernel_dependency(fields.get("Depends", ""), args.expected_kernel)
