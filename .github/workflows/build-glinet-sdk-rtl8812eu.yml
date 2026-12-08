@@ -1,0 +1,201 @@
+name: Build RTL8812EU with GL.iNet AR300M vendor SDK
+# Manual rerun trigger: 2026-12-06; build configuration unchanged.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/gl-ar300m-nand
+    paths:
+      - ".github/workflows/build-glinet-sdk-rtl8812eu.yml"
+      - "package/rtl8812eu/**"
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
+      SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
+      EXPECTED_KERNEL: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 rsync unzip zlib1g-dev file wget curl
+
+      - name: Restore vendor SDK cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+          key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
+
+      - name: Download and verify vendor SDK
+        id: verify
+        shell: bash
+        env:
+          SDK_CACHE_FILE: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$SDK_CACHE_FILE")"
+          if [ ! -s "$SDK_CACHE_FILE" ]; then
+            curl --fail --location --retry 3 --retry-delay 3 "$SDK_URL" -o "$SDK_CACHE_FILE"
+          fi
+          echo "$SDK_SHA256  $SDK_CACHE_FILE" | sha256sum --check -
+          stat -c 'SDK bytes: %s' "$SDK_CACHE_FILE" | tee "$RUNNER_TEMP/sdk-archive-info.txt"
+
+      - name: Save verified SDK cache
+        if: always() && steps.verify.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+          key: glinet-ar300m-sdk-${{ env.SDK_SHA256 }}
+
+      - name: Extract and validate vendor SDK
+        id: sdk
+        shell: bash
+        env:
+          SDK_CACHE_FILE: ${{ runner.temp }}/glinet-sdk-cache/sdk-ar300m-4.3.6.tar.xz
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sdk"
+          tar -xJf "$SDK_CACHE_FILE" -C "$RUNNER_TEMP/sdk"
+          root="$RUNNER_TEMP/sdk/openwrt-sdk-ath79-nand_gcc-11.2.0_musl.Linux-x86_64"
+          kernel="$(find "$root/build_dir" -type d -path '*/linux-ath79_nand/linux-5.10.176' -print -quit)"
+          test -f "$root/Makefile"
+          test -s "$kernel/Module.symvers"
+          test -s "$kernel/.config"
+          test -x "$root/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin/mips-openwrt-linux-musl-gcc"
+          {
+            echo "SDK root: $root"
+            echo "Kernel build: $kernel"
+            echo "Kernel release: $(cat "$kernel/include/config/kernel.release")"
+            echo "Module.symvers lines: $(wc -l < "$kernel/Module.symvers")"
+            echo "Backports files:"
+            find "$root/staging_dir" -type f \( -path '*/mac80211/*' -o -path '*/mac80211-backport/*' -o -name mac80211.symvers \) -print | head -100
+          } | tee "$RUNNER_TEMP/sdk-environment.txt"
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare and compile driver package
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$SDK_ROOT/package/rtl8812eu"
+          cp package/rtl8812eu/Makefile "$SDK_ROOT/package/rtl8812eu/Makefile"
+          cd "$SDK_ROOT"
+          # The vendor SDK currently ships duplicate feed declarations. Remove only
+          # byte-identical duplicates; fail with both line numbers if definitions conflict.
+          python3 - <<'PY'
+          from pathlib import Path
+          import shlex
+          p = Path("feeds.conf.default")
+          if p.exists():
+              lines = p.read_text().splitlines()
+              seen = {}
+              kept = []
+              for number, line in enumerate(lines, 1):
+                  fields = shlex.split(line, comments=True)
+                  # The vendor SDK includes feeds.conf.default recursively.
+                  # Remove this self-include so OpenWrt does not register every feed twice.
+                  if fields[:3] == ["src-include", "defaults", "feeds.conf.default"]:
+                      print(f"Removing recursive self-include at line {number}")
+                      continue
+                  if len(fields) < 2 or not fields[0].startswith("src-"):
+                      kept.append(line)
+                      continue
+                  name = fields[1]
+                  if name not in seen:
+                      seen[name] = (number, line)
+                      kept.append(line)
+                  elif seen[name][1] == line:
+                      print(f"Removing identical duplicate feed '{name}' at line {number}; first at line {seen[name][0]}")
+                  else:
+                      first_number, first_line = seen[name]
+                      raise SystemExit(
+                          f"Conflicting feed '{name}': line {first_number}: {first_line!r}; "
+                          f"line {number}: {line!r}"
+                      )
+              p.write_text("\n".join(kept) + "\n")
+          PY
+          echo "=== SDK feed configuration ==="
+          nl -ba feeds.conf.default
+          make defconfig
+          grep -q '^CONFIG_TARGET_ath79=y$' .config
+          grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
+          echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
+          make defconfig
+          grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
+          make -j2 package/rtl8812eu/compile V=s 2>&1 | tee "$RUNNER_TEMP/driver-build.log"
+
+      - name: Verify and stage package
+        if: success()
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+        run: |
+          set -euo pipefail
+          cd "$SDK_ROOT"
+          ipk="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$ipk"
+          tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          module="$(find build_dir -type f -name 8812eu.ko -print -quit)"
+          test -n "$module"
+          readelf -h "$module" | tee "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$ipk" "$module" "$GITHUB_WORKSPACE/output/"
+          cp "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$GITHUB_WORKSPACE/output/"
+          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$GITHUB_WORKSPACE/output/build-info.txt"
+
+      - name: Upload diagnostics and package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glinet-sdk-rtl8812eu-build
+          path: |
+            ${{ runner.temp }}/sdk-archive-info.txt
+            ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/driver-build.log
+            ${{ runner.temp }}/control
+            ${{ runner.temp }}/module-elf.txt
+            ${{ runner.temp }}/module-vermagic.txt
+            output/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Notify build-status feed
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOB_STATUS: ${{ job.status }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        with:
+          script: |
+            const runId = Number(process.env.GITHUB_RUN_ID);
+            const run = (await github.rest.actions.getWorkflowRun({owner: context.repo.owner, repo: context.repo.repo, run_id: runId})).data;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {owner: context.repo.owner, repo: context.repo.repo, run_id: runId, per_page: 100});
+            const failed = jobs.flatMap(job => (job.steps || []).filter(step => step.conclusion === "failure").map(step => job.name + " / " + step.name));
+            const status = process.env.JOB_STATUS;
+            const lines = [
+              "## " + (status === "success" ? "✅" : "❌") + " Vendor SDK RTL8812EU build " + status,
+              "- Branch: \`" + run.head_branch + "\`",
+              "- Commit: \`" + run.head_sha + "\`",
+              "- Run: [#" + run.run_number + "](" + run.html_url + ")",
+              "- SDK cache: " + (process.env.CACHE_HIT === "true" ? "hit" : "miss"),
+              "- SDK SHA-256: \`bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9\`"
+            ];
+            if (failed.length) lines.push("- Failed step(s):\n" + failed.map(name => "  - " + name).join("\n"));
+            await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: 1, body: lines.join("\n")});
