@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - ci/gl-ar300m-nand
+      - work/vendor-sdk
     paths:
       - ".github/workflows/build-glinet-sdk-rtl8812eu.yml"
       - "package/rtl8812eu/**"
