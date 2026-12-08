@@ -23,6 +23,8 @@ Then inspect only the source file, workflow step, or helper script needed for th
 
 ## Active documentation
 
+- [Parallel development operating model](parallel-development.md) — active workstreams, isolated branches, scheduling, and integration gates.
+
 | File | Purpose | When to read |
 |---|---|---|
 | [development.md](development.md) | Single current operational handoff and source of truth | Every new development session |
