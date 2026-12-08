@@ -201,6 +201,7 @@ jobs:
           test -n "$symvers"
           test -s "$symvers"
           cp "$symvers" "$RUNNER_TEMP/mac80211.symvers"
+          mkdir -p "$GITHUB_WORKSPACE/output"
           for symbol in cfg80211_external_auth_request cfg80211_rx_mgmt_khz cfg80211_mgmt_tx_status wiphy_new_nm wiphy_register wiphy_unregister; do
             grep -qw "$symbol" "$symvers" || { echo "Required cfg80211 export missing: $symbol" >&2; exit 1; }
           done
