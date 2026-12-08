@@ -45,7 +45,9 @@ define Build/Compile
 	# backports exports collected by the OpenWrt mac80211 build dependency.
 	test -s "$(LINUX_DIR)/Module.symvers"
 	test -s "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
-	grep -q 'cfg80211_external_auth_request' "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers"
+	for symbol in cfg80211_external_auth_request cfg80211_rx_mgmt_khz cfg80211_mgmt_tx_status wiphy_new_nm wiphy_register wiphy_unregister; do \
+		grep -qw "$symbol" "$(KERNEL_BUILD_DIR)/symvers/mac80211.symvers" || { echo "Required cfg80211 export missing: $symbol" >&2; exit 1; }; \
+	done
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
