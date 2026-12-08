@@ -69,7 +69,7 @@ CONFIG_CRYPTO_CHACHA20POLY1305=m
 CONFIG_CRYPTO_BLAKE2S=y
 ```
 
-This is material negative evidence against the standard in-tree WireGuard module being enabled in this captured firmware: the final runtime kernel config does not show `CONFIG_WIREGUARD` enabled, and its Curve25519 dependencies are absent. Shared crypto / UDP tunnel options alone do not establish that the in-tree WireGuard implementation was selected.
+This is material negative evidence against the standard kernel-native WireGuard implementation being enabled in this captured firmware: the final runtime kernel config does not show `CONFIG_WIREGUARD` enabled, and its Curve25519 dependencies are absent. Shared crypto / UDP tunnel options alone do not establish that the native implementation was selected.
 
 ## Live router package and module evidence supplied by the user — 2026-12-08
 
@@ -106,7 +106,7 @@ udp_tunnel    11145 1 wireguard
 wireguard     86708 0
 ```
 
-And the module files are present at:
+The module files are present at:
 
 ```text
 /lib/modules/5.10.176/ip6_udp_tunnel.ko
@@ -114,21 +114,43 @@ And the module files are present at:
 /lib/modules/5.10.176/wireguard.ko
 ```
 
-### Interpretation
+The user then supplied `modinfo wireguard`:
 
-- The vendor's WireGuard module is installed, loaded, and built for the router's exact kernel ABI.
-- Its version format (`5.10.176+1.0.20220627-1`) differs from the standard OpenWrt 22.03.4 ath79 in-tree package version (`5.10.176-1`). This strongly suggests a separately versioned / out-of-tree vendor implementation, but source-level confirmation is still required.
-- The captured `CONFIG_WIREGUARD=n` and absent Curve25519 options are consistent with that out-of-tree explanation.
+```text
+module:   /lib/modules/5.10.176/wireguard.ko
+intree:   Y
+depends:  udp_tunnel,ip6_udp_tunnel
+name:     wireguard
+vermagic: 5.10.176 mod_unload MIPS32_R2 32BIT
+```
+
+The module's embedded strings include:
+
+```text
+WireGuard 1.0.20220627 loaded.
+target-mips_24kc_musl/linux-ath79_nand/wireguard-linux-compat-1.0.20220627/src/peer.c
+target-mips_24kc_musl/linux-ath79_nand/wireguard-linux-compat-1.0.20220627/src/queueing.c
+target-mips_24kc_musl/linux-ath79_nand/wireguard-linux-compat-1.0.20220627/src/receive.c
+target-mips_24kc_musl/linux-ath79_nand/wireguard-linux-compat-1.0.20220627/src/crypto/zinc/chacha20poly1305.c
+```
+
+### Revised interpretation — distinguish source lineage from Kbuild classification
+
+- The embedded source paths identify the source package as `wireguard-linux-compat-1.0.20220627`. The upstream release identifies this as the WireGuard kernel compatibility/backport source. This is strong evidence about the code lineage used to build the module.
+- **Important correction:** `modinfo` reports `intree: Y`. In Linux 5.10's `scripts/mod/modpost.c`, this metadata is emitted when modpost is not processing the module as an external module (`!external_module`). Thus this particular module was marked by the build as an in-tree Kbuild module, or at least passed through a non-external modpost path. The flag must not be ignored.
+- These two observations are not interchangeable: the source lineage is the compat package, while the Kbuild metadata says the module was processed as in-tree. It is therefore too strong to call this simply an ordinary out-of-tree module.
+- `intree: Y` does **not** by itself prove that the standard kernel-native `CONFIG_WIREGUARD` Kconfig option was enabled. The captured config says it was not. The exact vendor package Makefile, Kbuild integration and any kernel patches are needed to explain how the compat source was integrated and why modpost marked it in-tree.
+- The module's vermagic matches the running kernel's release and architecture, and its dependencies match the loaded UDP tunnel modules. This verifies compatibility metadata, not the ABI hash's origin.
 - The UDP tunnel dependency packages use the ordinary `5.10.176-1` package version. Their relevant `CONFIG_NET_UDP_TUNNEL=m` option is already present in the captured router config, so they are not currently an unexplained difference between the captured config and CI config.
 - The evidence does **not** show that WireGuard caused the target ABI hash or the CI mismatch. Do not add `CONFIG_WIREGUARD` to the candidate config merely because `wireguard.ko` is installed.
 
 ## Next low-cost tests
 
-1. Recover the exact GL.iNet SDK/feed package recipe and source for `kmod-wireguard`; determine whether it builds an external module or invokes the in-tree Kconfig implementation.
+1. Recover the exact GL.iNet SDK/feed package recipe and source for `kmod-wireguard`; inspect its Makefile, Kbuild invocation, Kconfig fragments and any patches that add the compat source to the kernel build.
 2. Inspect the vendor SDK's `.config.override`, `.config.set`, `.vermagic`, package metadata and package selection fragments, if retained.
 3. Extract the exact package manifest / installed package list from the 4.3.31 NAND firmware and compare the kernel-related package set with the SDK's default profile.
 4. Compare all candidate active Kconfig entries against the CI `.config.set` and compute candidate hashes before starting another expensive kernel compile.
-5. Obtain module build metadata with `modinfo wireguard` if available, or inspect strings / ELF metadata from `/lib/modules/5.10.176/wireguard.ko`; treat these as clues, not substitutes for the package recipe.
+5. The module's embedded source path is already strong source-lineage evidence; use the vendor package recipe to establish precisely how it was built rather than relying on more generic string searches.
 
 ## Guardrails
 
