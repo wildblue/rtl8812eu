@@ -130,6 +130,35 @@ jobs:
           echo "Installed firmware package count: $(wc -l < "$RUNNER_TEMP/gl-ar300m-installed-packages.txt")"
           echo "Retained selected package count: $(grep -c "^CONFIG_PACKAGE_.*=y$" .config || true)"
 
+      # Capture the exact feed state used to produce package metadata and .config.override.
+      # The current vendor profile names branches, so their resolved commits can move.
+      - name: Record resolved package feed revisions
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
+          {
+            echo "OpenWrt revision: $OPENWRT_REVISION"
+            echo "GL infrastructure builder revision: $GL_INFRA_BUILDER_REVISION"
+            echo
+            echo "### feeds.conf"
+            cat feeds.conf
+            for feed_dir in feeds/*; do
+              [ -d "$feed_dir/.git" ] || continue
+              echo
+              echo "### $feed_dir"
+              printf 'remote='
+              git -C "$feed_dir" remote get-url origin
+              printf 'commit='
+              git -C "$feed_dir" rev-parse HEAD
+              printf 'branch='
+              git -C "$feed_dir" branch --show-current
+              echo "status:"
+              git -C "$feed_dir" status --short
+            done
+          } > .feed-provenance.txt
+          cat .feed-provenance.txt
+
       # Reuse the expensive OpenWrt build products across workflow runs.
       # The cache is scoped to the exact OpenWrt/GL builder revisions and driver
       # package recipe. A changed recipe gets a new cache key but may restore the
@@ -147,7 +176,7 @@ jobs:
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
-          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile', 'configs/gl-ar300m-nand-kernel.config', 'scripts/import-firmware-package-selections.py') }}
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile', 'configs/gl-ar300m-nand-kernel.config', 'scripts/import-firmware-package-selections.py', 'gl-infra-builder/openwrt-22.03/openwrt-22.03.4/.feed-provenance.txt') }}
           restore-keys: |
             ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-
 
@@ -272,6 +301,7 @@ jobs:
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.vermagic
             ${{ runner.temp }}/kernel-config-comparison.txt
             ${{ runner.temp }}/gl-ar300m-installed-packages.txt
+            gl-infra-builder/openwrt-22.03/openwrt-22.03.4/.feed-provenance.txt
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 14
@@ -290,7 +320,7 @@ jobs:
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/host
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/toolchain-mips_24kc_gcc-11.2.0_musl
             gl-infra-builder/openwrt-22.03/openwrt-22.03.4/build_dir/target-mips_24kc_musl
-          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile') }}
+          key: ${{ runner.os }}-openwrt-ath79-nand-mips24kc-${{ env.OPENWRT_REVISION }}-${{ env.GL_INFRA_BUILDER_REVISION }}-${{ hashFiles('package/rtl8812eu/Makefile', 'configs/gl-ar300m-nand-kernel.config', 'scripts/import-firmware-package-selections.py', 'gl-infra-builder/openwrt-22.03/openwrt-22.03.4/.feed-provenance.txt') }}
 
       - name: Compile RTL8812EU module
         shell: bash
