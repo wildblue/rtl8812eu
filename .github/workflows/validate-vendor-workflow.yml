@@ -23,3 +23,5 @@ jobs:
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
       - name: Validate vendor SDK workflow
         run: "$HOME/go/bin/actionlint" .github/workflows/build-glinet-sdk-rtl8812eu.yml
+
+# Trigger a fresh actionlint validation against the current vendor SDK workflow.
