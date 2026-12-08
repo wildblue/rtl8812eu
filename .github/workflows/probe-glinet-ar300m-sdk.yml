@@ -2,11 +2,6 @@ name: Probe GL.iNet AR300M vendor SDK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/gl-ar300m-nand
-    paths:
-      - ".github/workflows/probe-glinet-ar300m-sdk.yml"
 
 permissions:
   actions: read
