@@ -6,7 +6,7 @@ _Last verified: 2026-12-07 (Europe/Berlin)_
 
 ## 1. Session startup — read this first
 
-1. Confirm the working branch is `ci/gl-ar300m-nand`. Never work on another branch for this task.
+1. Inspect the active workstream issues and their assigned branches in [parallel-development.md](parallel-development.md). Keep ABI reconstruction on `ci/gl-ar300m-nand`; use isolated workstream branches for vendor SDK and artifact-verification work. Do not mix unrelated changes into the active ABI experiment.
 2. Inspect the latest GitHub Actions run for this branch before making build changes. Retrieve all job-step summaries and the complete log once the run has finished.
 3. Identify the **first terminal/blocking error**. Separate it from warnings that the build continued past.
 4. Read only the relevant workflow, package recipe, config fragment, or helper script for that failure.
@@ -84,14 +84,18 @@ Compilation alone, an uploaded artifact, or matching `uname -r` is not sufficien
 
 ## 6. Operating boundaries
 
-- Work only on `ci/gl-ar300m-nand`.
+- Keep the authoritative ABI build on `ci/gl-ar300m-nand`; independent tasks may use their documented isolated workstream branches. Integrate changes serially after focused validation.
 - Do not alter router firmware or install anything on the router.
 - Never use `--force-depends` or `--force-architecture`.
 - Do not merge, tag, or publish a release.
 - Do not claim a package is ready until the verification contract above passes.
 - Do not ask the user to decide routine engineering details. Ask only when authorization or a genuinely user-specific decision is required.
 
-## 7. Where details belong
+## 7. Parallel development and where details belong
+
+Independent development paths, branch ownership, scheduling rules, and integration gates are defined in [parallel-development.md](parallel-development.md). Do not wait for a long compile when another path can progress without touching its inputs.
+
+
 
 See [INDEX.md](INDEX.md) for the documentation map. [build-log.md](build-log.md) contains the chronological run ledger. The full former development notes and task schedule are retained under [archive/](archive/).
 
