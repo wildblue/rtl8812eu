@@ -170,7 +170,9 @@ jobs:
           EFFECTIVE_CONFIG="build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config"
           test -s "$REFERENCE_CONFIG"
           test -s "$EFFECTIVE_CONFIG"
-          python3 - "$REFERENCE_CONFIG" "$EFFECTIVE_CONFIG" "$RUNNER_TEMP/kernel-config-comparison.txt" <<'PY'
+          KERNEL_CONFIG_SET="build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176/.config.set"
+          python3 - "$REFERENCE_CONFIG" "$EFFECTIVE_CONFIG" "$KERNEL_CONFIG_SET" "$RUNNER_TEMP/kernel-config-comparison.txt" <<'PY'
+          import hashlib
           import re
           import sys
 
@@ -178,7 +180,7 @@ jobs:
               result = {}
               with open(path, encoding="utf-8", errors="replace") as stream:
                   for raw in stream:
-                      line = raw.rstrip("\n")
+                      line = raw.rstrip("\\n")
                       match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", line)
                       if match:
                           result[match.group(1)] = match.group(2)
@@ -190,23 +192,47 @@ jobs:
 
           reference = read_config(sys.argv[1])
           effective = read_config(sys.argv[2])
+          kernel_set = read_config(sys.argv[3])
           names = sorted(set(reference) | set(effective))
           differences = [(name, reference.get(name, "<absent>"), effective.get(name, "<absent>"))
                          for name in names if reference.get(name) != effective.get(name)]
-          ref_enabled = sum(value in ("y", "m") for value in reference.values())
-          ci_enabled = sum(value in ("y", "m") for value in effective.values())
+          reference_enabled = sorted(
+              f"{name}={value}" for name, value in reference.items() if value in ("y", "m")
+          )
+          set_enabled = sorted(
+              f"{name}={value}" for name, value in kernel_set.items() if value in ("y", "m")
+          )
+          reference_hash = hashlib.md5(("\\n".join(reference_enabled) + "\\n").encode()).hexdigest()
+          set_hash = hashlib.md5(("\\n".join(set_enabled) + "\\n").encode()).hexdigest()
+          reference_map = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in reference_enabled}
+          set_map = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in set_enabled}
+          active_names = sorted(set(reference_map) | set(set_map))
+          abi_differences = [
+              (name, reference_map.get(name, "<not enabled>"), set_map.get(name, "<not enabled>"))
+              for name in active_names if reference_map.get(name) != set_map.get(name)
+          ]
+
           report = [
               "Router captured final .config versus CI final normalized .config",
-              f"Reference symbols: {len(reference)}; enabled y/m: {ref_enabled}",
-              f"CI symbols: {len(effective)}; enabled y/m: {ci_enabled}",
-              f"Different/missing symbol values: {len(differences)}",
+              f"Reference symbols: {len(reference)}; enabled y/m: {len(reference_enabled)}",
+              f"CI symbols: {len(effective)}; enabled y/m: {sum(v in ('y', 'm') for v in effective.values())}",
+              f"Different/missing final .config values: {len(differences)}",
               "",
-              "SYMBOL | ROUTER | CI",
+              "ABI INPUT COMPARISON (.config.set enabled entries, sorted exactly as OpenWrt vermagic input)",
+              f"Router reference enabled entries: {len(reference_enabled)}",
+              f"CI .config.set enabled entries: {len(set_enabled)}",
+              f"Router reference MD5: {reference_hash}",
+              f"CI .config.set MD5: {set_hash}",
+              f"ABI input differences: {len(abi_differences)}",
+              "",
+              "ABI SYMBOL | ROUTER | CI .config.set",
           ]
+          report.extend(f"{name} | {before} | {after}" for name, before, after in abi_differences)
+          report.extend(["", "FINAL CONFIG SYMBOL | ROUTER | CI"])
           report.extend(f"{name} | {before} | {after}" for name, before, after in differences)
-          with open(sys.argv[3], "w", encoding="utf-8") as stream:
-              stream.write("\n".join(report) + "\n")
-          print("\n".join(report[:4]))
+          with open(sys.argv[4], "w", encoding="utf-8") as stream:
+              stream.write("\\n".join(report) + "\\n")
+          print("\\n".join(report))
           PY
           # OpenWrt derives the kernel package ABI from the MD5 of sorted
           # CONFIG_* entries enabled as =y or =m in .config.set (not .config).
