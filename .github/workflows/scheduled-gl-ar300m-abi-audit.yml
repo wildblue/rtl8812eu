@@ -6,6 +6,13 @@ on:
   schedule:
     - cron: "15 3 * * 0"
   workflow_dispatch:
+  # Run immediately when this scheduler is changed on the reference branch.
+  # This also bootstraps the first audit without touching driver source.
+  push:
+    branches:
+      - v5.15.0.1
+    paths:
+      - ".github/workflows/scheduled-gl-ar300m-abi-audit.yml"
 
 permissions:
   actions: write
@@ -46,7 +53,7 @@ jobs:
 
             core.summary
               .addHeading("GL-AR300M ABI audit dispatched")
-              .addRaw(`Target ref: ${ref}\n\n`)
+              .addRaw(`Target ref: ${ref}\\n\\n`)
               .addList(results)
-              .addRaw("\nThe three workflows run independently. Their artifacts contain the detailed ABI/configuration evidence and build outcome.")
+              .addRaw("\\nThe three workflows run independently. Their artifacts contain the detailed ABI/configuration evidence and build outcome.")
               .write();
