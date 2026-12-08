@@ -1,0 +1,52 @@
+name: Scheduled GL-AR300M ABI audit
+
+on:
+  # GitHub schedules run from the repository's default branch. This dispatcher
+  # launches the real build workflows on the active development branch.
+  schedule:
+    - cron: "15 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: scheduled-gl-ar300m-abi-audit
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    name: Dispatch independent ABI evidence builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch vendor SDK and source-build ABI probes
+        uses: actions/github-script@v7
+        env:
+          TARGET_REF: work/abi-luci-package-chain-dec08
+        with:
+          script: |
+            const ref = process.env.TARGET_REF;
+            const workflows = [
+              "build-gl-ar300m-nand.yml",
+              "build-glinet-sdk-rtl8812eu.yml",
+              "probe-glinet-ar300m-sdk.yml"
+            ];
+
+            const results = await Promise.all(workflows.map(async workflow_id => {
+              await github.rest.actions.createWorkflowDispatch({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id,
+                ref
+              });
+              core.info(`Dispatched ${workflow_id} on ${ref}`);
+              return workflow_id;
+            }));
+
+            core.summary
+              .addHeading("GL-AR300M ABI audit dispatched")
+              .addRaw(`Target ref: ${ref}\n\n`)
+              .addList(results)
+              .addRaw("\nThe three workflows run independently. Their artifacts contain the detailed ABI/configuration evidence and build outcome.")
+              .write();
