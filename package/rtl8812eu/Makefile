@@ -16,7 +16,7 @@ PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz
 define KernelPackage/rtl8812eu
   SUBMENU:=Wireless Drivers
   TITLE:=Realtek RTL8812EU/RTL8822EU USB wireless driver
-  DEPENDS:=@TARGET_ath79 +kmod-usb-core
+  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211
   FILES:=$(PKG_BUILD_DIR)/8812eu.ko
   AUTOLOAD:=$(call AutoProbe,8812eu)
 endef

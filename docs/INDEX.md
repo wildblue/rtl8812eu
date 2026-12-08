@@ -24,6 +24,12 @@ Then inspect only the source file, workflow step, or helper script needed for th
 ## Active documentation
 
 - [Parallel development operating model](parallel-development.md) — active workstreams, isolated branches, scheduling, and integration gates.
+- [Vendor SDK MODPOST investigation](vendor-sdk-modpost-2026-12-08.md) — cfg80211 symbol-provider analysis and required symvers chain.
+- [Vendor SDK run #19 update](vendor-sdk-run19-update-2026-12-08.md) — last completed build evidence and MODPOST failure.
+- [cfg80211 provider experiment](vendor-modpost-experiment-2026-12-08.md) — isolated workflow and package dependency changes.
+- [Vendor SDK run #20 metadata failure](vendor-sdk-run20-metadata-failure-2026-12-08.md) — stale bool/tristate package metadata diagnosis and correction.
+- [Vendor SDK run #21 metadata rescan](vendor-sdk-run21-metadata-rescan-2026-12-08.md) — regenerated metadata assertion outcome and next diagnostic.
+- [Vendor SDK run #22 Kconfig conflict](vendor-sdk-run22-kconfig-conflict-2026-12-08.md) — bool/tristate conflict and package-selection correction.
 
 | File | Purpose | When to read |
 |---|---|---|
