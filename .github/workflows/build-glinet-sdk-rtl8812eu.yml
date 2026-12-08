@@ -197,6 +197,14 @@ jobs:
         run: |
           set -euo pipefail
           cd "$SDK_ROOT"
+          symvers="$(find build_dir -type f -path '*/symvers/mac80211.symvers' -print -quit)"
+          test -n "$symvers"
+          test -s "$symvers"
+          cp "$symvers" "$RUNNER_TEMP/mac80211.symvers"
+          for symbol in cfg80211_external_auth_request cfg80211_rx_mgmt_khz cfg80211_mgmt_tx_status wiphy_new_nm wiphy_register wiphy_unregister; do
+            grep -qw "$symbol" "$symvers" || { echo "Required cfg80211 export missing: $symbol" >&2; exit 1; }
+          done
+          cp "$RUNNER_TEMP/selected-kmods.txt" "$GITHUB_WORKSPACE/output/selected-kmods.txt"
           ipk="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
           test -n "$ipk"
           tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
@@ -221,6 +229,11 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk-archive-info.txt
             ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/cfg80211-package-config-before.txt
+            ${{ runner.temp }}/cfg80211-package-config-after.txt
+            ${{ runner.temp }}/cfg80211-package-sources.txt
+            ${{ runner.temp }}/selected-kmods.txt
+            ${{ runner.temp }}/mac80211.symvers
             ${{ runner.temp }}/driver-build.log
             ${{ runner.temp }}/control
             ${{ runner.temp }}/module-elf.txt
