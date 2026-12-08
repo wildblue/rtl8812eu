@@ -106,5 +106,35 @@ class VerifyIPKTests(unittest.TestCase):
             self.assertEqual(report["architecture"], "mips_24kc")
 
 
+
+    def test_rejects_wrong_package_architecture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ipk = Path(tmp) / "driver.ipk"
+            module = Path(tmp) / "8812eu.ko"
+            module.write_bytes(b"module")
+            ipk.write_bytes(make_ipk(module.read_bytes()))
+            args = SimpleNamespace(
+                ipk=str(ipk), module=str(module),
+                expected_kernel="5.10.176-1-bcd3946ab03a646ea54610bdb622252d",
+                arch="arm_cortex-a7", readelf="readelf", modinfo="modinfo",
+            )
+            with self.assertRaises(ValueError):
+                VERIFY.verify(args)
+
+    def test_rejects_embedded_module_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ipk = Path(tmp) / "driver.ipk"
+            module = Path(tmp) / "8812eu.ko"
+            module.write_bytes(b"standalone module")
+            ipk.write_bytes(make_ipk(b"different embedded module"))
+            args = SimpleNamespace(
+                ipk=str(ipk), module=str(module),
+                expected_kernel="5.10.176-1-bcd3946ab03a646ea54610bdb622252d",
+                arch="mips_24kc", readelf="readelf", modinfo="modinfo",
+            )
+            with self.assertRaisesRegex(ValueError, "differs"):
+                VERIFY.verify(args)
+
+
 if __name__ == "__main__":
     unittest.main()
