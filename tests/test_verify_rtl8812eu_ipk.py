@@ -136,5 +136,42 @@ class VerifyIPKTests(unittest.TestCase):
                 VERIFY.verify(args)
 
 
+
+    def test_rejects_elf64(self):
+        with self.assertRaises(ValueError):
+            VERIFY.verify_elf_header(
+                "  Class: ELF64\n  Data: 2's complement, big endian\n  Machine: MIPS R3000"
+            )
+
+    def test_rejects_non_mips_machine(self):
+        with self.assertRaises(ValueError):
+            VERIFY.verify_elf_header(
+                "  Class: ELF32\n  Data: 2's complement, big endian\n  Machine: ARM"
+            )
+
+    def test_rejects_wrong_vermagic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ipk = Path(tmp) / "driver.ipk"
+            module = Path(tmp) / "8812eu.ko"
+            module.write_bytes(b"identical module payload")
+            ipk.write_bytes(make_ipk(module.read_bytes()))
+            args = SimpleNamespace(
+                ipk=str(ipk), module=str(module),
+                expected_kernel="5.10.176-1-bcd3946ab03a646ea54610bdb622252d",
+                arch="mips_24kc", readelf="readelf", modinfo="modinfo",
+            )
+            readelf = subprocess.CompletedProcess(
+                ["readelf"], 0,
+                "  Class: ELF32\n  Data: 2's complement, big endian\n  Machine: MIPS R3000\n",
+                "",
+            )
+            modinfo = subprocess.CompletedProcess(
+                ["modinfo"], 0, "5.4.0 SMP mod_unload MIPS\n", ""
+            )
+            with mock.patch.object(VERIFY.subprocess, "run", side_effect=[readelf, modinfo]):
+                with self.assertRaisesRegex(ValueError, "vermagic"):
+                    VERIFY.verify(args)
+
+
 if __name__ == "__main__":
     unittest.main()
