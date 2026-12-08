@@ -157,6 +157,18 @@ jobs:
           PY
           echo "=== SDK feed configuration ==="
           nl -ba feeds.conf.default
+          # The stripped SDK carries stale package metadata generated before
+          # the matching mac80211 backports recipe was staged. Force a rescan.
+          rm -f tmp/.packageinfo tmp/.config-package.in
+          make prepare-tmpinfo
+          test "$(grep -c '^config PACKAGE_kmod-cfg80211$' tmp/.config-package.in)" -eq 1
+          awk '
+            $0 == "config PACKAGE_kmod-cfg80211" {
+              found++
+              if (getline <= 0 || $0 != "tristate") exit 1
+            }
+            END { if (found != 1) exit 1 }
+          ' tmp/.config-package.in
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
