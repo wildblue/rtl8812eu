@@ -67,3 +67,23 @@ Run #73's CI `.config.set` hashes to `9d1155fa43593e4e80624b5d3e9933b3`, not the
 ## Guardrails
 
 Do not change the required ABI, bypass the strict package dependency, force-install a mismatched module, or treat a matching Linux version alone as proof. Do not assume every LuCI app changes the ABI; trace its dependency chain to actual kernel Kconfig metadata first.
+
+
+## Check against the captured GL-AR300M runtime kernel config
+
+The repository's captured router configuration `configs/gl-ar300m-nand-kernel.config` currently contains:
+
+```text
+# CONFIG_WIREGUARD is not set
+# CONFIG_CRYPTO_CURVE25519 is not set
+# CONFIG_CRYPTO_LIB_CURVE25519 is not set
+CONFIG_NET_UDP_TUNNEL=m
+CONFIG_CRYPTO_CHACHA20POLY1305=m
+CONFIG_CRYPTO_BLAKE2S=y
+```
+
+This is material negative evidence for the WireGuard hypothesis on the captured firmware: the final runtime kernel config does not show the in-tree WireGuard module enabled, and its Curve25519 dependency is absent. Some shared crypto / UDP tunnel options are enabled, but those alone do not establish that WireGuard was selected.
+
+This does **not** eliminate other optional LuCI app dependencies as possible build-time ABI contributors. It means WireGuard should be treated as a confirmed example of the mechanism, but not as the explanation for this router's particular ABI mismatch unless the exact firmware package metadata or vendor SDK shows a different kernel config than the captured file.
+
+The next check must therefore be empirical: compare the SDK's original `.config.override` / `.config.set` and package metadata with the router's captured final config. Also check the router's installed package database for `luci-proto-wireguard`, `wireguard-tools`, and `kmod-wireguard`. If those packages are absent, drop WireGuard from the candidate difference list; if present, investigate whether the package is vendor-specific or whether the captured config came from a different firmware build.
