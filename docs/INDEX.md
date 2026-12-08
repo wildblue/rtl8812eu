@@ -29,6 +29,7 @@ Then inspect only the source file, workflow step, or helper script needed for th
 - [cfg80211 provider experiment](vendor-modpost-experiment-2026-12-08.md) — isolated workflow and package dependency changes.
 - [Vendor SDK run #20 metadata failure](vendor-sdk-run20-metadata-failure-2026-12-08.md) — stale bool/tristate package metadata diagnosis and correction.
 - [Vendor SDK run #21 metadata rescan](vendor-sdk-run21-metadata-rescan-2026-12-08.md) — regenerated metadata assertion outcome and next diagnostic.
+- [Vendor SDK run #22 Kconfig conflict](vendor-sdk-run22-kconfig-conflict-2026-12-08.md) — bool/tristate conflict and package-selection correction.
 
 | File | Purpose | When to read |
 |---|---|---|
