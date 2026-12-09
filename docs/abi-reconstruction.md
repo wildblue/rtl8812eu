@@ -99,3 +99,35 @@ remove entries merely because they disappear from final `.config`.
 ## Tooling validation note
 
 The first actionlint pass found shell-quoting issues in the reporting workflow and validator invocation. Those were corrected; the current validation run is the authoritative syntax check for the final workflow versions. The Python compile and synthetic hash/difference smoke tests have already passed in the preceding validation attempt.
+
+
+## Trigger failure diagnosis and successful rerun — 2026-12-09
+
+The first push-triggered analysis failed at `actions/download-artifact@v4`
+with `Unable to download artifact(s): Not Found`. Root cause: the push event
+does not populate `github.event.workflow_run.id` or `inputs.run_id`, while
+the download step omitted the fallback run ID. The concurrency group and
+summary had a fallback, but the actual download did not. The workflow was
+corrected so all run-ID references fall back to existing run
+`48097721695`, and the manual-dispatch input now defaults to that ID.
+
+Successful rerun:
+[ABI analysis run #2](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)
+completed successfully. It downloaded the original diagnostics, generated
+the forensic reports, and uploaded artifact
+[gl-ar300m-abi-forensics-48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16253663834).
+
+The corrected exact comparison reports 134 active-symbol differences
+between router runtime config and CI `.config.set` (the earlier 132 figure
+was a mistaken comparison against final normalized config and should not be
+used as the authoritative difference count). The CI hash remains
+`9d1155fa43593e4e80624b5d3e9933b3`, not expected
+`bcd3946ab03a646ea54610bdb622252d`. No single-symbol substitution among
+the 134 differences produces the expected hash. The current report attributes
+108 differing active values to `.config.target` and 22 to
+`.config.override`, with no overlap in that direct value comparison.
+
+Next action: inspect the CSV provenance and Kconfig definitions, then trace
+the configuration sources. Do not infer that the 134 differences are all
+causal or simply remove them. The original router `.config.set` is still
+the best missing evidence.
