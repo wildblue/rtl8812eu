@@ -102,3 +102,12 @@ See [parallel-development.md](parallel-development.md) for the operating model, 
 3. Identify the first terminal failure, not a warning the build continued past.
 4. Work on a path that does not depend on the active compile.
 5. When a run completes, inspect its full log and artifacts, then update the owning issue and [build-log.md](build-log.md).
+
+
+### ABI analysis trigger repair — 2026-12-09
+- Root cause of the fast analysis failure: on a push event, `github.event.workflow_run.id` and `inputs.run_id` are empty. The artifact download step did not use the existing-run fallback ID, so `actions/download-artifact` returned `Not Found`.
+- Fixed every run-ID reference and set the manual dispatch default to existing diagnostic run `48097721695`.
+- Successful analysis run #2: https://github.com/wildblue/rtl8812eu/actions/runs/48239233831
+- Forensic artifact: https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16253663834
+- Corrected report: CI .config.set hash `9d1155fa43593e4e80624b5d3e9933b3`; expected router ABI `bcd3946ab03a646ea54610bdb622252d`; 134 active config differences; no single differing symbol toggled toward runtime config reproduces the expected hash. See `docs/abi-reconstruction.md`.
+- The separate validator workflow is still failing with no job records exposed by the Actions API; investigate its workflow-level validation/configuration separately. The ABI-analysis workflow itself now completes successfully.
