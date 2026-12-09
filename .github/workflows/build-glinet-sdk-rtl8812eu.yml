@@ -154,9 +154,13 @@ jobs:
           path.write_text("\n".join(lines) + "\n")
           PY
           make -C "$backports" KLIB_BUILD="$KERNEL_DIR" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
-          grep -q '^CPTCFG_CFG80211=m
-
-          test -s "$backports/Module.symvers"
+          grep -q '^CPTCFG_CFG80211=m$' "$backports/.config"
+          if grep -Eq '^CPTCFG_(MAC80211|ATH[0-9A-Z_]*|BRCM[A-Z0-9_]*|IWL[A-Z0-9_]*|RT2X00[A-Z0-9_]*)=m$' "$backports/.config"; then
+            echo "Unexpected unrelated wireless module remained enabled" >&2
+            exit 1
+          fi
+          make -C "$backports" -j2 KLIB_BUILD="$KERNEL_DIR" KLIB="$KLIB" ARCH=mips CROSS_COMPILE="$cross" modules 2>&1 | tee "$RUNNER_TEMP/backports-build.log"
+                    test -s "$backports/Module.symvers"
           test -s "$backports/compat/compat.ko"
           test -s "$backports/net/wireless/cfg80211.ko"
           mkdir -p "$GITHUB_WORKSPACE/output/backports"
