@@ -1,5 +1,17 @@
 # Build log — current run ledger
 
+## ABI forensic tooling created — 2026-12-09
+
+- Inspected run #74 diagnostic artifact [16187943747](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695/artifacts/16187943747) directly. It contains the exact CI `.config.set`, `.config.target`, `.config.override`, final `.config`, and `.vermagic`.
+- Run #74 `.vermagic` is `9d1155fa43593e4e80624b5d3e9933b3`; expected router package ABI remains `bcd3946ab03a646ea54610bdb622252d`.
+- CI `.config.set` contains 2,019 active y/m entries. Against final normalized CI `.config`, 132 active entries do not survive normalization. Source overlap check: 110 of those entries are active in `.config.target`, 24 are active in `.config.override`. This is a source-tracing lead, not a basis for blindly deleting options: vermagic is calculated from `.config.set` before final Kconfig normalization.
+- Added `scripts/analyze-kernel-abi.py` to reproduce the hash and generate differences, single-option sensitivity candidates, and optional source attribution. Added `.github/workflows/analyze-gl-ar300m-abi.yml` to analyze the full build's diagnostic artifact without rebuilding the kernel; added `.github/workflows/validate-abi-analysis.yml` for Python smoke tests and actionlint.
+- Added `docs/abi-reconstruction.md` and updated `docs/development.md`.
+- Validation run #6 ([48237271051](https://github.com/wildblue/rtl8812eu/actions/runs/48237271051)) is in progress on commit `6a2645d`; check its terminal result before relying on the new workflow.
+- Next: classify the 132 pre-normalization entries against the pinned Linux 5.10.176 Kconfig definitions and trace them to exact generic/ath79 fragments and package override generation. Do not remove entries merely because they disappear from final `.config`. Obtain original router build `.config.set` or reproduce it from exact source/profile inputs if possible.
+
+---
+
 ## Current GitHub state — 2026-12-08 23:35 Europe/Berlin
 
 ### Full OpenWrt ABI build (path A)
