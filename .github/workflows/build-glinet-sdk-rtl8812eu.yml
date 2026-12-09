@@ -236,10 +236,27 @@ jobs:
           grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
           # The OpenWrt package recipe removes its temporary build_dir after
           # creating the IPK. Inspect the exact module shipped inside the IPK.
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$ipk" "$GITHUB_WORKSPACE/output/"
+          echo "=== IPK file identification ==="
+          file "$ipk"
+          echo "=== IPK magic bytes ==="
+          od -An -tx1 -N16 "$ipk"
           echo "=== IPK outer archive members ==="
-          tar -tzvf "$ipk"
+          outer_members="$RUNNER_TEMP/ipk-outer-members.txt"
+          tar -tzf "$ipk" | tee "$outer_members"
+          data_member="$(grep -E '(^|/)data\\.tar(\\.(gz|xz|zst|bz2))?$' "$outer_members" | head -n 1 || true)"
+          if [ -z "$data_member" ]; then
+            echo "Could not identify a data.tar member in the IPK. Full outer listing follows:" >&2
+            cat "$outer_members" >&2
+            exit 1
+          fi
+          echo "Selected embedded payload member: $data_member"
           data_archive="$RUNNER_TEMP/rtl8812eu-data.tar.gz"
-          tar -xzOf "$ipk" ./data.tar.gz > "$data_archive"
+          if ! tar -xOf "$ipk" "$data_member" > "$data_archive"; then
+            echo "Failed to extract embedded payload member: $data_member" >&2
+            exit 1
+          fi
           echo "=== Embedded data archive identification ==="
           file "$data_archive"
           echo "=== Embedded data archive members ==="
@@ -292,6 +309,7 @@ jobs:
             ${{ runner.temp }}/backports-sha256.txt
             ${{ runner.temp }}/driver-build.log
             ${{ runner.temp }}/control
+            ${{ runner.temp }}/ipk-outer-members.txt
             ${{ runner.temp }}/rtl8812eu-data.tar.gz
             ${{ runner.temp }}/package-payload-tree.txt
             ${{ runner.temp }}/package-module-candidates.txt
