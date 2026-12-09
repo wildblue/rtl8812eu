@@ -1,3 +1,15 @@
+## Vendor SDK build run #57 — package payload lookup failure (2026-12-09)
+
+- Run [#57](https://github.com/wildblue/rtl8812eu/actions/runs/48396388742), commit `33ff884f49e3c4a6755d073a7075369ad6e2ef7a`, completed with failure at **Verify and stage package**.
+- SDK checksum verification/extraction succeeded. The pinned OpenWrt 22.03.4 backports stage built `compat.ko`, `cfg80211.ko` and `Module.symvers`; the RTL8812EU driver compiled and the OpenWrt package recipe created `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
+- The package control metadata was successfully extracted and checked. It reports architecture `mips_24kc` and exact dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`, matching the router's required kernel package ABI.
+- The verifier then extracted the embedded `data.tar.gz` into a temporary directory, but `find "$package_data" -type f -name 8812eu.ko` returned no match. The job exited at `test -n "$module"`; ELF inspection and vermagic checks were not reached.
+- The driver build log independently shows the package staging operation for `.../ipkg-mips_24kc/kmod-rtl8812eu/lib/modules/5.10.176/8812eu.ko` and reports the file as relocatable. Therefore compilation and package assembly are established, but the reason the verifier cannot see the module after payload extraction is not yet known. Do not assume it is a symlink, compression suffix, or archive-format issue without inspecting the actual members.
+- Diagnostic artifact [16333030782](https://github.com/wildblue/rtl8812eu/actions/runs/48396388742/artifacts/16333030782) contains the SDK/backports/driver logs and control metadata, but no staged IPK or module because the verifier failed before copying them to `output/`.
+- **Next:** run #58 should preserve the embedded data archive and print: outer IPK member names; embedded data archive member names; every extracted path with file type/symlink target; and all entries matching `*8812eu*`. Then adjust lookup/extraction to the observed payload structure. Keep the MIPS big-endian ELF, vermagic, and exact kernel dependency checks unchanged. No installable artifact is accepted yet.
+
+---
+
 ## Vendor SDK build run #44 — stale package source pin (2026-12-09)
 
 - Run [#44](https://github.com/wildblue/rtl8812eu/actions/runs/48346268950), commit `ee861c39382b800947d7fd818b8b8c7dae813f2f`, completed with failure. SDK checksum verification/extraction and the pinned OpenWrt backports download/configuration/build all succeeded. The driver C objects compiled and linked into `8812eu.o`; MODPOST failed on the single undefined symbol `regulatory_set_wiphy_regd_sync_rtnl`.
