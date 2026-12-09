@@ -18,17 +18,20 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
       SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
       EXPECTED_KERNEL: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
+      OPENWRT_REV: 38ccc4768719c4a5f67e04383a299e17b6b825cb
+      BACKPORTS_VERSION: 5.15.92-1
+      BACKPORTS_SHA256: d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 rsync unzip zlib1g-dev file wget curl
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 rsync unzip zlib1g-dev file wget curl patch
 
       - name: Restore vendor SDK cache
         id: cache
@@ -78,10 +81,65 @@ jobs:
             echo "Kernel build: $kernel"
             echo "Kernel release: $(cat "$kernel/include/config/kernel.release")"
             echo "Module.symvers lines: $(wc -l < "$kernel/Module.symvers")"
-            echo "Backports files:"
-            find "$root/staging_dir" -type f \( -path '*/mac80211/*' -o -path '*/mac80211-backport/*' -o -name mac80211.symvers \) -print | head -100
+            echo "Kernel CFG80211 setting:"
+            grep -E '^CONFIG_(CFG80211|MAC80211)(=| )' "$kernel/.config" || true
           } | tee "$RUNNER_TEMP/sdk-environment.txt"
           echo "root=$root" >> "$GITHUB_OUTPUT"
+          echo "kernel=$kernel" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch and verify OpenWrt backports source
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+          KERNEL_DIR: ${{ steps.sdk.outputs.kernel }}
+        run: |
+          set -euo pipefail
+          backports="$RUNNER_TEMP/backports-$BACKPORTS_VERSION"
+          archive="$RUNNER_TEMP/backports-$BACKPORTS_VERSION.tar.xz"
+          curl --fail --location --retry 3 \
+            "https://cdn.kernel.org/pub/linux/kernel/projects/backports/stable/v5.15.92/backports-$BACKPORTS_VERSION.tar.xz" \
+            -o "$archive"
+          echo "$BACKPORTS_SHA256  $archive" | sha256sum --check -
+          mkdir -p "$backports"
+          tar -xJf "$archive" --strip-components=1 -C "$backports"
+
+          # Use the exact OpenWrt 22.03.4 patch series pinned to the target source revision.
+          ref="$RUNNER_TEMP/openwrt-reference"
+          git clone --filter=blob:none --no-checkout --depth 1 https://github.com/openwrt/openwrt.git "$ref"
+          git -C "$ref" fetch --depth 1 origin "$OPENWRT_REV"
+          git -C "$ref" sparse-checkout init --cone
+          git -C "$ref" sparse-checkout set package/kernel/mac80211/patches/build package/kernel/mac80211/patches/subsys
+          git -C "$ref" checkout --detach FETCH_HEAD
+          for patch_file in "$ref"/package/kernel/mac80211/patches/build/*.patch "$ref"/package/kernel/mac80211/patches/subsys/*.patch; do
+            echo "Applying $(basename "$patch_file")"
+            patch --batch --forward -p1 -d "$backports" < "$patch_file"
+          done
+
+          toolchain="$SDK_ROOT/staging_dir/toolchain-mips_24kc_gcc-11.2.0_musl/bin"
+          cross="$toolchain/mips-openwrt-linux-musl-"
+          export ARCH=mips CROSS_COMPILE="$cross"
+          export KLIB_BUILD="$KERNEL_DIR"
+          export KLIB="$RUNNER_TEMP/backports-rootfs"
+          echo "Backports source: $backports"
+          echo "Kernel config CFG80211/MAC80211:"
+          grep -E '^CONFIG_(CFG80211|MAC80211)(=| )' "$KERNEL_DIR/.config" || true
+
+          # OpenWrt's cfg80211 package enables CFG80211 as a module. The wifi
+          # defconfig supplies the upstream dependency selections; MODPOST stays enabled.
+          make -C "$backports" KLIB_BUILD="$KERNEL_DIR" ARCH=mips CROSS_COMPILE="$cross" defconfig-wifi
+          grep -q '^CPTCFG_CFG80211=m$' "$backports/.config"
+          make -C "$backports" -j2 KLIB_BUILD="$KERNEL_DIR" KLIB="$KLIB" ARCH=mips CROSS_COMPILE="$cross" modules 2>&1 | tee "$RUNNER_TEMP/backports-build.log"
+
+          test -s "$backports/Module.symvers"
+          test -s "$backports/compat/compat.ko"
+          test -s "$backports/net/wireless/cfg80211.ko"
+          mkdir -p "$GITHUB_WORKSPACE/output/backports"
+          cp "$backports/Module.symvers" "$backports/compat/compat.ko" "$backports/net/wireless/cfg80211.ko" "$GITHUB_WORKSPACE/output/backports/"
+          sha256sum "$GITHUB_WORKSPACE/output/backports/"* | tee "$RUNNER_TEMP/backports-sha256.txt"
+          {
+            echo "BACKPORTS_DIR=$backports"
+            echo "BACKPORTS_SYMVERS=$backports/Module.symvers"
+          } >> "$GITHUB_ENV"
 
       - name: Prepare and compile driver package
         shell: bash
@@ -104,8 +162,6 @@ jobs:
               kept = []
               for number, line in enumerate(lines, 1):
                   fields = shlex.split(line, comments=True)
-                  # The vendor SDK includes feeds.conf.default recursively.
-                  # Remove this self-include so OpenWrt does not register every feed twice.
                   if fields[:3] == ["src-include", "defaults", "feeds.conf.default"]:
                       print(f"Removing recursive self-include at line {number}")
                       continue
@@ -168,6 +224,8 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk-archive-info.txt
             ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/backports-build.log
+            ${{ runner.temp }}/backports-sha256.txt
             ${{ runner.temp }}/driver-build.log
             ${{ runner.temp }}/control
             ${{ runner.temp }}/module-elf.txt
@@ -191,11 +249,11 @@ jobs:
             const status = process.env.JOB_STATUS;
             const lines = [
               "## " + (status === "success" ? "✅" : "❌") + " Vendor SDK RTL8812EU build " + status,
-              "- Branch: \`" + run.head_branch + "\`",
-              "- Commit: \`" + run.head_sha + "\`",
+              "- Branch: `" + run.head_branch + "`",
+              "- Commit: `" + run.head_sha + "`",
               "- Run: [#" + run.run_number + "](" + run.html_url + ")",
               "- SDK cache: " + (process.env.CACHE_HIT === "true" ? "hit" : "miss"),
-              "- SDK SHA-256: \`bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9\`"
+              "- SDK SHA-256: `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`"
             ];
             if (failed.length) lines.push("- Failed step(s):\n" + failed.map(name => "  - " + name).join("\n"));
             await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: 1, body: lines.join("\n")});
