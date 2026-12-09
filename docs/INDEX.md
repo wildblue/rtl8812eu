@@ -32,7 +32,11 @@ Then inspect only the source file, workflow step, or helper script needed for th
 | [abi-reconstruction.md](abi-reconstruction.md) | Kernel package ABI provenance and forensic analysis | When investigating kernel config hashes |
 | [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing CI |
 | [INDEX.md](INDEX.md) | Documentation navigation and reading policy | When locating project documentation |
-| [tools/README.md](tools/README.md) | Termux/Linux ABI and configuration discovery utilities | Installing and using helper scripts |\n| [tools/owrt-abi](tools/owrt-abi) | ABI calculator | Checking candidate `.config.set` files |\n| [tools/owrt-config-find](tools/owrt-config-find) | Recursive configuration candidate finder | Searching SDK/build trees |\n| [external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) | Owner-supplied upstream OpenWrt build guide; ABI caveat documented in handoff | General build reference only |\n| [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
+| [tools/README.md](tools/README.md) | Termux/Linux ABI and configuration discovery utilities | Installing and using helper scripts |
+| [tools/owrt-abi](tools/owrt-abi) | ABI calculator | Checking candidate `.config.set` files |
+| [tools/owrt-config-find](tools/owrt-config-find) | Recursive configuration candidate finder | Searching SDK/build trees |
+| [external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) | Owner-supplied upstream OpenWrt build guide; ABI caveat documented in handoff | General build reference only |
+| [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
 | [hardware/gl-ar300m-uboot-environment.md](hardware/gl-ar300m-uboot-environment.md) | Owner-supplied U-Boot environment snapshot, boot/network settings, and recovery-command safety notes | Hardware/bootloader reference only; never treat captured flash commands as instructions |
 | [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | Actual GitHub Actions build pipeline and completion notifier | When diagnosing CI or status notifications |
 | [../configs/README.md](../configs/README.md) | Provenance, classification, and integration status of the captured kernel configuration | When working on kernel config/ABI integration |
@@ -40,7 +44,11 @@ Then inspect only the source file, workflow step, or helper script needed for th
 | [../package/rtl8812eu/Makefile](../package/rtl8812eu/Makefile) | OpenWrt package recipe | When diagnosing driver build/package behavior |
 | [../scripts/import-firmware-package-selections.py](../scripts/import-firmware-package-selections.py) | Firmware opkg inventory importer | When changing firmware package selection reconstruction |
 
-## Tools and external references\n\nHelper scripts are documented in [tools/README.md](tools/README.md). The external build guide is stored unchanged under [external/](external/).\n\n## Archive
+## Tools and external references
+
+Helper scripts are documented in [tools/README.md](tools/README.md). The external build guide is stored unchanged under [external/](external/).
+
+## Archive
 
 Archived files are retained unchanged as historical evidence. They are not current instructions and may contain superseded status, stale schedules, or obsolete next steps. Always prefer the active handoff and latest run data.
 
