@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           ARTIFACT_ROOT="${{ runner.temp }}/abi-input"
           CI_CONFIG_SET="$(find "$ARTIFACT_ROOT" -type f -name .config.set -print -quit)"
-          TARGET_CONFIG="$(find "$ARTIFACT_ROOT" -type f -name .config.target -print -quit)"
+          TARTARGET_CONFIG="$(find "$ARTIFACT_ROOT" -type f -name .config.target -print -quit)"
           OVERRIDE_CONFIG="$(find "$ARTIFACT_ROOT" -type f -name .config.override -print -quit)"
           test -n "$CI_CONFIG_SET"
           test -n "$TARGET_CONFIG"
