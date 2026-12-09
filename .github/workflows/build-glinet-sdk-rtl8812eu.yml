@@ -236,11 +236,28 @@ jobs:
           grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
           # The OpenWrt package recipe removes its temporary build_dir after
           # creating the IPK. Inspect the exact module shipped inside the IPK.
+          echo "=== IPK outer archive members ==="
+          tar -tvf "$ipk"
+          data_archive="$RUNNER_TEMP/rtl8812eu-data.tar.gz"
+          tar -xzOf "$ipk" ./data.tar.gz > "$data_archive"
+          echo "=== Embedded data archive identification ==="
+          file "$data_archive"
+          echo "=== Embedded data archive members ==="
+          tar -tzvf "$data_archive"
           package_data="$RUNNER_TEMP/rtl8812eu-package-data"
           mkdir -p "$package_data"
-          tar -xzOf "$ipk" ./data.tar.gz | tar -xz -C "$package_data"
-          module="$(find "$package_data" -type f -name 8812eu.ko -print -quit)"
-          test -n "$module"
+          tar -xzf "$data_archive" -C "$package_data"
+          echo "=== Extracted payload entries (type, path, symlink target) ==="
+          find "$package_data" -mindepth 1 -printf '%y %p -> %l\\n' | sort | tee "$RUNNER_TEMP/package-payload-tree.txt"
+          echo "=== Extracted entries matching RTL8812EU module names ==="
+          find "$package_data" -iname '*8812eu*' -printf '%y %p -> %l\\n' | tee "$RUNNER_TEMP/package-module-candidates.txt"
+          module="$(find "$package_data" -name 8812eu.ko -print -quit)"
+          if [ -z "$module" ]; then
+            echo "Expected uncompressed 8812eu.ko was not found in the extracted IPK payload." >&2
+            echo "Review package-payload-tree.txt and package-module-candidates.txt." >&2
+            exit 1
+          fi
+          test -f "$module"
           echo "=== Extracted module ==="
           file "$module"
           echo "=== ELF inspection tool ==="
@@ -275,6 +292,9 @@ jobs:
             ${{ runner.temp }}/backports-sha256.txt
             ${{ runner.temp }}/driver-build.log
             ${{ runner.temp }}/control
+            ${{ runner.temp }}/rtl8812eu-data.tar.gz
+            ${{ runner.temp }}/package-payload-tree.txt
+            ${{ runner.temp }}/package-module-candidates.txt
             ${{ runner.temp }}/module-elf.txt
             ${{ runner.temp }}/module-vermagic.txt
             output/
