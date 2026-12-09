@@ -98,7 +98,9 @@ remove entries merely because they disappear from final `.config`.
 
 ## Tooling validation note
 
-The first actionlint pass found shell-quoting issues in the reporting workflow and validator invocation. Those were corrected; the current validation run is the authoritative syntax check for the final workflow versions. The Python compile and synthetic hash/difference smoke tests have already passed in the preceding validation attempt.
+Python compilation and synthetic hash/difference smoke tests passed in an
+earlier validation attempt. A clean final actionlint/validation workflow run
+has not yet been confirmed; treat workflow validation as outstanding.
 
 
 ## Trigger failure diagnosis and successful rerun — 2026-12-09
@@ -131,3 +133,28 @@ Next action: inspect the CSV provenance and Kconfig definitions, then trace
 the configuration sources. Do not infer that the 134 differences are all
 causal or simply remove them. The original router `.config.set` is still
 the best missing evidence.
+
+
+## Vendor SDK 4.3.6 source reconstruction — 2026-12-09
+
+The CI build currently reconstructs OpenWrt 22.03.4 using the pinned
+gl-infra-builder revision and a public profile. That is a reproducible build
+environment, but it is not yet proven to reproduce the vendor SDK 4.3.6
+configuration inputs. The 134-entry delta therefore cannot be attributed
+solely to router package selections.
+
+The existing `.github/workflows/probe-glinet-ar300m-sdk.yml` has been
+expanded on `ci/gl-ar300m-nand` to retain the SDK's original
+`.config.set`, `.config.target`, `.config.override`, full `.config`,
+`.vermagic`, `kernel.release`, and `Module.symvers` files when present,
+along with their paths and checksums. It remains a manual-dispatch workflow.
+In the Actions UI, select **Probe GL.iNet AR300M vendor SDK**, choose branch
+`ci/gl-ar300m-nand`, and run it. The default branch remains untouched.
+
+The next comparison is deterministic: verify the SDK archive checksum, locate
+the kernel 5.10.176 build tree, recompute the SDK `.config.set` hash using
+the exact OpenWrt algorithm, and compare its target/override inputs against
+the CI artifact. If the SDK contains the expected hash, use its exact config
+inputs and source revisions as the build baseline. If it does not, inspect
+the SDK's package metadata and generated config scripts before changing the
+current CI profile.
