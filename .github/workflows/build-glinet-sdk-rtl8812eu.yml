@@ -236,13 +236,22 @@ jobs:
           grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
           # Resolve the package path before staging it outside the checkout.
           # This avoids collisions with source build artifacts under output/.
-          ipk="$(realpath "$ipk")"
+          case "$ipk" in
+            /*) ;;
+            *) ipk="$SDK_ROOT/$ipk" ;;
+          esac
+          echo "Resolved package path: $ipk"
+          ls -l -- "$ipk"
+          test -s "$ipk"
           package_stage="$RUNNER_TEMP/package-stage"
           mkdir -p "$package_stage"
           echo "Staging package from: $ipk"
           cp -v -- "$ipk" "$package_stage/"
-          test -s "$package_stage/$(basename "$ipk")"
-          echo "Staged package: $package_stage/$(basename "$ipk")"
+          staged_ipk="$package_stage/$(basename "$ipk")"
+          echo "Staged package: $staged_ipk"
+          ls -l -- "$staged_ipk"
+          test -s "$staged_ipk"
+          ipk="$staged_ipk"
           # The OpenWrt package recipe removes its temporary build_dir after
           # creating the IPK. Inspect the exact module shipped inside the IPK.
           echo "=== IPK file identification ==="
