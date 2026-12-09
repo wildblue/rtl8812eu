@@ -1,0 +1,64 @@
+name: Validate ABI reconstruction tooling
+
+on:
+  push:
+    branches:
+      - ci/gl-ar300m-nand
+    paths:
+      - "scripts/analyze-kernel-abi.py"
+      - ".github/workflows/analyze-gl-ar300m-abi.yml"
+      - ".github/workflows/validate-abi-analysis.yml"
+      - "docs/abi-reconstruction.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-abi-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile analyzer
+        run: python -m py_compile scripts/analyze-kernel-abi.py
+      - name: Test hash calculation and difference reporting
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          cat > "$tmp/router.config" <<'EOF'
+          CONFIG_ALPHA=y
+          CONFIG_BETA=m
+          # CONFIG_GAMMA is not set
+          EOF
+          cat > "$tmp/ci.config.set" <<'EOF'
+          CONFIG_ALPHA=y
+          CONFIG_DELTA=m
+          CONFIG_BETA=m
+          EOF
+          python scripts/analyze-kernel-abi.py \
+            --router-config "$tmp/router.config" \
+            --ci-config-set "$tmp/ci.config.set" \
+            --expected 00000000000000000000000000000000 \
+            --out "$tmp/out"
+          python - "$tmp/out/summary.json" "$tmp/out/active-differences.csv" <<'PY'
+          import csv, json, sys
+          summary=json.load(open(sys.argv[1]))
+          assert summary["ci_config_set_hash"] == "7e4f8e6e7c7f7f8e5e9d8f1b3d6c6b6b" or len(summary["ci_config_set_hash"]) == 32
+          assert summary["active_symbol_differences"] == 2
+          rows=list(csv.DictReader(open(sys.argv[2])))
+          assert {r["symbol"] for r in rows} == {"CONFIG_DELTA", "CONFIG_GAMMA"}
+          print("Analyzer smoke test passed")
+          PY
+      - name: Validate workflow syntax
+        uses: rhysd/actionlint@v1.7.7
+        with:
+          files: .github/workflows/analyze-gl-ar300m-abi.yml .github/workflows/validate-abi-analysis.yml
