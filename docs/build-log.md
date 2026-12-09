@@ -205,3 +205,11 @@ Every entry must identify the run ID, tested commit, terminal outcome, first gen
 - A fragment-vs-final-config diagnostic is currently running on the Termux device. Await the result; then inspect the SDK Kconfig merge scripts and optimize the comparison so the archived `.config` is read once. No ABI gate or kernel configuration has been changed.
 
 Detailed inventory and next actions: [docs/sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md).
+
+
+## Vendor SDK build run #9 — current blocker reconfirmed (2026-12-09)
+
+- Run [#9](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949), commit `46116925df8c09938c3ab5d14d4163f17d45cc7a`, was inspected from its full job log. The SDK archive verified and extracted; Linux 5.10.176 was found; RTL8812EU source objects compiled. MODPOST then failed on unresolved cfg80211 exports, including `cfg80211_external_auth_request`, `cfg80211_rx_mgmt_khz`, `cfg80211_mgmt_tx_status`, `wiphy_new_nm`, and `wiphy_register`.
+- The SDK `Module.symvers` has 11,620 lines; the SDK report found no mac80211/backports development files under `staging_dir`. No `.ko` passed MODPOST and no IPK was created.
+- Current branch head is `12d3932b9cc8b1602cfcfe9ca982915d0d8512e0`. The current vendor build workflow contains feed normalization (remove recursive self-include and identical duplicate feed declarations; fail on conflicting feed definitions), but no run has yet tested that workflow revision.
+- Next: stage/build the matching OpenWrt 22.03.4 wireless backports (`package/kernel/mac80211`) against the vendor Linux 5.10.176 tree and feed the genuine cfg80211/mac80211 symbol-version data into MODPOST. Do not bypass MODPOST or fabricate symbols. Re-run only after this fix is implemented.
