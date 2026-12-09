@@ -69,3 +69,28 @@ Never alter the expected ABI value or bypass the strict package dependency
 check. A driver package is accepted only when its kernel dependency exactly
 matches `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`, with the expected
 MIPS big-endian module architecture and matching module vermagic.
+
+## Initial forensic result — run #74 artifact
+
+The existing run #74 diagnostic ZIP (artifact 16187943747) was downloaded and
+inspected directly. Its `.vermagic` is
+`9d1155fa43593e4e80624b5d3e9933b3`, not the required router ABI. The recorded
+cross-level comparison reports 1,894 active router runtime entries and 2,019
+active CI `.config.set` entries. Comparing CI `.config.set` with the final
+normalized CI kernel `.config` shows 132 active entries that do not survive
+normalization. A source attribution check against the same artifact found 110
+of those entries active in `.config.target` and 24 active in
+`.config.override` (the two groups overlap).
+
+This is not evidence that all 132 entries are wrong: OpenWrt calculates
+`.vermagic` from `.config.set` before the final Kconfig normalization.
+It does show exactly where to investigate next. The analyzer now accepts
+`--target-config` and `--override-config` and emits
+`config-source-provenance.csv`, mapping each runtime-vs-CI difference to
+those two immediate source files. The automatic workflow includes these files
+in the report.
+
+Next: classify these entries against the pinned Linux 5.10.176 Kconfig tree
+and trace the foreign-architecture and unexpected options to the precise
+generic/target config fragments or package-derived override generator. Do not
+remove entries merely because they disappear from final `.config`.
