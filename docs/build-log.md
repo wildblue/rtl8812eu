@@ -309,3 +309,15 @@ The first dynamic-member matcher committed for run #60 had over-escaped dots in 
 - The verifier's grep was incorrect: it searched for `kernel (= 5.10.176-...)` with a space after the equals sign. OpenWrt's generated control metadata uses `kernel (=5.10.176-...)` without that space. With `set -e`, grep returned 1 and terminated the step before package staging, outer archive inspection, module extraction, ELF inspection or vermagic checks. This is now proven by the printed control file and absence of any later verifier output.
 - Corrected the exact check in commit [6f9e32b754e0413320b4698c5907b5bacde13a08](https://github.com/wildblue/rtl8812eu/commit/6f9e32b754e0413320b4698c5907b5bacde13a08): match `kernel (=$EXPECTED_KERNEL)`, and emit an explicit mismatch diagnostic showing the actual `Depends:` line if the check fails.
 - Next: run the corrected workflow. The package remains **unverified** until the embedded `8812eu.ko` passes MIPS big-endian ELF and Linux 5.10.176 vermagic checks and the downloaded artifact is independently inspected.
+
+
+## Vendor SDK run #64 — package built, verified and independently inspected (2026-12-09)
+
+- Run [#64](https://github.com/wildblue/rtl8812eu/actions/runs/48412945294), commit [6f9e32b754e0413320b4698c5907b5bacde13a08](https://github.com/wildblue/rtl8812eu/commit/6f9e32b754e0413320b4698c5907b5bacde13a08), completed successfully. All workflow steps passed, including `Verify and stage package` and artifact upload.
+- The verifier extracted the actual IPK payload and checked the driver module: ELF32, MIPS, big-endian; vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`.
+- Downloaded artifact [16339452174](https://github.com/wildblue/rtl8812eu/actions/runs/48412945294/artifacts/16339452174) and independently inspected its ZIP contents. Artifact ZIP SHA-256: `ab8c768c5cd5d8004f0f4f71e55a2611e16c63c52bb4acbfc09cc4718c289329`.
+- Extracted the staged IPK and its embedded `data.tar.gz`. Control metadata confirms `Architecture: mips_24kc` and exact dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`, plus `kmod-usb-core`.
+- Embedded payload contains `8812eu.ko`, `cfg80211.ko`, `compat.ko`, and the module autoload file `/etc/modules.d/rtl8812eu`.
+- Independently checked all three embedded modules with `file`, `readelf`, and `modinfo`: each is ELF32 MIPS big-endian, MIPS32r2, with vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`.
+- Byte comparison confirms the separately staged `8812eu.ko` is identical to the module inside the IPK. Driver module SHA-256: `0f9540e568d01bb2c5d469a1b7ba83f2a22a8a80e7ccfc1f6ad4837cac61a90c`. IPK SHA-256: `ab96f9cd347c267079a8549469bb0260169ca76f37a12116a98f5d022c4b90a4`.
+- **Result:** the package artifact passes the current build, architecture, kernel dependency, module ELF and vermagic checks. It is not yet proven to install cleanly or operate correctly on the router. Before installation, review ownership/conflict implications of bundling `cfg80211.ko` and `compat.ko` alongside the driver; then test on the GL-AR300M with a rollback plan.
