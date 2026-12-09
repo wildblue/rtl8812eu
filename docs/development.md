@@ -24,7 +24,7 @@ _Last verified: 2026-12-09. Active branch: `ci/gl-ar300m-nand`._
 
 The firmware archive identity was validated by the firmware-extraction workflow. The required kernel package version is from the router's installed package metadata.
 
-**Status: NOT VERIFIED — no compatible RTL8812EU IPK exists.** Never weaken the ABI gate or use `--force-depends` / `--force-architecture`.
+**Status: NOT VERIFIED — no compatible RTL8812EU IPK exists.** The latest vendor SDK build run #44 failed at MODPOST; the precise cause was a stale pinned driver source revision, now corrected in the package recipe. The next run must prove the fix. Never weaken the ABI gate or use `--force-depends` / `--force-architecture`.
 
 Acceptance requires all of the following:
 1. Exact IPK dependency: `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
@@ -41,7 +41,7 @@ See [parallel-development.md](parallel-development.md) for branch ownership and 
 | Path | Issue / branch | Current state | Next action |
 |---|---|---|---|
 | A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3), `ci/gl-ar300m-nand` | Full OpenWrt run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) failed during kernel compilation; its diagnostic artifact was analyzed successfully by ABI-analysis run #2 ([48239233831](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)). Generated CI ABI is `9d1155fa43593e4e80624b5d3e9933b3`, not the router ABI. | Continue source-level reconstruction. Do not start another expensive full build until the cause is corrected. |
-| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), vendor workflow on `ci/gl-ar300m-nand` | Vendor SDK build run #9 ([47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949)) compiled driver C objects but failed at MODPOST on unresolved cfg80211 symbols. No IPK was produced. | Integrate the matching wireless backports and genuine cfg80211/mac80211 symbol data into the SDK build, then rerun. |
+| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), vendor workflow on `ci/gl-ar300m-nand` | Backports integration now builds real `compat.ko`, `cfg80211.ko` and `Module.symvers`. Run #43 failed on an API-name mismatch. Run #44 still failed on the same old symbol because the package pinned driver source commit `28078dff`, which predates the API fix. Package source pin has now been advanced to `ee861c39382b800947d7fd818b8b8c7dae813f2f`; awaiting a clean rebuild. | Verify run after source-pin correction. If MODPOST passes, proceed to module and IPK ABI/ELF/vermagic checks. |
 | C — Driver/source audit | [#5](https://github.com/wildblue/rtl8812eu/issues/5) | Read-only compatibility audit; no speculative source patch. | Continue checking Linux 5.10 API compatibility, USB IDs and runtime assumptions. |
 | D — Artifact verifier | [#7](https://github.com/wildblue/rtl8812eu/issues/7), `work/package-verification` | Draft PR #8 adds strict IPK/module verification; 11 unit tests passed previously. No real IPK has been tested. | Keep isolated until review and a real candidate package exist. |
 | E — ABI forensic tooling | `ci/gl-ar300m-nand` | Analyzer run #2 succeeds and reports 134 active config differences; no single-symbol substitution reproduces the router ABI. Separate validator workflow still needs investigation. | Trace the differences to exact source inputs; do not guess at config changes. |
@@ -135,6 +135,6 @@ This recipe is a source/build reference, not yet integrated into the vendor SDK 
 
 1. Read this handoff and [parallel-development.md](parallel-development.md).
 2. Inspect the latest GitHub Actions run and full terminal log before editing build logic.
-3. Continue the vendor SDK work by integrating the pinned OpenWrt 22.03.4 mac80211/backports recipe and genuine cfg80211/mac80211 symbol data against the existing Linux 5.10.176 tree.
+3. Continue the vendor SDK work by verifying the corrected package source pin in the next build; the matching OpenWrt 22.03.4 backports stage is already integrated and supplies genuine cfg80211 symbol data.
 4. Keep ABI reconstruction independent; do not weaken the required kernel package hash.
 5. Update this handoff and [build-log.md](build-log.md) after each material result.
