@@ -245,7 +245,7 @@ jobs:
           echo "=== IPK outer archive members ==="
           outer_members="$RUNNER_TEMP/ipk-outer-members.txt"
           tar -tzf "$ipk" | tee "$outer_members"
-          data_member="$(grep -E '(^|/)data\\.tar(\\.(gz|xz|zst|bz2))?$' "$outer_members" | head -n 1 || true)"
+          data_member="$(grep -E '(^|/)data[.]tar([.](gz|xz|zst|bz2))?$' "$outer_members" | head -n 1 || true)"
           if [ -z "$data_member" ]; then
             echo "Could not identify a data.tar member in the IPK. Full outer listing follows:" >&2
             cat "$outer_members" >&2
