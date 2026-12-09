@@ -234,7 +234,12 @@ jobs:
           test -n "$ipk"
           tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
           grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
-          module="$(find build_dir -type f -name 8812eu.ko -print -quit)"
+          # The OpenWrt package recipe removes its temporary build_dir after
+          # creating the IPK. Inspect the exact module shipped inside the IPK.
+          package_data="$RUNNER_TEMP/rtl8812eu-package-data"
+          mkdir -p "$package_data"
+          tar -xzOf "$ipk" ./data.tar.gz | tar -xz -C "$package_data"
+          module="$(find "$package_data" -type f -name 8812eu.ko -print -quit)"
           test -n "$module"
           readelf -h "$module" | tee "$RUNNER_TEMP/module-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
