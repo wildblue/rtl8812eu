@@ -160,7 +160,7 @@ jobs:
             exit 1
           fi
           make -C "$backports" -j2 KLIB_BUILD="$KERNEL_DIR" KLIB="$KLIB" ARCH=mips CROSS_COMPILE="$cross" modules 2>&1 | tee "$RUNNER_TEMP/backports-build.log"
-                    test -s "$backports/Module.symvers"
+          test -s "$backports/Module.symvers"
           test -s "$backports/compat/compat.ko"
           test -s "$backports/net/wireless/cfg80211.ko"
           mkdir -p "$GITHUB_WORKSPACE/output/backports"
