@@ -6,6 +6,7 @@ on:
       - ci/gl-ar300m-nand
     paths:
       - "analysis-trigger/run-74.trigger"
+      - ".github/workflows/analyze-gl-ar300m-abi.yml"
   workflow_run:
     workflows:
       - Build GL-AR300M NAND RTL8812EU package
