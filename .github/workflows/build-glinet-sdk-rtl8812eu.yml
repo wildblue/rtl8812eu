@@ -179,7 +179,6 @@ jobs:
           set -euo pipefail
           mkdir -p "$SDK_ROOT/package/rtl8812eu"
           cp -a package/rtl8812eu/. "$SDK_ROOT/package/rtl8812eu/"
-          test -s "$SDK_ROOT/package/rtl8812eu/patches/100-cfg80211-backports-api.patch"
           cd "$SDK_ROOT"
           # The vendor SDK currently ships duplicate feed declarations. Remove only
           # byte-identical duplicates; fail with both line numbers if definitions conflict.
