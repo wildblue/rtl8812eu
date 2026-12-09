@@ -90,10 +90,18 @@ It does show exactly where to investigate next. The analyzer now accepts
 those two immediate source files. The automatic workflow includes these files
 in the report.
 
-Next: classify these entries against the pinned Linux 5.10.176 Kconfig tree
-and trace the foreign-architecture and unexpected options to the precise
-generic/target config fragments or package-derived override generator. Do not
-remove entries merely because they disappear from final `.config`.
+The corrected provenance report attributes 108 of the 134 differing active
+values to `.config.target` and 22 to `.config.override`, with no overlap in
+the direct value comparison. The target-config group includes options named
+for ARM, ARM64, PPC and x86 as well as MIPS options. Spot checks against the
+pinned OpenWrt source revision `38ccc4768719c4a5f67e04383a299e17b6b825cb`
+confirm entries such as `CONFIG_AEABI`, `CONFIG_ARM64_SW_TTBR0_PAN`,
+`CONFIG_PPC_4K_PAGES`, `CONFIG_VMSPLIT_3G` and `CONFIG_X86_SYSFB` in
+`target/linux/generic/config-5.10`. These are generic kernel config defaults,
+not evidence that the ath79 image was built for those architectures. The
+remaining question is whether the vendor SDK uses the same generic config
+revision and whether its target/override inputs reproduce the expected hash.
+Do not remove entries merely because they disappear from final `.config`.
 
 
 ## Tooling validation note
@@ -116,8 +124,8 @@ corrected so all run-ID references fall back to existing run
 Successful rerun:
 [ABI analysis run #2](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)
 completed successfully. It downloaded the original diagnostics, generated
-the forensic reports, and uploaded artifact
-[gl-ar300m-abi-forensics-48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16253663834).
+the forensic reports, and uploaded forensic artifacts, including the latest successful-attempt ZIP
+[artifact 16255706066](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16255706066).
 
 The corrected exact comparison reports 134 active-symbol differences
 between router runtime config and CI `.config.set` (the earlier 132 figure
@@ -129,10 +137,10 @@ the 134 differences produces the expected hash. The current report attributes
 108 differing active values to `.config.target` and 22 to
 `.config.override`, with no overlap in that direct value comparison.
 
-Next action: inspect the CSV provenance and Kconfig definitions, then trace
-the configuration sources. Do not infer that the 134 differences are all
-causal or simply remove them. The original router `.config.set` is still
-the best missing evidence.
+Next action: compare the vendor SDK 4.3.6 original `.config.set`,
+`.config.target` and `.config.override` against this CI artifact. Do not infer
+that the 134 differences are all causal or simply remove them. The original
+router `.config.set` remains the best missing evidence.
 
 
 ## Vendor SDK 4.3.6 source reconstruction — 2026-12-09
