@@ -17,7 +17,8 @@ on:
     inputs:
       run_id:
         description: Completed build Actions run ID whose ABI artifact should be analyzed
-        required: true
+        required: false
+        default: "48097721695"
         type: string
 
 permissions:
@@ -43,7 +44,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: gl-ar300m-kernel-abi-diagnostics
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '48097721695' }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/abi-input
 
@@ -72,7 +73,7 @@ jobs:
           {
             echo "## ABI forensic analysis"
             echo
-            echo "- Source run: ${{ github.event.workflow_run.id || inputs.run_id }}"
+            echo "- Source run: ${{ github.event.workflow_run.id || inputs.run_id || '48097721695' }}"
             printf '%s\n' "- CI input: $CI_CONFIG_SET"
             printf '%s\n' "- Router reference: configs/gl-ar300m-nand-kernel.config"
             printf '%s\n' "- Expected ABI: $EXPECTED_ABI"
@@ -84,7 +85,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gl-ar300m-abi-forensics-${{ github.event.workflow_run.id || inputs.run_id }}
+          name: gl-ar300m-abi-forensics-${{ github.event.workflow_run.id || inputs.run_id || '48097721695' }}
           path: ${{ runner.temp }}/abi-forensics/
           if-no-files-found: warn
           retention-days: 30
