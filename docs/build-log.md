@@ -277,3 +277,12 @@ Two earlier observations are superseded by direct inspection of the current SDK 
 
 - The active kernel fragment list is three files: \`target/linux/generic/config-5.10\`, \`target/linux/ath79/config-5.10\`, and \`target/linux/ath79/nand/config-default\`. The archive contains \`target/linux/ath79/generic/config-default\`, but \`include/target.mk\` does not include it in the active merge sequence.
 - An earlier build-log entry described the vendor workflow as staging \`package/kernel/mac80211\` and its patches. That is not true of the current \`ci/gl-ar300m-nand\` workflow revision: direct inspection shows it copies only \`package/rtl8812eu/Makefile\`, normalizes feed declarations, and invokes the package build. It does not stage/build the backports stack. The OpenWrt 22.03.4 backports recipe has now been inspected as a reference, but integration remains future work.
+
+
+## Vendor SDK run #58 — verifier used the wrong tar mode (2026-12-09)
+
+- Run [#58](https://github.com/wildblue/rtl8812eu/actions/runs/48403029819), commit `3d85878417daebe95aa32edc0d1ca5f7e263c35c`, completed with failure in `Verify and stage package`; the diagnostic artifact upload succeeded (artifact [16333834333](https://github.com/wildblue/rtl8812eu/actions/runs/48403029819/artifacts/16333834333)).
+- Driver compilation and IPK creation succeeded. The package control metadata reports architecture `mips_24kc` and dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
+- The first failing verifier command was `tar -tvf "$ipk"`. The IPK is a gzip-compressed tar archive: the preceding `tar -xzOf "$ipk" ./control.tar.gz` successfully extracted the control metadata, while the listing command omitted `-z`. The shell therefore stopped before extracting `data.tar.gz`. The artifact contains no embedded data archive, payload tree, or module candidate report, corroborating that the later diagnostics never ran.
+- Corrected the listing to `tar -tzvf "$ipk"` in commit [e79d87dfa17099fbf43477f2a1a2c8011ff1c957](https://github.com/wildblue/rtl8812eu/commit/e79d87dfa17099fbf43477f2a1c8011ff1c957). No compatibility check was weakened.
+- Next: run #59 must pass archive listing/extraction, identify the actual packaged `8812eu.ko`, and then pass ELF32 MIPS big-endian and Linux 5.10.176 vermagic checks. Package remains **unverified** until the downloaded artifact is independently inspected.
