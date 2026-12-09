@@ -1,6 +1,6 @@
 # Development handoff — GL-AR300M NAND RTL8812EU
 
-_Last verified: 2026-12-09. Active branch: \`ci/gl-ar300m-nand\`._
+_Last verified: 2026-12-09. Active branch: `ci/gl-ar300m-nand`._
 
 > Operational source of truth for the next session. Chronological evidence belongs in [build-log.md](build-log.md); detailed SDK and ABI forensics are linked below.
 
@@ -11,24 +11,24 @@ _Last verified: 2026-12-09. Active branch: \`ci/gl-ar300m-nand\`._
 | Device | GL.iNet GL-AR300M NAND |
 | SoC | Qualcomm Atheros QCA9533 |
 | Firmware target | 4.3.31 release1-484 |
-| Firmware archive | \`ar300m-4.3.31_release1-484-1124-1795455077.tar\` |
-| Firmware archive SHA-256 | \`7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b\` |
-| Board identity | \`glinet_gl-ar300m-nand\` |
-| OpenWrt base | 22.03.4, \`r20123-38ccc47687\` |
-| OpenWrt source revision | \`38ccc4768719c4a5f67e04383a299e17b6b825cb\` |
-| Target / subtarget | \`ath79/nand\` |
-| Kernel | \`5.10.176\` |
-| opkg architecture | \`mips_24kc\` |
-| Required kernel package | \`5.10.176-1-bcd3946ab03a646ea54610bdb622252d\` |
-| Required ABI | \`bcd3946ab03a646ea54610bdb622252d\` |
+| Firmware archive | `ar300m-4.3.31_release1-484-1124-1795455077.tar` |
+| Firmware archive SHA-256 | `7ef42aa65758a595b490b8c8e05df21d5d1b4b26736f67364ee5bdb6635e1e7b` |
+| Board identity | `glinet_gl-ar300m-nand` |
+| OpenWrt base | 22.03.4, `r20123-38ccc47687` |
+| OpenWrt source revision | `38ccc4768719c4a5f67e04383a299e17b6b825cb` |
+| Target / subtarget | `ath79/nand` |
+| Kernel | `5.10.176` |
+| opkg architecture | `mips_24kc` |
+| Required kernel package | `5.10.176-1-bcd3946ab03a646ea54610bdb622252d` |
+| Required ABI | `bcd3946ab03a646ea54610bdb622252d` |
 
 The firmware archive identity was validated by the firmware-extraction workflow. The required kernel package version is from the router's installed package metadata.
 
-**Status: NOT VERIFIED — no compatible RTL8812EU IPK exists.** Never weaken the ABI gate or use \`--force-depends\` / \`--force-architecture\`.
+**Status: NOT VERIFIED — no compatible RTL8812EU IPK exists.** Never weaken the ABI gate or use `--force-depends` / `--force-architecture`.
 
 Acceptance requires all of the following:
-1. Exact IPK dependency: \`kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)\`.
-2. Architecture \`mips_24kc\`.
+1. Exact IPK dependency: `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
+2. Architecture `mips_24kc`.
 3. Embedded module is ELF32 MIPS big-endian.
 4. Module vermagic matches Linux 5.10.176 and the target build.
 5. The module inside the IPK is byte-identical to the independently inspected module.
@@ -40,74 +40,74 @@ See [parallel-development.md](parallel-development.md) for branch ownership and 
 
 | Path | Issue / branch | Current state | Next action |
 |---|---|---|---|
-| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3), \`ci/gl-ar300m-nand\` | Full OpenWrt run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) failed during kernel compilation; its diagnostic artifact was analyzed successfully by ABI-analysis run #2 ([48239233831](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)). Generated CI ABI is \`9d1155fa43593e4e80624b5d3e9933b3\`, not the router ABI. | Continue source-level reconstruction. Do not start another expensive full build until the cause is corrected. |
-| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), vendor workflow on \`ci/gl-ar300m-nand\` | Vendor SDK build run #9 ([47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949)) compiled driver C objects but failed at MODPOST on unresolved cfg80211 symbols. No IPK was produced. | Integrate the matching wireless backports and genuine cfg80211/mac80211 symbol data into the SDK build, then rerun. |
+| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3), `ci/gl-ar300m-nand` | Full OpenWrt run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) failed during kernel compilation; its diagnostic artifact was analyzed successfully by ABI-analysis run #2 ([48239233831](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)). Generated CI ABI is `9d1155fa43593e4e80624b5d3e9933b3`, not the router ABI. | Continue source-level reconstruction. Do not start another expensive full build until the cause is corrected. |
+| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), vendor workflow on `ci/gl-ar300m-nand` | Vendor SDK build run #9 ([47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949)) compiled driver C objects but failed at MODPOST on unresolved cfg80211 symbols. No IPK was produced. | Integrate the matching wireless backports and genuine cfg80211/mac80211 symbol data into the SDK build, then rerun. |
 | C — Driver/source audit | [#5](https://github.com/wildblue/rtl8812eu/issues/5) | Read-only compatibility audit; no speculative source patch. | Continue checking Linux 5.10 API compatibility, USB IDs and runtime assumptions. |
-| D — Artifact verifier | [#7](https://github.com/wildblue/rtl8812eu/issues/7), \`work/package-verification\` | Draft PR #8 adds strict IPK/module verification; 11 unit tests passed previously. No real IPK has been tested. | Keep isolated until review and a real candidate package exist. |
-| E — ABI forensic tooling | \`ci/gl-ar300m-nand\` | Analyzer run #2 succeeds and reports 134 active config differences; no single-symbol substitution reproduces the router ABI. Separate validator workflow still needs investigation. | Trace the differences to exact source inputs; do not guess at config changes. |
+| D — Artifact verifier | [#7](https://github.com/wildblue/rtl8812eu/issues/7), `work/package-verification` | Draft PR #8 adds strict IPK/module verification; 11 unit tests passed previously. No real IPK has been tested. | Keep isolated until review and a real candidate package exist. |
+| E — ABI forensic tooling | `ci/gl-ar300m-nand` | Analyzer run #2 succeeds and reports 134 active config differences; no single-symbol substitution reproduces the router ABI. Separate validator workflow still needs investigation. | Trace the differences to exact source inputs; do not guess at config changes. |
 
 ## 3. Verified technical findings
 
 ### A. Vendor SDK build result and current blocker
 
-- Latest inspected driver build is vendor workflow run #9, [run ID 47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949), commit \`46116925df8c09938c3ab5d14d4163f17d45cc7a\`.
+- Latest inspected driver build is vendor workflow run #9, [run ID 47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949), commit `46116925df8c09938c3ab5d14d4163f17d45cc7a`.
 - SDK archive checksum verification and extraction succeeded; Linux kernel 5.10.176 was found; RTL8812EU C source objects compiled.
-- MODPOST failed because cfg80211 exports were absent from the symbol inputs. Examples: \`cfg80211_external_auth_request\`, \`cfg80211_rx_mgmt_khz\`, \`cfg80211_mgmt_tx_status\`, \`wiphy_new_nm\`, and \`wiphy_register\`.
-- The kernel \`Module.symvers\` contains 11,620 lines. The run's staging-directory scan found no mac80211/backports development files. This is a wireless backports/symbol-input integration problem, not a driver C compilation failure.
-- No \`.ko\` passed MODPOST and no IPK was produced.
-- The current [vendor workflow](../.github/workflows/build-glinet-sdk-rtl8812eu.yml) verifies/caches the SDK, copies the RTL8812EU package Makefile, normalizes \`feeds.conf.default\`, runs \`make defconfig\`, selects the driver and invokes the package build. **It does not currently stage or build mac80211/cfg80211 backports.**
-- Feed normalization removes the recursive \`src-include defaults feeds.conf.default\` and byte-identical duplicate feed declarations; conflicting definitions cause a hard failure. This exact current workflow revision has not yet been run, so the normalizer is not yet CI-verified.
+- MODPOST failed because cfg80211 exports were absent from the symbol inputs. Examples: `cfg80211_external_auth_request`, `cfg80211_rx_mgmt_khz`, `cfg80211_mgmt_tx_status`, `wiphy_new_nm`, and `wiphy_register`.
+- The kernel `Module.symvers` contains 11,620 lines. The run's staging-directory scan found no mac80211/backports development files. This is a wireless backports/symbol-input integration problem, not a driver C compilation failure.
+- No `.ko` passed MODPOST and no IPK was produced.
+- The current [vendor workflow](../.github/workflows/build-glinet-sdk-rtl8812eu.yml) verifies/caches the SDK, copies the RTL8812EU package Makefile, normalizes `feeds.conf.default`, runs `make defconfig`, selects the driver and invokes the package build. **It does not currently stage or build mac80211/cfg80211 backports.**
+- Feed normalization removes the recursive `src-include defaults feeds.conf.default` and byte-identical duplicate feed declarations; conflicting definitions cause a hard failure. This exact current workflow revision has not yet been run, so the normalizer is not yet CI-verified.
 - Do not suppress MODPOST, invent/fabricate exports, or treat a successful C compile as a successful module build.
 
 ### B. Matching OpenWrt wireless backports recipe
 
-The official OpenWrt source revision pinned for the target is \`38ccc4768719c4a5f67e04383a299e17b6b825cb\` (22.03.4, Linux 5.10.176 target). Its \`package/kernel/mac80211/Makefile\` specifies:
+The official OpenWrt source revision pinned for the target is `38ccc4768719c4a5f67e04383a299e17b6b825cb` (22.03.4, Linux 5.10.176 target). Its `package/kernel/mac80211/Makefile` specifies:
 
-- Backports release \`5.15.92-1\`.
-- Source archive \`backports-5.15.92-1.tar.xz\`.
-- SHA-256 \`d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1\`.
-- Separate \`kmod-cfg80211\` and \`kmod-mac80211\` kernel packages.
-- \`cfg80211\` and \`mac80211\` are compiled from the backports tree against \`KLIB_BUILD=$(LINUX_DIR)\`; cfg80211 package files include \`compat.ko\` and \`cfg80211.ko\`.
+- Backports release `5.15.92-1`.
+- Source archive `backports-5.15.92-1.tar.xz`.
+- SHA-256 `d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1`.
+- Separate `kmod-cfg80211` and `kmod-mac80211` kernel packages.
+- `cfg80211` and `mac80211` are compiled from the backports tree against `KLIB_BUILD=$(LINUX_DIR)`; cfg80211 package files include `compat.ko` and `cfg80211.ko`.
 
 This recipe is a source/build reference, not yet integrated into the vendor SDK workflow. Next engineering task: adapt the matching recipe and required patches/configuration to the vendor SDK kernel 5.10.176 tree, build the required wireless stack modules, and make their genuine symbol data available to the RTL8812EU MODPOST step. Verify package dependency/runtime implications before packaging; do not blindly copy the entire OpenWrt package recipe.
 
 ### C. Local Termux / vendor SDK inspection
 
-- Original archive: \`sdk-ar300m-4.3.6.tar.xz\`, SHA-256 \`bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9\`; reported size 114,838,756 bytes.
-- Extracted full SDK: \`~/glinet/ar300m-sdk-full\`.
-- Separate package builder: \`~/glinet/sdk_glinet_GL-AR300M\`.
-- Evidence directory: \`~/glinet/Analysis\`.
-- Kernel tree: \`build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176\` (about 194 MB).
-- Kernel release files both identify \`5.10.176\`. The tree contains \`.config\`, \`Module.symvers\`, generated autoconfiguration headers, \`include/config/kernel.release\`, \`include/generated/utsrelease.h\`, \`scripts/Makefile.modpost\`, and prebuilt host helper launchers/binaries. No \`.ko\` was found.
-- Key SHA-256 values: kernel \`.config\` \`e10291e5a463ccc59e8cd3197146b2ff558f466104c6c36084f7767475cbebb6\`; \`Module.symvers\` \`6af70f19b62c56eea233222d9f8daebd3ce15826c952f1b250c5024b43779e97\`; \`include/config/kernel.release\` \`7fc243f31769d191a8cbdbf0ca28de419ed54d18e3ebca526043edf94ad8b4ee\`; \`include/generated/utsrelease.h\` \`e423fa99fa270ac711f2e879f8860a332fae3d53a57a18f336637eeecae7d2d1\`.
-- Kernel config has \`CONFIG_MIPS=y\`, \`CONFIG_CPU_MIPS32_R2=y\`, \`CONFIG_MODULES=y\`, \`CONFIG_MODULE_UNLOAD=y\`; \`CONFIG_MODVERSIONS\` is disabled. Module.symvers CRCs are zero, but the exported-symbol set still matters for MODPOST.
-- Missing \`include/asm\`, \`include/linux/compiler-version.h\`, and root \`Kbuild\` were observed. Do not manually create these or declare the tree unusable from these observations alone; establish their preparation requirements in the x86-64 build environment.
+- Original archive: `sdk-ar300m-4.3.6.tar.xz`, SHA-256 `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`; reported size 114,838,756 bytes.
+- Extracted full SDK: `~/glinet/ar300m-sdk-full`.
+- Separate package builder: `~/glinet/sdk_glinet_GL-AR300M`.
+- Evidence directory: `~/glinet/Analysis`.
+- Kernel tree: `build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176` (about 194 MB).
+- Kernel release files both identify `5.10.176`. The tree contains `.config`, `Module.symvers`, generated autoconfiguration headers, `include/config/kernel.release`, `include/generated/utsrelease.h`, `scripts/Makefile.modpost`, and prebuilt host helper launchers/binaries. No `.ko` was found.
+- Key SHA-256 values: kernel `.config` `e10291e5a463ccc59e8cd3197146b2ff558f466104c6c36084f7767475cbebb6`; `Module.symvers` `6af70f19b62c56eea233222d9f8daebd3ce15826c952f1b250c5024b43779e97`; `include/config/kernel.release` `7fc243f31769d191a8cbdbf0ca28de419ed54d18e3ebca526043edf94ad8b4ee`; `include/generated/utsrelease.h` `e423fa99fa270ac711f2e879f8860a332fae3d53a57a18f336637eeecae7d2d1`.
+- Kernel config has `CONFIG_MIPS=y`, `CONFIG_CPU_MIPS32_R2=y`, `CONFIG_MODULES=y`, `CONFIG_MODULE_UNLOAD=y`; `CONFIG_MODVERSIONS` is disabled. Module.symvers CRCs are zero, but the exported-symbol set still matters for MODPOST.
+- Missing `include/asm`, `include/linux/compiler-version.h`, and root `Kbuild` were observed. Do not manually create these or declare the tree unusable from these observations alone; establish their preparation requirements in the x86-64 build environment.
 
 ### D. Termux cannot execute the SDK's x86-64 host tools
 
-- Termux host is Android ARM64 (\`aarch64-unknown-linux-android24\`); the SDK is an x86-64 Linux SDK.
-- The MIPS compiler entry point is a 272-byte Bash wrapper that invokes the SDK's x86-64 \`ld-linux-x86-64.so.2\`; \`runas.so\`, \`.modpost.bin\`, and \`.fixdep.bin\` are also x86-64.
-- Executing the SDK compiler wrapper in Termux fails with \`Exec format error\` (exit 126). This is a host-architecture mismatch; the compiler's target output is MIPS, but the compiler itself must run on x86-64 Linux.
-- A local \`make ARCH=mips kernelrelease\` printed the recorded release but emitted unsupported MIPS GCC flags against the Termux aarch64 compiler. It does **not** prove that the SDK toolchain works or that a kernel/module build succeeded.
-- GitHub Actions \`ubuntu-22.04\` x86-64 is the build host. Termux remains the archive inspection, evidence collection and control environment.
+- Termux host is Android ARM64 (`aarch64-unknown-linux-android24`); the SDK is an x86-64 Linux SDK.
+- The MIPS compiler entry point is a 272-byte Bash wrapper that invokes the SDK's x86-64 `ld-linux-x86-64.so.2`; `runas.so`, `.modpost.bin`, and `.fixdep.bin` are also x86-64.
+- Executing the SDK compiler wrapper in Termux fails with `Exec format error` (exit 126). This is a host-architecture mismatch; the compiler's target output is MIPS, but the compiler itself must run on x86-64 Linux.
+- A local `make ARCH=mips kernelrelease` printed the recorded release but emitted unsupported MIPS GCC flags against the Termux aarch64 compiler. It does **not** prove that the SDK toolchain works or that a kernel/module build succeeded.
+- GitHub Actions `ubuntu-22.04` x86-64 is the build host. Termux remains the archive inspection, evidence collection and control environment.
 
 ### E. Kernel config / ABI reconstruction
 
-- SDK config generation in \`include/target.mk\` uses these fragments: \`target/linux/generic/config-5.10\`, \`target/linux/ath79/config-5.10\`, and \`target/linux/ath79/nand/config-default\`. The previously suspected \`target/linux/ath79/generic/config-default\` is **not** part of the active merge sequence identified in this SDK. Do not include it merely because the file exists.
-- Fragment merge commands inspected: base merge \`perl kconfig.pl + + F1 F2 F3\`; package override merge \`perl kconfig.pl 'm+' '+' .config.target /dev/null .config.override\`.
-- \`kconfig.pl\` performs fragment merging; it does not itself run Kconfig normalization. \`Kernel/Configure/Default\` generates \`.config.target\`, appends kernel options from the top-level config, creates package-derived \`.config.override\`, merges to \`.config.set\`, then removes INITRAMFS entries and appends the no-initramfs settings.
-- No \`oldconfig\`, \`olddefconfig\`, \`syncconfig\`, or \`silentoldconfig\` invocation was found in the searched SDK configuration paths.
-- Builder \`.config\` contains 355 \`CONFIG_PACKAGE_*\` entries and no \`CONFIG_KERNEL_*\` entries. The builder's \`tmp/customer.tmp/.packageinfo\` is empty because \`sdk/prepare\` failed on Termux hardlink \`EPERM\`; do not rerun \`sdk/prepare\` as a workaround. A host-only \`confdata.c\` bcmp-to-memcmp edit exists in the builder and must not be confused with a kernel source change.
-- SDK \`include/kernel.mk\` reads \`LINUX_DIR/.vermagic\` when present; otherwise it falls back to \`bcd3946ab03a646ea54610bdb622252d\`. The router manifest's required ABI equals this fallback. No \`.vermagic\` was found in the inspected SDK/archive/builder trees. Therefore the matching manifest/fallback is not proof that the SDK calculated the expected ABI.
-- A provisional reconstructed \`.config.set\` hash \`c27c1f0f14e493115dc32eb4b83f7ea7\` is not reliable because package metadata was empty. Do not use it as the router ABI.
+- SDK config generation in `include/target.mk` uses these fragments: `target/linux/generic/config-5.10`, `target/linux/ath79/config-5.10`, and `target/linux/ath79/nand/config-default`. The previously suspected `target/linux/ath79/generic/config-default` is **not** part of the active merge sequence identified in this SDK. Do not include it merely because the file exists.
+- Fragment merge commands inspected: base merge `perl kconfig.pl + + F1 F2 F3`; package override merge `perl kconfig.pl 'm+' '+' .config.target /dev/null .config.override`.
+- `kconfig.pl` performs fragment merging; it does not itself run Kconfig normalization. `Kernel/Configure/Default` generates `.config.target`, appends kernel options from the top-level config, creates package-derived `.config.override`, merges to `.config.set`, then removes INITRAMFS entries and appends the no-initramfs settings.
+- No `oldconfig`, `olddefconfig`, `syncconfig`, or `silentoldconfig` invocation was found in the searched SDK configuration paths.
+- Builder `.config` contains 355 `CONFIG_PACKAGE_*` entries and no `CONFIG_KERNEL_*` entries. The builder's `tmp/customer.tmp/.packageinfo` is empty because `sdk/prepare` failed on Termux hardlink `EPERM`; do not rerun `sdk/prepare` as a workaround. A host-only `confdata.c` bcmp-to-memcmp edit exists in the builder and must not be confused with a kernel source change.
+- SDK `include/kernel.mk` reads `LINUX_DIR/.vermagic` when present; otherwise it falls back to `bcd3946ab03a646ea54610bdb622252d`. The router manifest's required ABI equals this fallback. No `.vermagic` was found in the inspected SDK/archive/builder trees. Therefore the matching manifest/fallback is not proof that the SDK calculated the expected ABI.
+- A provisional reconstructed `.config.set` hash `c27c1f0f14e493115dc32eb4b83f7ea7` is not reliable because package metadata was empty. Do not use it as the router ABI.
 - Full detail and exact hashes/commands: [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) and [abi-reconstruction.md](abi-reconstruction.md).
 
 ### F. Full OpenWrt ABI analysis
 
-- Run #74 diagnostics produced CI \`.config.set\` hash \`9d1155fa43593e4e80624b5d3e9933b3\`, compared with required router ABI \`bcd3946ab03a646ea54610bdb622252d\`.
+- Run #74 diagnostics produced CI `.config.set` hash `9d1155fa43593e4e80624b5d3e9933b3`, compared with required router ABI `bcd3946ab03a646ea54610bdb622252d`.
 - ABI-analysis run #2 ([48239233831](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)) completed successfully and uploaded forensic artifact [16255706066](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16255706066).
-- Corrected report: 134 active-symbol differences between router runtime config and CI \`.config.set\`; no one-symbol substitution toward runtime values reproduces the required hash. Report attributes 108 differing active values to \`.config.target\` and 22 to \`.config.override\`.
-- The runtime \`/proc/config.gz\` is a post-configuration snapshot, not the original pre-normalization \`.config.set\`. It cannot by itself reconstruct the package ABI. See [abi-reconstruction.md](abi-reconstruction.md).
+- Corrected report: 134 active-symbol differences between router runtime config and CI `.config.set`; no one-symbol substitution toward runtime values reproduces the required hash. Report attributes 108 differing active values to `.config.target` and 22 to `.config.override`.
+- The runtime `/proc/config.gz` is a post-configuration snapshot, not the original pre-normalization `.config.set`. It cannot by itself reconstruct the package ABI. See [abi-reconstruction.md](abi-reconstruction.md).
 - Separate validator workflow has failed without job records exposed by the Actions API; investigate its workflow-level configuration separately. This does not invalidate the successful ABI analyzer run.
 
 ## 4. Key files and workflows
@@ -123,7 +123,7 @@ This recipe is a source/build reference, not yet integrated into the vendor SDK 
 
 ## 5. Operating boundaries
 
-- Keep the main GL-AR300M work on \`ci/gl-ar300m-nand\`; keep independent experiments on their documented branches.
+- Keep the main GL-AR300M work on `ci/gl-ar300m-nand`; keep independent experiments on their documented branches.
 - Run separate workstreams concurrently, but integrate shared build inputs serially and review one focused change at a time.
 - Use one active expensive run per workflow/branch; batch changes and avoid redundant cold builds.
 - Do not modify the original kernel tree in Termux or run the x86-64 SDK binaries there.
