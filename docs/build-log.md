@@ -300,3 +300,12 @@ Two earlier observations are superseded by direct inspection of the current SDK 
 ### Follow-up correction — archive member matcher
 
 The first dynamic-member matcher committed for run #60 had over-escaped dots in its extended regular expression. This was caught by inspecting the committed workflow before accepting its result. The matcher now uses literal-dot bracket expressions (`[.]`) in commit [048ff2fdb08f64120da3d02f190fecba8539757c](https://github.com/wildblue/rtl8812eu/commit/048ff2fdb08f64120da3d02f190fecba8539757c). Run #60 was already launched from the preceding commit; #61 is the first run with the corrected matcher.
+
+
+## Vendor SDK run #63 — verifier dependency-string mismatch (2026-12-09)
+
+- Run [#63](https://github.com/wildblue/rtl8812eu/actions/runs/48410436536), commit `56500b9104e44dbc25844878a4774bcfaf63a3d6`, completed with failure in `Verify and stage package`; artifact [16336798327](https://github.com/wildblue/rtl8812eu/actions/runs/48410436536/artifacts/16336798327) uploaded.
+- SDK validation, backports build, RTL8812EU driver compilation and IPK creation all succeeded. The control file reports `Architecture: mips_24kc` and `Depends: kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d), kmod-usb-core`, which contains the exact required kernel ABI.
+- The verifier's grep was incorrect: it searched for `kernel (= 5.10.176-...)` with a space after the equals sign. OpenWrt's generated control metadata uses `kernel (=5.10.176-...)` without that space. With `set -e`, grep returned 1 and terminated the step before package staging, outer archive inspection, module extraction, ELF inspection or vermagic checks. This is now proven by the printed control file and absence of any later verifier output.
+- Corrected the exact check in commit [6f9e32b754e0413320b4698c5907b5bacde13a08](https://github.com/wildblue/rtl8812eu/commit/6f9e32b754e0413320b4698c5907b5bacde13a08): match `kernel (=$EXPECTED_KERNEL)`, and emit an explicit mismatch diagnostic showing the actual `Depends:` line if the check fails.
+- Next: run the corrected workflow. The package remains **unverified** until the embedded `8812eu.ko` passes MIPS big-endian ELF and Linux 5.10.176 vermagic checks and the downloaded artifact is independently inspected.
