@@ -250,3 +250,11 @@ The current vendor workflow's feed normalizer removes the recursive `src-include
 ### Next action
 
 Adapt the pinned backports recipe/patches to the vendor SDK's Linux 5.10.176 tree, build cfg80211/backports and supply genuine symbol data to RTL8812EU MODPOST. Then verify strict ABI and package gates. Do not suppress MODPOST, fabricate exports, or treat a C-only compile as a successful module build.
+
+
+### Corrections to earlier SDK notes — 2026-12-09
+
+Two earlier observations are superseded by direct inspection of the current SDK build rules:
+
+- The active kernel fragment list is three files: \`target/linux/generic/config-5.10\`, \`target/linux/ath79/config-5.10\`, and \`target/linux/ath79/nand/config-default\`. The archive contains \`target/linux/ath79/generic/config-default\`, but \`include/target.mk\` does not include it in the active merge sequence.
+- An earlier build-log entry described the vendor workflow as staging \`package/kernel/mac80211\` and its patches. That is not true of the current \`ci/gl-ar300m-nand\` workflow revision: direct inspection shows it copies only \`package/rtl8812eu/Makefile\`, normalizes feed declarations, and invokes the package build. It does not stage/build the backports stack. The OpenWrt 22.03.4 backports recipe has now been inspected as a reference, but integration remains future work.
