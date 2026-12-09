@@ -46,6 +46,7 @@ define Build/Compile
 	test -s "$(BACKPORTS_SYMVERS)"
 	test -s "$(BACKPORTS_DIR)/compat/compat.ko"
 	test -s "$(BACKPORTS_DIR)/net/wireless/cfg80211.ko"
+	mkdir -p "$(PKG_BUILD_DIR)/compat"
 	cp "$(BACKPORTS_DIR)/compat/compat.ko" "$(PKG_BUILD_DIR)/compat/compat.ko"
 	mkdir -p "$(PKG_BUILD_DIR)/net/wireless"
 	cp "$(BACKPORTS_DIR)/net/wireless/cfg80211.ko" "$(PKG_BUILD_DIR)/net/wireless/cfg80211.ko"
