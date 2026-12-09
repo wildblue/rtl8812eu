@@ -151,7 +151,7 @@ jobs:
               lines.append(line)
           lines = [line for line in lines if not any(line.startswith(key + "=") for key in keep)]
           lines.extend(key + "=" + value for key, value in keep.items())
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           PY
           make -C "$backports" KLIB_BUILD="$KERNEL_DIR" ARCH=mips CROSS_COMPILE="$cross" olddefconfig
           grep -q '^CPTCFG_CFG80211=m
