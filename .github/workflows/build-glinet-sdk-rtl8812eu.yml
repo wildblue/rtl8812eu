@@ -237,7 +237,7 @@ jobs:
           # The OpenWrt package recipe removes its temporary build_dir after
           # creating the IPK. Inspect the exact module shipped inside the IPK.
           echo "=== IPK outer archive members ==="
-          tar -tvf "$ipk"
+          tar -tzvf "$ipk"
           data_archive="$RUNNER_TEMP/rtl8812eu-data.tar.gz"
           tar -xzOf "$ipk" ./data.tar.gz > "$data_archive"
           echo "=== Embedded data archive identification ==="
