@@ -28,7 +28,9 @@ Then inspect only the source file, workflow step, or helper script needed for th
 | File | Purpose | When to read |
 |---|---|---|
 | [development.md](development.md) | Single current operational handoff and source of truth | Every new development session |
-| [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) | GL.iNet 4.3.6 SDK archive, kernel tree, Termux host limits and config-generation findings | When working on the vendor SDK path |\n| [abi-reconstruction.md](abi-reconstruction.md) |\n| [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing CI |
+| [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) | GL.iNet 4.3.6 SDK archive, kernel tree, Termux host limits and config-generation findings | When working on the vendor SDK path |
+| [abi-reconstruction.md](abi-reconstruction.md) | Kernel package ABI provenance and forensic analysis | When investigating kernel config hashes |
+| [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing CI |
 | [INDEX.md](INDEX.md) | Documentation navigation and reading policy | When locating project documentation |
 | [tools/README.md](tools/README.md) | Termux/Linux ABI and configuration discovery utilities | Installing and using helper scripts |\n| [tools/owrt-abi](tools/owrt-abi) | ABI calculator | Checking candidate `.config.set` files |\n| [tools/owrt-config-find](tools/owrt-config-find) | Recursive configuration candidate finder | Searching SDK/build trees |\n| [external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) | Owner-supplied upstream OpenWrt build guide; ABI caveat documented in handoff | General build reference only |\n| [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
 | [hardware/gl-ar300m-uboot-environment.md](hardware/gl-ar300m-uboot-environment.md) | Owner-supplied U-Boot environment snapshot, boot/network settings, and recovery-command safety notes | Hardware/bootloader reference only; never treat captured flash commands as instructions |
