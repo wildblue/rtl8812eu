@@ -94,3 +94,8 @@ Next: classify these entries against the pinned Linux 5.10.176 Kconfig tree
 and trace the foreign-architecture and unexpected options to the precise
 generic/target config fragments or package-derived override generator. Do not
 remove entries merely because they disappear from final `.config`.
+
+
+## Tooling validation note
+
+The first actionlint pass found shell-quoting issues in the reporting workflow and validator invocation. Those were corrected; the current validation run is the authoritative syntax check for the final workflow versions. The Python compile and synthetic hash/difference smoke tests have already passed in the preceding validation attempt.
