@@ -286,3 +286,12 @@ Two earlier observations are superseded by direct inspection of the current SDK 
 - The first failing verifier command was `tar -tvf "$ipk"`. The IPK is a gzip-compressed tar archive: the preceding `tar -xzOf "$ipk" ./control.tar.gz` successfully extracted the control metadata, while the listing command omitted `-z`. The shell therefore stopped before extracting `data.tar.gz`. The artifact contains no embedded data archive, payload tree, or module candidate report, corroborating that the later diagnostics never ran.
 - Corrected the listing to `tar -tzvf "$ipk"` in commit [e79d87dfa17099fbf43477f2a1a2c8011ff1c957](https://github.com/wildblue/rtl8812eu/commit/e79d87dfa17099fbf43477f2a1c8011ff1c957). No compatibility check was weakened.
 - Next: run #59 must pass archive listing/extraction, identify the actual packaged `8812eu.ko`, and then pass ELF32 MIPS big-endian and Linux 5.10.176 vermagic checks. Package remains **unverified** until the downloaded artifact is independently inspected.
+
+
+## Vendor SDK run #59 — embedded payload extraction did not complete (2026-12-09)
+
+- Run [#59](https://github.com/wildblue/rtl8812eu/actions/runs/48404232287), commit `e79d87dfa17099fbf43477f2a1a2c8011ff1c957`, failed in `Verify and stage package`; diagnostic artifact [16334727420](https://github.com/wildblue/rtl8812eu/actions/runs/48404232287/artifacts/16334727420) uploaded.
+- The driver compiled and the IPK was created. Control metadata again confirms `mips_24kc` and `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
+- The corrected outer archive listing is now in the workflow. However, the uploaded artifact contains no `rtl8812eu-data.tar.gz`, payload-tree report, or module-candidate report. This places the failure before payload extraction/report generation. The old script hard-coded the member path `./data.tar.gz`; a mismatch is the leading explanation, but the available log does not include the tar stderr needed to prove it.
+- Commit [9e2bf1f6903ee46a245f20a20992ab328d5bf1ea](https://github.com/wildblue/rtl8812eu/commit/9e2bf1f6903ee46a245f20a20992ab328d5bf1ea) now stages the IPK before verification, records file type and magic bytes, persists the outer archive member list, discovers the embedded `data.tar*` member by name, and extracts that exact member. The member list is included in diagnostic artifacts.
+- Next: run #60 should establish the archive's actual layout and proceed to module discovery/ELF/vermagic checks. No installable package is claimed.
