@@ -233,7 +233,12 @@ jobs:
           ipk="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
           test -n "$ipk"
           tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
-          grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          if ! grep -Fq "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"; then
+            echo "Kernel dependency mismatch. Expected exact control field: kernel (=$EXPECTED_KERNEL)" >&2
+            grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
+            exit 1
+          fi
+          grep -F "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
           # Resolve the package path before staging it outside the checkout.
           # This avoids collisions with source build artifacts under output/.
           case "$ipk" in
