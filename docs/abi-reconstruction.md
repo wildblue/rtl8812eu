@@ -202,3 +202,48 @@ The glbuilder repository is a wrapper/package builder, not the complete OpenWrt 
 - Inspect `scripts/kconfig.pl`, `include/target.mk`, and the SDK kernel configuration make rules to establish the exact fragment merge and normalization sequence.
 - Search the archive inventory for alternate retained config snapshots or build metadata before attempting to regenerate `.config.set`.
 - Do not modify the ABI gate or assume that a fragment entry missing from final `.config` was absent from pre-normalization `.config.set`.
+
+
+## Local SDK reconstruction findings — 2026-12-09
+
+### Correct active fragment sequence
+
+Inspection of the vendor SDK's \`include/target.mk\` identifies the active fragment sequence as:
+
+1. \`target/linux/generic/config-5.10\`
+2. \`target/linux/ath79/config-5.10\`
+3. \`target/linux/ath79/nand/config-default\`
+
+The archive also contains \`target/linux/ath79/generic/config-default\`, but it is **not** included in the active sequence identified by \`include/target.mk\`. Earlier notes that treated it as an active AR300M fragment are superseded.
+
+The base fragments are merged with:
+
+\`\`\`sh
+perl "$KCONFIG" + + "$F1" "$F2" "$F3"
+\`\`\`
+
+Package override merge:
+
+\`\`\`sh
+perl "$KCONFIG" 'm+' '+' "$FULL" /dev/null "$OVERRIDE"
+\`\`\`
+
+\`kconfig.pl\` merges fragment text; it does not run Kconfig symbol validation/normalization. The inspected \`Kernel/Configure/Default\` recipe generates \`.config.target\`, appends top-level kernel selections and KALLSYMS settings, creates \`.config.override\` from package metadata, merges to \`.config.set\`, then applies the no-initramfs filter/settings. No \`oldconfig\`, \`olddefconfig\`, \`syncconfig\`, or \`silentoldconfig\` call was found in the searched SDK configuration paths.
+
+### Package metadata limitation
+
+The separate glbuilder wrapper currently selects the AR750 model, not AR300M. Its \`.config\` has 355 \`CONFIG_PACKAGE_*\` entries and no \`CONFIG_KERNEL_*\` entries. The generated \`tmp/customer.tmp/.packageinfo\` is empty because \`sdk/prepare\` failed with Termux hardlink \`EPERM\`. A reconstructed \`.config.set\` hash of \`c27c1f0f14e493115dc32eb4b83f7ea7\` made with this empty metadata is provisional and **not valid ABI evidence**.
+
+### SDK vermagic fallback
+
+The SDK's \`include/kernel.mk\` reads \`$(LINUX_DIR)/.vermagic\`; if absent, it falls back to \`bcd3946ab03a646ea54610bdb622252d\`. The router manifest declares the same package ABI. No \`.vermagic\` file was found in the inspected SDK, builder, or Analysis trees. Matching the manifest to the fallback therefore does not prove that the SDK generated or retained the original router \`.config.set\`.
+
+### Kernel tree and host execution evidence
+
+The extracted kernel tree and exact hashes, config options, missing files, and Termux host limitation are recorded in [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md). Key interpretation: Termux is ARM64 Android, while the SDK compiler wrapper and helper binaries are x86-64 Linux. The wrapper exits with \`Exec format error\`; a \`kernelrelease\` command that prints 5.10.176 while emitting unsupported MIPS flags is not evidence of a successful toolchain invocation.
+
+### Wireless backports source reference
+
+The exact OpenWrt source revision used for the target, \`38ccc4768719c4a5f67e04383a299e17b6b825cb\`, has \`package/kernel/mac80211/Makefile\` specifying backports \`5.15.92-1\`, source archive \`backports-5.15.92-1.tar.xz\`, SHA-256 \`d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1\`, and separate cfg80211/mac80211 kernel packages. This recipe has been inspected but is not yet integrated into the vendor SDK workflow. The vendor workflow currently copies only the RTL8812EU package Makefile and does not stage/build the backports stack.
+
+Next: adapt the matching backports recipe and patches to the vendor Linux 5.10.176 build tree, build the real cfg80211/backports modules, and supply their genuine symbol data to the driver MODPOST step. Do not bypass MODPOST or fabricate exports.
