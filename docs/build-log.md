@@ -295,3 +295,8 @@ Two earlier observations are superseded by direct inspection of the current SDK 
 - The corrected outer archive listing is now in the workflow. However, the uploaded artifact contains no `rtl8812eu-data.tar.gz`, payload-tree report, or module-candidate report. This places the failure before payload extraction/report generation. The old script hard-coded the member path `./data.tar.gz`; a mismatch is the leading explanation, but the available log does not include the tar stderr needed to prove it.
 - Commit [9e2bf1f6903ee46a245f20a20992ab328d5bf1ea](https://github.com/wildblue/rtl8812eu/commit/9e2bf1f6903ee46a245f20a20992ab328d5bf1ea) now stages the IPK before verification, records file type and magic bytes, persists the outer archive member list, discovers the embedded `data.tar*` member by name, and extracts that exact member. The member list is included in diagnostic artifacts.
 - Next: run #60 should establish the archive's actual layout and proceed to module discovery/ELF/vermagic checks. No installable package is claimed.
+
+
+### Follow-up correction — archive member matcher
+
+The first dynamic-member matcher committed for run #60 had over-escaped dots in its extended regular expression. This was caught by inspecting the committed workflow before accepting its result. The matcher now uses literal-dot bracket expressions (`[.]`) in commit [048ff2fdb08f64120da3d02f190fecba8539757c](https://github.com/wildblue/rtl8812eu/commit/048ff2fdb08f64120da3d02f190fecba8539757c). Run #60 was already launched from the preceding commit; #61 is the first run with the corrected matcher.
