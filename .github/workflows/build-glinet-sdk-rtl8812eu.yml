@@ -234,10 +234,17 @@ jobs:
           test -n "$ipk"
           tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
           grep -F "kernel (= $EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          # Resolve the package path before staging it outside the checkout.
+          # This avoids collisions with source build artifacts under output/.
+          ipk="$(realpath "$ipk")"
+          package_stage="$RUNNER_TEMP/package-stage"
+          mkdir -p "$package_stage"
+          echo "Staging package from: $ipk"
+          cp -v -- "$ipk" "$package_stage/"
+          test -s "$package_stage/$(basename "$ipk")"
+          echo "Staged package: $package_stage/$(basename "$ipk")"
           # The OpenWrt package recipe removes its temporary build_dir after
           # creating the IPK. Inspect the exact module shipped inside the IPK.
-          mkdir -p "$GITHUB_WORKSPACE/output"
-          cp "$ipk" "$GITHUB_WORKSPACE/output/"
           echo "=== IPK file identification ==="
           file "$ipk"
           echo "=== IPK magic bytes ==="
@@ -292,10 +299,8 @@ jobs:
           echo "=== Module vermagic ==="
           modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
           grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
-          mkdir -p "$GITHUB_WORKSPACE/output"
-          cp "$ipk" "$module" "$GITHUB_WORKSPACE/output/"
-          cp "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$GITHUB_WORKSPACE/output/"
-          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$GITHUB_WORKSPACE/output/build-info.txt"
+          cp -v -- "$module" "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$package_stage/"
+          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$package_stage/build-info.txt"
 
       - name: Upload diagnostics and package
         if: always()
@@ -315,7 +320,7 @@ jobs:
             ${{ runner.temp }}/package-module-candidates.txt
             ${{ runner.temp }}/module-elf.txt
             ${{ runner.temp }}/module-vermagic.txt
-            output/
+            ${{ runner.temp }}/package-stage/
           if-no-files-found: warn
           retention-days: 30
 
