@@ -33,9 +33,10 @@ endef
 define Build/Prepare
 	mkdir -p "$(PKG_BUILD_DIR)"
 	tar -xJf "$(DL_DIR)/$(PKG_SOURCE)" --strip-components=1 -C "$(PKG_BUILD_DIR)"
-	# Select the cfg80211 API exported by the separately built 5.15 backport.
-	patch --batch --forward -p1 -d "$(PKG_BUILD_DIR)" < "$(TOPDIR)/package/rtl8812eu/patches/100-cfg80211-backports-api.patch"
-	grep -Fq 'defined(RTW_CFG80211_BACKPORT)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
+	# The pinned driver source already selects the 5.15 backports API when
+	# RTW_CFG80211_BACKPORT is defined. Verify that source contract; do not
+	# apply a duplicate patch which would fail on the already-correct source.
+	grep -Fq '|| defined(RTW_CFG80211_BACKPORT)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 	# Linux 5.10 has no <linux/byteorder.h>; use the architecture-specific header.
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
@@ -68,6 +69,7 @@ define Build/Compile
 		CONFIG_SDIO_HCI=n \
 		CONFIG_BT_COEXIST=n \
 		USER_EXTRA_CFLAGS="-DCONFIG_BIG_ENDIAN -DCONFIG_IOCTL_CFG80211 -DRTW_USE_CFG80211_STA_EVENT -DRTW_CFG80211_BACKPORT" \
+		V=1 \
 		modules
 endef
 
