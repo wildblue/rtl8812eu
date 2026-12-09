@@ -41,6 +41,8 @@ def main():
                     help="Captured router /proc/config.gz after decompression")
     ap.add_argument("--ci-config-set", required=True, type=Path,
                     help="Exact CI Linux .config.set used by OpenWrt")
+    ap.add_argument("--target-config", type=Path, help="CI .config.target provenance input")
+    ap.add_argument("--override-config", type=Path, help="CI .config.override provenance input")
     ap.add_argument("--expected", default="bcd3946ab03a646ea54610bdb622252d")
     ap.add_argument("--out", default="abi-forensics")
     args = ap.parse_args()
@@ -67,6 +69,25 @@ def main():
                            "candidate_hash":h,"matches_expected":h == args.expected})
     candidates.sort(key=lambda x:(not x["matches_expected"],x["symbol"]))
 
+    provenance = []
+    if args.target_config or args.override_config:
+        target = read_config(args.target_config) if args.target_config else {}
+        override = read_config(args.override_config) if args.override_config else {}
+        tm, om = enabled_map(target), enabled_map(override)
+        for name, rv, cv in delta:
+            provenance.append({
+                "symbol": name, "router_runtime": rv, "ci_config_set": cv,
+                "in_config_target": tm.get(name) == cv and cv in ("y", "m"),
+                "in_config_override": om.get(name) == cv and cv in ("y", "m"),
+                "target_value": tm.get(name, "<not-enabled>"),
+                "override_value": om.get(name, "<not-enabled>")
+            })
+        with (out/"config-source-provenance.csv").open("w", newline="") as f:
+            fields=["symbol","router_runtime","ci_config_set","in_config_target","in_config_override","target_value","override_value"]
+            w=csv.DictWriter(f, fieldnames=fields)
+            w.writeheader(); w.writerows(provenance)
+
+
     with (out/"active-differences.csv").open("w", newline="") as f:
         w=csv.writer(f); w.writerow(["symbol","router_runtime","ci_config_set"]); w.writerows(delta)
     (out/"single-change-candidates.json").write_text(json.dumps(candidates,indent=2)+"\n")
@@ -79,6 +100,12 @@ def main():
       "active_symbol_differences":len(delta),
       "single_change_candidate_count":len(candidates),
       "single_change_matches":[x for x in candidates if x["matches_expected"]],
+      "config_source_provenance": {
+        "symbols_reported":len(provenance),
+        "present_in_target":sum(x["in_config_target"] for x in provenance),
+        "present_in_override":sum(x["in_config_override"] for x in provenance),
+        "present_in_both":sum(x["in_config_target"] and x["in_config_override"] for x in provenance)
+      } if provenance else None,
       "critical_interpretation":"Router /proc/config.gz is not the original .config.set. Single-change results are sensitivity diagnostics, not proof of the router's original build inputs.",
       "hash_method":"MD5 of lexically sorted CONFIG_* entries with values y or m, joined by LF and terminated by LF."
     }
