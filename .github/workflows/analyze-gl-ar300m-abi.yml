@@ -68,9 +68,9 @@ jobs:
             echo "## ABI forensic analysis"
             echo
             echo "- Source run: ${{ github.event.workflow_run.id || inputs.run_id }}"
-            echo "- CI input: `$CI_CONFIG_SET`"
-            echo "- Router reference: `configs/gl-ar300m-nand-kernel.config`"
-            echo "- Expected ABI: `$EXPECTED_ABI`"
+            printf '%s\n' "- CI input: $CI_CONFIG_SET"
+            printf '%s\n' "- Router reference: configs/gl-ar300m-nand-kernel.config"
+            printf '%s\n' "- Expected ABI: $EXPECTED_ABI"
             echo
             cat "$RUNNER_TEMP/abi-forensics/summary.json"
           } >> "$GITHUB_STEP_SUMMARY"
