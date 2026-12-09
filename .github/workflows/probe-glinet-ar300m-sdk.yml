@@ -2,6 +2,11 @@ name: Probe GL.iNet AR300M vendor SDK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - ci/gl-ar300m-nand
+    paths:
+      - ".github/workflows/probe-glinet-ar300m-sdk.yml"
 
 permissions:
   actions: read
@@ -77,6 +82,8 @@ jobs:
             -o -name .config.set -o -name .config.target \
             -o -name .config.override -o -name .config \
           \) -print > metadata-files.txt
+          find extracted -type f \( -name '.config*' -o -name 'config-5.10' -o -name 'config-5.4' -o -name 'config-5.15' \) -print0 \\
+            | sort -z | xargs -0 -r sha256sum > config-source-checksums.txt
           : > metadata-report.txt
           while IFS= read -r f; do
             case "$f" in
@@ -111,6 +118,9 @@ jobs:
             echo "Candidate ABI files:"
             find extracted -type f \( -name .vermagic -o -name .config.set \) -print
             echo
+            echo "Config source checksums:"
+            cat config-source-checksums.txt
+            echo
             cat metadata-report.txt
           } | tee "$RUNNER_TEMP/vendor-sdk/inspection-summary.txt"
 
@@ -127,6 +137,11 @@ jobs:
             ${{ runner.temp }}/vendor-sdk/metadata-files.txt
             ${{ runner.temp }}/vendor-sdk/metadata-report.txt
             ${{ runner.temp }}/vendor-sdk/inspection-summary.txt
+            ${{ runner.temp }}/vendor-sdk/config-source-checksums.txt
+            ${{ runner.temp }}/vendor-sdk/extracted/**/.config*
+            ${{ runner.temp }}/vendor-sdk/extracted/**/config-5.10
+            ${{ runner.temp }}/vendor-sdk/extracted/**/config-5.4
+            ${{ runner.temp }}/vendor-sdk/extracted/**/config-5.15
           if-no-files-found: warn
           retention-days: 30
 
