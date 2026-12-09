@@ -40,21 +40,7 @@ define Build/Prepare
 	# The vendor 5.10 cfg80211 header predates the backports sync API. The
 	# backports Module.symvers exports it, so provide its upstream-compatible
 	# prototype when building against the backported implementation.
-	python3 - "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c" <<'PY'
-	from pathlib import Path
-	import sys
-	p = Path(sys.argv[1])
-	s = p.read_text()
-	needle = '#include <drv_types.h>\\n'
-	declaration = (needle + '\\n#if defined(RTW_CFG80211_BACKPORT) && LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)\\n'
-	               'extern int regulatory_set_wiphy_regd_sync(struct wiphy *wiphy,\\n'
-	               '                                               struct ieee80211_regdomain *rd);\\n'
-	               '#endif\\n')
-	if 'extern int regulatory_set_wiphy_regd_sync(' not in s:
-	    if s.count(needle) != 1:
-	        raise SystemExit('Could not locate unique drv_types.h include')
-	    p.write_text(s.replace(needle, declaration, 1))
-	PY
+	python3 -c 'from pathlib import Path; p=Path("$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"); s=p.read_text(); n="#include <drv_types.h>\\n"; d=n+"\\n#if defined(RTW_CFG80211_BACKPORT) && LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)\\nextern int regulatory_set_wiphy_regd_sync(struct wiphy *wiphy,\\n                                               struct ieee80211_regdomain *rd);\\n#endif\\n"; assert s.count(n)==1; p.write_text(s.replace(n,d,1) if "extern int regulatory_set_wiphy_regd_sync(" not in s else s)'
 	grep -Fq 'extern int regulatory_set_wiphy_regd_sync(' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 	# Linux 5.10 has no <linux/byteorder.h>; use the architecture-specific header.
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
