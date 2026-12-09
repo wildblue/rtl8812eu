@@ -65,6 +65,15 @@ See [parallel-development.md](parallel-development.md) for the operating model, 
 - Draft PR #8 contains the independent IPK parser and tests for package identity, ABI dependency, ELF class/machine/endianness, vermagic and embedded-module identity.
 - It previously passed 11 unit tests in [run 48038108313](https://github.com/wildblue/rtl8812eu/actions/runs/48038108313). It has not yet verified a real driver IPK.
 
+
+### E — ABI forensic reconstruction (created 2026-12-09)
+- Added `scripts/analyze-kernel-abi.py` to reproduce OpenWrt's sorted-active-`.config.set` MD5 and produce CSV/JSON difference reports. It optionally attributes differences to `.config.target` and `.config.override`.
+- Added `.github/workflows/analyze-gl-ar300m-abi.yml`, which runs after the full GL-AR300M workflow and analyzes its diagnostics artifact; it can also be manually dispatched with an existing run ID. It does not compile a kernel or relax the ABI gate.
+- Added `.github/workflows/validate-abi-analysis.yml` for Python smoke tests and actionlint, plus `docs/abi-reconstruction.md`.
+- Inspected existing run #74 artifact [16187943747](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695/artifacts/16187943747): generated ABI is `9d1155fa43593e4e80624b5d3e9933b3`; CI `.config.set` has 2,019 active entries. Against final normalized CI `.config`, 132 active entries do not survive normalization. Of those, 110 appear active in `.config.target` and 24 in `.config.override` (overlap possible).
+- This is a source-tracing lead, not proof that those entries should be removed. OpenWrt computes vermagic from `.config.set` before final Kconfig normalization. Next: map the differing symbols to the pinned Linux 5.10.176 Kconfig definitions and exact generic/ath79 config fragments and package-override generator.
+- Latest analyzer validation workflow run is pending: [run #5](https://github.com/wildblue/rtl8812eu/actions/runs/48237226079). Earlier validation runs were cancelled by rapid follow-up commits; the corrected validator is now on the branch and should be checked to completion.
+
 ## 4. Build and repository references
 
 - Authoritative full build: [build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml)
