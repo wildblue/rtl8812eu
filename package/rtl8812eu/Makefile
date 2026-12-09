@@ -37,6 +37,25 @@ define Build/Prepare
 	# RTW_CFG80211_BACKPORT is defined. Verify that source contract; do not
 	# apply a duplicate patch which would fail on the already-correct source.
 	grep -Fq '|| defined(RTW_CFG80211_BACKPORT)' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
+	# The vendor 5.10 cfg80211 header predates the backports sync API. The
+	# backports Module.symvers exports it, so provide its upstream-compatible
+	# prototype when building against the backported implementation.
+	python3 - "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c" <<'PY'
+	from pathlib import Path
+	import sys
+	p = Path(sys.argv[1])
+	s = p.read_text()
+	needle = '#include <drv_types.h>\\n'
+	declaration = (needle + '\\n#if defined(RTW_CFG80211_BACKPORT) && LINUX_VERSION_CODE < KERNEL_VERSION(5, 12, 0)\\n'
+	               'extern int regulatory_set_wiphy_regd_sync(struct wiphy *wiphy,\\n'
+	               '                                               struct ieee80211_regdomain *rd);\\n'
+	               '#endif\\n')
+	if 'extern int regulatory_set_wiphy_regd_sync(' not in s:
+	    if s.count(needle) != 1:
+	        raise SystemExit('Could not locate unique drv_types.h include')
+	    p.write_text(s.replace(needle, declaration, 1))
+	PY
+	grep -Fq 'extern int regulatory_set_wiphy_regd_sync(' "$(PKG_BUILD_DIR)/os_dep/linux/wifi_regd.c"
 	# Linux 5.10 has no <linux/byteorder.h>; use the architecture-specific header.
 	# The ath79 MIPS toolchain/kernel here is big-endian, so do not hard-code little-endian.
 	sed -i 's|<linux/byteorder.h>|<asm/byteorder.h>|' "$(PKG_BUILD_DIR)/include/rtw_byteorder.h"
