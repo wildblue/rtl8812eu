@@ -219,33 +219,33 @@ Detailed inventory and next actions: [docs/sdk-4.3.6-inspection.md](sdk-4.3.6-in
 
 ### Local SDK archive and kernel tree
 
-- Verified archive: \`sdk-ar300m-4.3.6.tar.xz\`; SHA-256 \`bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9\`; reported size 114,838,756 bytes.
-- Full extracted SDK: \`~/glinet/ar300m-sdk-full\`; package-builder wrapper: \`~/glinet/sdk_glinet_GL-AR300M\`; evidence directory: \`~/glinet/Analysis\`.
-- Kernel tree: \`build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176\`, approximately 194 MB. \`include/config/kernel.release\` and \`include/generated/utsrelease.h\` identify 5.10.176.
-- Kernel tree SHA-256: \`.config\` = \`e10291e5a463ccc59e8cd3197146b2ff558f466104c6c36084f7767475cbebb6\`; \`Module.symvers\` = \`6af70f19b62c56eea233222d9f8daebd3ce15826c952f1b250c5024b43779e97\`; \`include/config/kernel.release\` = \`7fc243f31769d191a8cbdbf0ca28de419ed54d18e3ebca526043edf94ad8b4ee\`; \`include/generated/utsrelease.h\` = \`e423fa99fa270ac711f2e879f8860a332fae3d53a57a18f336637eeecae7d2d1\`.
-- The tree has generated config headers, \`Module.symvers\`, \`scripts/Makefile.modpost\`, and host helper launchers/binaries, but no \`.ko\` files were found. \`CONFIG_MODVERSIONS\` is disabled, so Module.symvers CRCs are zero; exported symbol presence remains required.
-- Missing \`include/asm\`, \`include/linux/compiler-version.h\`, and root \`Kbuild\` were observed but not established as fatal. Do not create these manually.
+- Verified archive: `sdk-ar300m-4.3.6.tar.xz`; SHA-256 `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`; reported size 114,838,756 bytes.
+- Full extracted SDK: `~/glinet/ar300m-sdk-full`; package-builder wrapper: `~/glinet/sdk_glinet_GL-AR300M`; evidence directory: `~/glinet/Analysis`.
+- Kernel tree: `build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176`, approximately 194 MB. `include/config/kernel.release` and `include/generated/utsrelease.h` identify 5.10.176.
+- Kernel tree SHA-256: `.config` = `e10291e5a463ccc59e8cd3197146b2ff558f466104c6c36084f7767475cbebb6`; `Module.symvers` = `6af70f19b62c56eea233222d9f8daebd3ce15826c952f1b250c5024b43779e97`; `include/config/kernel.release` = `7fc243f31769d191a8cbdbf0ca28de419ed54d18e3ebca526043edf94ad8b4ee`; `include/generated/utsrelease.h` = `e423fa99fa270ac711f2e879f8860a332fae3d53a57a18f336637eeecae7d2d1`.
+- The tree has generated config headers, `Module.symvers`, `scripts/Makefile.modpost`, and host helper launchers/binaries, but no `.ko` files were found. `CONFIG_MODVERSIONS` is disabled, so Module.symvers CRCs are zero; exported symbol presence remains required.
+- Missing `include/asm`, `include/linux/compiler-version.h`, and root `Kbuild` were observed but not established as fatal. Do not create these manually.
 
 ### Termux host incompatibility
 
-- Termux host: Android ARM64. SDK compiler wrapper calls x86-64 \`ld-linux-x86-64.so.2\`; \`runas.so\`, \`.modpost.bin\`, and \`.fixdep.bin\` are x86-64.
-- SDK MIPS compiler wrapper fails in Termux with \`Exec format error\`, exit 126. A local \`make ARCH=mips kernelrelease\` printed 5.10.176 but emitted unsupported MIPS compiler options against the Termux aarch64 compiler; it is not a successful build check.
+- Termux host: Android ARM64. SDK compiler wrapper calls x86-64 `ld-linux-x86-64.so.2`; `runas.so`, `.modpost.bin`, and `.fixdep.bin` are x86-64.
+- SDK MIPS compiler wrapper fails in Termux with `Exec format error`, exit 126. A local `make ARCH=mips kernelrelease` printed 5.10.176 but emitted unsupported MIPS compiler options against the Termux aarch64 compiler; it is not a successful build check.
 - GitHub Actions x86-64 Linux is the build host. Termux remains the inspection/control host.
 
 ### Config reconstruction corrections
 
-- Active fragments from \`include/target.mk\`: \`target/linux/generic/config-5.10\`, \`target/linux/ath79/config-5.10\`, \`target/linux/ath79/nand/config-default\`. The existing \`target/linux/ath79/generic/config-default\` file is not part of this active sequence.
-- Base merge: \`perl kconfig.pl + + F1 F2 F3\`; override merge: \`perl kconfig.pl 'm+' '+' .config.target /dev/null .config.override\`.
-- \`kconfig.pl\` is a fragment merger, not Kconfig normalization. The inspected configure recipe builds \`.config.target\`, creates package-derived \`.config.override\`, merges to \`.config.set\`, then filters INITRAMFS settings. No oldconfig/olddefconfig/syncconfig/silentoldconfig invocation was found in the searched SDK paths.
-- Builder \`.config\` has 355 package selections and no kernel selections. Its \`.packageinfo\` is empty because \`sdk/prepare\` failed on Termux hardlink EPERM. The provisional \`.config.set\` hash \`c27c1f0f14e493115dc32eb4b83f7ea7\` is invalid as ABI evidence.
-- SDK \`include/kernel.mk\` uses \`.vermagic\` if present, otherwise fallback \`bcd3946ab03a646ea54610bdb622252d\`. No \`.vermagic\` was found; matching fallback/manifest is not proof of calculated ABI.
+- Active fragments from `include/target.mk`: `target/linux/generic/config-5.10`, `target/linux/ath79/config-5.10`, `target/linux/ath79/nand/config-default`. The existing `target/linux/ath79/generic/config-default` file is not part of this active sequence.
+- Base merge: `perl kconfig.pl + + F1 F2 F3`; override merge: `perl kconfig.pl 'm+' '+' .config.target /dev/null .config.override`.
+- `kconfig.pl` is a fragment merger, not Kconfig normalization. The inspected configure recipe builds `.config.target`, creates package-derived `.config.override`, merges to `.config.set`, then filters INITRAMFS settings. No oldconfig/olddefconfig/syncconfig/silentoldconfig invocation was found in the searched SDK paths.
+- Builder `.config` has 355 package selections and no kernel selections. Its `.packageinfo` is empty because `sdk/prepare` failed on Termux hardlink EPERM. The provisional `.config.set` hash `c27c1f0f14e493115dc32eb4b83f7ea7` is invalid as ABI evidence.
+- SDK `include/kernel.mk` uses `.vermagic` if present, otherwise fallback `bcd3946ab03a646ea54610bdb622252d`. No `.vermagic` was found; matching fallback/manifest is not proof of calculated ABI.
 - Full details: [SDK inspection](sdk-4.3.6-inspection.md) and [ABI reconstruction](abi-reconstruction.md).
 
 ### Matching wireless backports source inspected
 
-At OpenWrt source revision \`38ccc4768719c4a5f67e04383a299e17b6b825cb\`, \`package/kernel/mac80211/Makefile\` pins backports \`5.15.92-1\`, archive SHA-256 \`d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1\`. The recipe defines \`kmod-cfg80211\` and \`kmod-mac80211\`, compiling against the selected Linux kernel build tree. This source recipe is inspected but not integrated into the vendor workflow.
+At OpenWrt source revision `38ccc4768719c4a5f67e04383a299e17b6b825cb`, `package/kernel/mac80211/Makefile` pins backports `5.15.92-1`, archive SHA-256 `d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1`. The recipe defines `kmod-cfg80211` and `kmod-mac80211`, compiling against the selected Linux kernel build tree. This source recipe is inspected but not integrated into the vendor workflow.
 
-The current vendor workflow's feed normalizer removes the recursive \`src-include defaults feeds.conf.default\` and byte-identical duplicate feed declarations, and fails on conflicting feed definitions. The current workflow has not yet been executed after this change. It copies only the RTL8812EU Makefile; it does not stage or build mac80211/cfg80211 backports.
+The current vendor workflow's feed normalizer removes the recursive `src-include defaults feeds.conf.default` and byte-identical duplicate feed declarations, and fails on conflicting feed definitions. The current workflow has not yet been executed after this change. It copies only the RTL8812EU Makefile; it does not stage or build mac80211/cfg80211 backports.
 
 ### Next action
 
