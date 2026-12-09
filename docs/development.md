@@ -111,3 +111,12 @@ See [parallel-development.md](parallel-development.md) for the operating model, 
 - Forensic artifact: https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16253663834
 - Corrected report: CI .config.set hash `9d1155fa43593e4e80624b5d3e9933b3`; expected router ABI `bcd3946ab03a646ea54610bdb622252d`; 134 active config differences; no single differing symbol toggled toward runtime config reproduces the expected hash. See `docs/abi-reconstruction.md`.
 - The separate validator workflow is still failing with no job records exposed by the Actions API; investigate its workflow-level validation/configuration separately. The ABI-analysis workflow itself now completes successfully.
+
+
+### Latest local SDK investigation — 2026-12-09
+- The checksum-verified AR300M SDK 4.3.6 archive is `sdk-ar300m-4.3.6.tar.xz` (SHA-256 `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`). It contains an ath79-nand OpenWrt SDK and a prebuilt MIPS kernel tree at `build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176`; kernel release is `5.10.176`.
+- Confirmed config fragments: `target/linux/generic/config-5.10`, `target/linux/ath79/config-5.10`, `target/linux/ath79/generic/config-default`, and `target/linux/ath79/nand/config-default`. The NAND fragment is present and relevant; it enables NAND/UBI/UBIFS options. Do not omit it from config reconstruction.
+- The SDK archive contains final kernel `.config`, `Module.symvers` and generated Kconfig metadata, but the searched archive contains no original `.config.set`, `.config.target`, `.config.override` or `.vermagic`. Its final `.config` active-symbol hash is `72655cf9d3962c317a81d9758682ef9c`; this is **not** the ABI hash because it is not `.config.set`.
+- The glbuilder checkout currently selects AR750 (`CONFIG_GL_MODEL_ar750=y`), so its top-level model config must not be mistaken for AR300M. The AR300M manifest does declare the required kernel package `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The glbuilder repository is a wrapper; its `sdk/compile` path prepares package SDK content rather than rebuilding the router kernel.
+- Detailed evidence and next steps: [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) and [abi-reconstruction.md](abi-reconstruction.md).
+- The fragment-vs-final-config diagnostic is still running on the Termux device. Await its output before drawing conclusions about fragment entries dropped or changed by Kconfig. No source config or ABI gate has been changed.
