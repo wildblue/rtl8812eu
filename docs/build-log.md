@@ -1,3 +1,10 @@
+## Vendor SDK build run #44 — stale package source pin (2026-12-09)
+
+- Run [#44](https://github.com/wildblue/rtl8812eu/actions/runs/48346268950), commit `ee861c39382b800947d7fd818b8b8c7dae813f2f`, completed with failure. SDK checksum verification/extraction and the pinned OpenWrt backports download/configuration/build all succeeded. The driver C objects compiled and linked into `8812eu.o`; MODPOST failed on the single undefined symbol `regulatory_set_wiphy_regd_sync_rtnl`.
+- The build command did contain `-DRTW_CFG80211_BACKPORT`, and the current branch's `os_dep/linux/wifi_regd.c` selects `regulatory_set_wiphy_regd_sync` when that macro is defined. The actual package source, however, is fetched separately using `PKG_SOURCE_VERSION:=28078dffec12d709906b0ea14108545287530ab4`. Inspecting that exact pinned revision showed its source still had only the Linux-version conditional and selected the old `_sync_rtnl` API on kernel 5.10. This explains why the previous code fix was not present in the compiled source; the flag itself was present.
+- Corrective change: advance `PKG_SOURCE_VERSION` to `ee861c39382b800947d7fd818b8b8c7dae813f2f`, which includes both the API-selection fix and the package build-flag change. This change is now committed on `ci/gl-ar300m-nand`; the next vendor build must verify that the source tarball contains the corrected conditional and that MODPOST resolves it.
+- No MODPOST bypass, fabricated symbol, module or IPK was produced. Keep the strict kernel ABI gate and all ELF/vermagic/package checks unchanged.
+
 # Build log — current run ledger
 
 ## ABI forensic tooling created — 2026-12-09
