@@ -50,12 +50,18 @@ jobs:
           set -euo pipefail
           ARTIFACT_ROOT="${{ runner.temp }}/abi-input"
           CI_CONFIG_SET="$(find "$ARTIFACT_ROOT" -type f -name .config.set -print -quit)"
+          TARGET_CONFIG="$(find "$ARTIFACT_ROOT" -type f -name .config.target -print -quit)"
+          OVERRIDE_CONFIG="$(find "$ARTIFACT_ROOT" -type f -name .config.override -print -quit)"
           test -n "$CI_CONFIG_SET"
+          test -n "$TARGET_CONFIG"
+          test -n "$OVERRIDE_CONFIG"
           ROUTER_CONFIG="$GITHUB_WORKSPACE/configs/gl-ar300m-nand-kernel.config"
           test -s "$ROUTER_CONFIG"
           python3 scripts/analyze-kernel-abi.py \
             --router-config "$ROUTER_CONFIG" \
             --ci-config-set "$CI_CONFIG_SET" \
+            --target-config "$TARGET_CONFIG" \
+            --override-config "$OVERRIDE_CONFIG" \
             --expected "$EXPECTED_ABI" \
             --out "$RUNNER_TEMP/abi-forensics"
           {
