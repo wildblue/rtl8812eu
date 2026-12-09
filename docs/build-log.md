@@ -193,3 +193,15 @@ Every entry must identify the run ID, tested commit, terminal outcome, first gen
 - The vendor SDK run's diagnostic artifact [15973672255](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949/artifacts/15973672255), SHA-256 `252f82197ae7e3bebf7c43a74fb7d86b6b7545573d1525b914dee5ac30d51f74`, contains the SDK environment report and full driver build log; it contains no IPK or verified module.
 - The user's local `~/glinet/openwrt-cc_sdk` is a separate historical Domino/OpenWrt CC tree: origin `domino-team/openwrt-cc`, commit `8b181297c34d14d3ca521cc9f31430d561dbc688` dated 2018-11-01, with `CONFIG_LINUX_3_18=y` in all four tracked configs. Its NAND profile targets the old `ar71xx/nand/GLAR300MNAND`, not the current `ath79/nand` Linux 5.10.176 firmware. It is useful only as historical reference; feeds were not updated and no build was run.
 - Next: use the newly fixed cache-save behavior on the next run; continue seeking the exact 4.3.31 vendor `.config.set`/build output for ABI provenance; separately trace the vendor SDK's missing cfg80211/backports symbols. No compatible IPK has been produced.
+
+
+## Vendor SDK 4.3.6 archive inspection — 2026-12-09
+
+- Verified archive SHA-256 `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`. Archive size is 114,838,756 bytes; root is `openwrt-sdk-ath79-nand_gcc-11.2.0_musl.Linux-x86_64/`.
+- Found the exact ath79 kernel fragments: generic Linux 5.10, ath79 common, ath79 generic, and ath79 NAND. In particular, `target/linux/ath79/nand/config-default` exists and enables NAND, SPI NAND, UBI, UBIFS and supporting options; `target/linux/ath79/generic/config-default` contains PHY, GPIO watchdog, I2C and switch PHY settings.
+- Found the prebuilt kernel tree `build_dir/target-mips_24kc_musl/linux-ath79_nand/linux-5.10.176`, kernel release `5.10.176`, MIPS generated headers, final `.config`, `Module.symvers`, and generated Kconfig metadata.
+- Searched archive inventory: no original `.config.set`, `.config.target`, `.config.override`, or `.vermagic` was found. The final SDK `.config` active-line hash is `72655cf9d3962c317a81d9758682ef9c`; it is a normalized-config hash and **not** a valid substitute for the ABI input hash.
+- The AR300M manifest in glbuilder declares the exact required kernel package `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The same checkout current `.config` selects AR750, so that top-level model selection is not evidence of an AR300M build. The glbuilder tree is a wrapper/package builder, not the complete OpenWrt source tree.
+- A fragment-vs-final-config diagnostic is currently running on the Termux device. Await the result; then inspect the SDK Kconfig merge scripts and optimize the comparison so the archived `.config` is read once. No ABI gate or kernel configuration has been changed.
+
+Detailed inventory and next actions: [docs/sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md).
