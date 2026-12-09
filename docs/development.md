@@ -1,6 +1,6 @@
 # Development handoff — GL-AR300M NAND RTL8812EU
 
-_Last verified: 2026-12-08 23:35 Europe/Berlin; GitHub branch head checked at 224ddf33b4fb66ccf5b0aca84d00c91a36e75c12._
+_Last verified: 2026-12-09; branch head `12d3932b9cc8b1602cfcfe9ca982915d0d8512e0`.
 
 > Operational source of truth for the next session. Keep this concise; chronological run evidence belongs in [build-log.md](build-log.md).
 
@@ -120,3 +120,13 @@ See [parallel-development.md](parallel-development.md) for the operating model, 
 - The glbuilder checkout currently selects AR750 (`CONFIG_GL_MODEL_ar750=y`), so its top-level model config must not be mistaken for AR300M. The AR300M manifest does declare the required kernel package `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. The glbuilder repository is a wrapper; its `sdk/compile` path prepares package SDK content rather than rebuilding the router kernel.
 - Detailed evidence and next steps: [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) and [abi-reconstruction.md](abi-reconstruction.md).
 - The fragment-vs-final-config diagnostic is still running on the Termux device. Await its output before drawing conclusions about fragment entries dropped or changed by Kconfig. No source config or ABI gate has been changed.
+
+
+## Session update — 2026-12-09 (GitHub Actions and vendor SDK)
+
+- Current branch head checked: `12d3932b9cc8b1602cfcfe9ca982915d0d8512e0` (`docs: log SDK 4.3.6 inspection findings`). Repository: `wildblue/rtl8812eu`; active branch: `ci/gl-ar300m-nand`.
+- The current `.github/workflows/build-glinet-sdk-rtl8812eu.yml` includes a feed-file normalizer that removes the recursive `src-include defaults feeds.conf.default` line and identical duplicate feed declarations while failing on conflicting definitions. This workflow revision has **not** yet been executed; the latest repository commits since the last vendor build were documentation/forensics updates, so do not claim the normalizer has passed in CI.
+- Latest actual vendor driver build remains workflow run [#9](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949), commit `46116925df8c09938c3ab5d14d4163f17d45cc7a`. SDK checksum verification, extraction, kernel 5.10.176 discovery, and compilation of the RTL8812EU C objects succeeded. The terminal failure was MODPOST: cfg80211 symbols such as `cfg80211_external_auth_request`, `cfg80211_rx_mgmt_khz`, `cfg80211_mgmt_tx_status`, `wiphy_new_nm`, and `wiphy_register` were unresolved. No IPK was produced.
+- The run's SDK report found 11,620 lines in the vendor kernel `Module.symvers` and no mac80211/backports development files in `staging_dir`. This points to missing OpenWrt wireless backports build inputs/symbol data, not a C compiler or MIPS toolchain failure.
+- The feed normalizer is not a substitute for the wireless-symbol fix. Next: inspect the exact OpenWrt 22.03.4 `package/kernel/mac80211` recipe and backports patches for the vendor SDK's Linux 5.10.176 baseline; stage the matching source/build metadata into the SDK package build; ensure cfg80211/mac80211 are built and their real `Module.symvers` are supplied to dependent module MODPOST. Never suppress MODPOST, add fabricated exports, or weaken the router ABI gate.
+- Re-run the vendor workflow only after this source/symbol integration is implemented. Keep the acceptance gate unchanged: IPK kernel dependency must equal `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`, architecture `mips_24kc`, and the embedded module must pass MIPS big-endian ELF and 5.10.176 vermagic checks.
