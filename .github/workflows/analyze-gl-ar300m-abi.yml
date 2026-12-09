@@ -1,6 +1,11 @@
 name: Analyze GL-AR300M kernel ABI artifacts
 
 on:
+  push:
+    branches:
+      - ci/gl-ar300m-nand
+    paths:
+      - "analysis-trigger/run-74.trigger"
   workflow_run:
     workflows:
       - Build GL-AR300M NAND RTL8812EU package
@@ -20,12 +25,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: gl-ar300m-abi-analysis-${{ github.event.workflow_run.id || inputs.run_id }}
+  group: gl-ar300m-abi-analysis-${{ github.event.workflow_run.id || inputs.run_id || '48097721695' }}
   cancel-in-progress: false
 
 jobs:
   analyze:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != ''
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != ''
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
