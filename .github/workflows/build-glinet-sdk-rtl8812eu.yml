@@ -31,7 +31,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git kmod libncurses-dev libssl-dev python3 rsync unzip zlib1g-dev file wget curl patch
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git binutils kmod libncurses-dev libssl-dev python3 rsync unzip zlib1g-dev file wget curl patch
 
       - name: Restore vendor SDK cache
         id: cache
@@ -241,9 +241,21 @@ jobs:
           tar -xzOf "$ipk" ./data.tar.gz | tar -xz -C "$package_data"
           module="$(find "$package_data" -type f -name 8812eu.ko -print -quit)"
           test -n "$module"
-          readelf -h "$module" | tee "$RUNNER_TEMP/module-elf.txt"
+          echo "=== Extracted module ==="
+          file "$module"
+          echo "=== ELF inspection tool ==="
+          command -v readelf
+          readelf --version | head -n 1
+          echo "=== Module ELF header ==="
+          if ! readelf -h "$module" > "$RUNNER_TEMP/module-elf.txt" 2>&1; then
+            cat "$RUNNER_TEMP/module-elf.txt"
+            echo "ELF inspection failed for: $module" >&2
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/module-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
           grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          echo "=== Module vermagic ==="
           modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
           grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
           mkdir -p "$GITHUB_WORKSPACE/output"
