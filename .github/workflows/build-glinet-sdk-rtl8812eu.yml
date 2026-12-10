@@ -217,9 +217,307 @@ jobs:
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
+          echo 'CONFIG_PACKAGE_kmod-cfg80211=m' >> .config
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
-          grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-cfg80211=m
+      - name: Verify and stage package
+        if: success()
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+        run: |
+          set -euo pipefail
+          cd "$SDK_ROOT"
+          ipk="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$ipk"
+          tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          if ! grep -Fq "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"; then
+            echo "Kernel dependency mismatch. Expected exact control field: kernel (=$EXPECTED_KERNEL)" >&2
+            grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
+            exit 1
+          fi
+          grep -F "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          # Resolve the package path before staging it outside the checkout.
+          # This avoids collisions with source build artifacts under output/.
+          case "$ipk" in
+            /*) ;;
+            *) ipk="$SDK_ROOT/$ipk" ;;
+          esac
+          echo "Resolved package path: $ipk"
+          ls -l -- "$ipk"
+          test -s "$ipk"
+          package_stage="$RUNNER_TEMP/package-stage"
+          mkdir -p "$package_stage"
+          echo "Staging package from: $ipk"
+          cp -v -- "$ipk" "$package_stage/"
+          staged_ipk="$package_stage/$(basename "$ipk")"
+          echo "Staged package: $staged_ipk"
+          ls -l -- "$staged_ipk"
+          test -s "$staged_ipk"
+          ipk="$staged_ipk"
+          # The OpenWrt package recipe removes its temporary build_dir after
+          # creating the IPK. Inspect the exact module shipped inside the IPK.
+          echo "=== IPK file identification ==="
+          file "$ipk"
+          echo "=== IPK magic bytes ==="
+          od -An -tx1 -N16 "$ipk"
+          echo "=== IPK outer archive members ==="
+          outer_members="$RUNNER_TEMP/ipk-outer-members.txt"
+          tar -tzf "$ipk" | tee "$outer_members"
+          data_member="$(grep -E '(^|/)data[.]tar([.](gz|xz|zst|bz2))?$' "$outer_members" | head -n 1 || true)"
+          if [ -z "$data_member" ]; then
+            echo "Could not identify a data.tar member in the IPK. Full outer listing follows:" >&2
+            cat "$outer_members" >&2
+            exit 1
+          fi
+          echo "Selected embedded payload member: $data_member"
+          data_archive="$RUNNER_TEMP/rtl8812eu-data.tar.gz"
+          if ! tar -xOf "$ipk" "$data_member" > "$data_archive"; then
+            echo "Failed to extract embedded payload member: $data_member" >&2
+            exit 1
+          fi
+          echo "=== Embedded data archive identification ==="
+          file "$data_archive"
+          echo "=== Embedded data archive members ==="
+          tar -tzvf "$data_archive"
+          package_data="$RUNNER_TEMP/rtl8812eu-package-data"
+          mkdir -p "$package_data"
+          tar -xzf "$data_archive" -C "$package_data"
+          echo "=== Extracted payload entries (type, path, symlink target) ==="
+          find "$package_data" -mindepth 1 -printf '%y %p -> %l\\n' | sort | tee "$RUNNER_TEMP/package-payload-tree.txt"
+          echo "=== Extracted entries matching RTL8812EU module names ==="
+          find "$package_data" -iname '*8812eu*' -printf '%y %p -> %l\\n' | tee "$RUNNER_TEMP/package-module-candidates.txt"
+          module="$(find "$package_data" -name 8812eu.ko -print -quit)"
+          if [ -z "$module" ]; then
+            echo "Expected uncompressed 8812eu.ko was not found in the extracted IPK payload." >&2
+            echo "Review package-payload-tree.txt and package-module-candidates.txt." >&2
+            exit 1
+          fi
+          test -f "$module"
+          echo "=== Extracted module ==="
+          file "$module"
+          echo "=== ELF inspection tool ==="
+          command -v readelf
+          readelf --version | head -n 1
+          echo "=== Module ELF header ==="
+          if ! readelf -h "$module" > "$RUNNER_TEMP/module-elf.txt" 2>&1; then
+            cat "$RUNNER_TEMP/module-elf.txt"
+            echo "ELF inspection failed for: $module" >&2
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          echo "=== Module vermagic ==="
+          modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
+          cp -v -- "$module" "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$package_stage/"
+          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$package_stage/build-info.txt"
+
+      - name: Upload diagnostics and package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glinet-sdk-rtl8812eu-build
+          path: |
+            ${{ runner.temp }}/sdk-archive-info.txt
+            ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/backports-build.log
+            ${{ runner.temp }}/backports-sha256.txt
+            ${{ runner.temp }}/driver-build.log
+            ${{ runner.temp }}/control
+            ${{ runner.temp }}/ipk-outer-members.txt
+            ${{ runner.temp }}/rtl8812eu-data.tar.gz
+            ${{ runner.temp }}/package-payload-tree.txt
+            ${{ runner.temp }}/package-module-candidates.txt
+            ${{ runner.temp }}/module-elf.txt
+            ${{ runner.temp }}/module-vermagic.txt
+            ${{ runner.temp }}/package-stage/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Notify build-status feed
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOB_STATUS: ${{ job.status }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        with:
+          script: |
+            const runId = Number(process.env.GITHUB_RUN_ID);
+            const run = (await github.rest.actions.getWorkflowRun({owner: context.repo.owner, repo: context.repo.repo, run_id: runId})).data;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {owner: context.repo.owner, repo: context.repo.repo, run_id: runId, per_page: 100});
+            const failed = jobs.flatMap(job => (job.steps || []).filter(step => step.conclusion === "failure").map(step => job.name + " / " + step.name));
+            const status = process.env.JOB_STATUS;
+            const lines = [
+              "## " + (status === "success" ? "✅" : "❌") + " Vendor SDK RTL8812EU build " + status,
+              "- Branch: `" + run.head_branch + "`",
+              "- Commit: `" + run.head_sha + "`",
+              "- Run: [#" + run.run_number + "](" + run.html_url + ")",
+              "- SDK cache: " + (process.env.CACHE_HIT === "true" ? "hit" : "miss"),
+              "- SDK SHA-256: `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`"
+            ];
+            if (failed.length) lines.push("- Failed step(s):\n" + failed.map(name => "  - " + name).join("\n"));
+            await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: 1, body: lines.join("\n")});
+ .config
+          grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m
+      - name: Verify and stage package
+        if: success()
+        shell: bash
+        env:
+          SDK_ROOT: ${{ steps.sdk.outputs.root }}
+        run: |
+          set -euo pipefail
+          cd "$SDK_ROOT"
+          ipk="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
+          test -n "$ipk"
+          tar -xzOf "$ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
+          if ! grep -Fq "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"; then
+            echo "Kernel dependency mismatch. Expected exact control field: kernel (=$EXPECTED_KERNEL)" >&2
+            grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
+            exit 1
+          fi
+          grep -F "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          # Resolve the package path before staging it outside the checkout.
+          # This avoids collisions with source build artifacts under output/.
+          case "$ipk" in
+            /*) ;;
+            *) ipk="$SDK_ROOT/$ipk" ;;
+          esac
+          echo "Resolved package path: $ipk"
+          ls -l -- "$ipk"
+          test -s "$ipk"
+          package_stage="$RUNNER_TEMP/package-stage"
+          mkdir -p "$package_stage"
+          echo "Staging package from: $ipk"
+          cp -v -- "$ipk" "$package_stage/"
+          staged_ipk="$package_stage/$(basename "$ipk")"
+          echo "Staged package: $staged_ipk"
+          ls -l -- "$staged_ipk"
+          test -s "$staged_ipk"
+          ipk="$staged_ipk"
+          # The OpenWrt package recipe removes its temporary build_dir after
+          # creating the IPK. Inspect the exact module shipped inside the IPK.
+          echo "=== IPK file identification ==="
+          file "$ipk"
+          echo "=== IPK magic bytes ==="
+          od -An -tx1 -N16 "$ipk"
+          echo "=== IPK outer archive members ==="
+          outer_members="$RUNNER_TEMP/ipk-outer-members.txt"
+          tar -tzf "$ipk" | tee "$outer_members"
+          data_member="$(grep -E '(^|/)data[.]tar([.](gz|xz|zst|bz2))?$' "$outer_members" | head -n 1 || true)"
+          if [ -z "$data_member" ]; then
+            echo "Could not identify a data.tar member in the IPK. Full outer listing follows:" >&2
+            cat "$outer_members" >&2
+            exit 1
+          fi
+          echo "Selected embedded payload member: $data_member"
+          data_archive="$RUNNER_TEMP/rtl8812eu-data.tar.gz"
+          if ! tar -xOf "$ipk" "$data_member" > "$data_archive"; then
+            echo "Failed to extract embedded payload member: $data_member" >&2
+            exit 1
+          fi
+          echo "=== Embedded data archive identification ==="
+          file "$data_archive"
+          echo "=== Embedded data archive members ==="
+          tar -tzvf "$data_archive"
+          package_data="$RUNNER_TEMP/rtl8812eu-package-data"
+          mkdir -p "$package_data"
+          tar -xzf "$data_archive" -C "$package_data"
+          echo "=== Extracted payload entries (type, path, symlink target) ==="
+          find "$package_data" -mindepth 1 -printf '%y %p -> %l\\n' | sort | tee "$RUNNER_TEMP/package-payload-tree.txt"
+          echo "=== Extracted entries matching RTL8812EU module names ==="
+          find "$package_data" -iname '*8812eu*' -printf '%y %p -> %l\\n' | tee "$RUNNER_TEMP/package-module-candidates.txt"
+          module="$(find "$package_data" -name 8812eu.ko -print -quit)"
+          if [ -z "$module" ]; then
+            echo "Expected uncompressed 8812eu.ko was not found in the extracted IPK payload." >&2
+            echo "Review package-payload-tree.txt and package-module-candidates.txt." >&2
+            exit 1
+          fi
+          test -f "$module"
+          echo "=== Extracted module ==="
+          file "$module"
+          echo "=== ELF inspection tool ==="
+          command -v readelf
+          readelf --version | head -n 1
+          echo "=== Module ELF header ==="
+          if ! readelf -h "$module" > "$RUNNER_TEMP/module-elf.txt" 2>&1; then
+            cat "$RUNNER_TEMP/module-elf.txt"
+            echo "ELF inspection failed for: $module" >&2
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/module-elf.txt"
+          grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
+          grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
+          echo "=== Module vermagic ==="
+          modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
+          grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
+          cp -v -- "$module" "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$package_stage/"
+          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$package_stage/build-info.txt"
+
+      - name: Upload diagnostics and package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glinet-sdk-rtl8812eu-build
+          path: |
+            ${{ runner.temp }}/sdk-archive-info.txt
+            ${{ runner.temp }}/sdk-environment.txt
+            ${{ runner.temp }}/backports-build.log
+            ${{ runner.temp }}/backports-sha256.txt
+            ${{ runner.temp }}/driver-build.log
+            ${{ runner.temp }}/control
+            ${{ runner.temp }}/ipk-outer-members.txt
+            ${{ runner.temp }}/rtl8812eu-data.tar.gz
+            ${{ runner.temp }}/package-payload-tree.txt
+            ${{ runner.temp }}/package-module-candidates.txt
+            ${{ runner.temp }}/module-elf.txt
+            ${{ runner.temp }}/module-vermagic.txt
+            ${{ runner.temp }}/package-stage/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Notify build-status feed
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          JOB_STATUS: ${{ job.status }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        with:
+          script: |
+            const runId = Number(process.env.GITHUB_RUN_ID);
+            const run = (await github.rest.actions.getWorkflowRun({owner: context.repo.owner, repo: context.repo.repo, run_id: runId})).data;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {owner: context.repo.owner, repo: context.repo.repo, run_id: runId, per_page: 100});
+            const failed = jobs.flatMap(job => (job.steps || []).filter(step => step.conclusion === "failure").map(step => job.name + " / " + step.name));
+            const status = process.env.JOB_STATUS;
+            const lines = [
+              "## " + (status === "success" ? "✅" : "❌") + " Vendor SDK RTL8812EU build " + status,
+              "- Branch: `" + run.head_branch + "`",
+              "- Commit: `" + run.head_sha + "`",
+              "- Run: [#" + run.run_number + "](" + run.html_url + ")",
+              "- SDK cache: " + (process.env.CACHE_HIT === "true" ? "hit" : "miss"),
+              "- SDK SHA-256: `bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9`"
+            ];
+            if (failed.length) lines.push("- Failed step(s):\n" + failed.map(name => "  - " + name).join("\n"));
+            await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: 1, body: lines.join("\n")});
+ .config
+
+          # Register the real cfg80211.ko provider in the SDK package metadata.
+          # The standalone backports build above supplies symbols for diagnosis,
+          # but it does not populate OpenWrt's pkginfo provider database. Build
+          # the vendor SDK's own kmod-cfg80211 package before packaging our module.
+          make -j2 package/kernel/mac80211/compile V=s 2>&1 | tee "$RUNNER_TEMP/cfg80211-package-build.log"
+
+          BACKPORTS_DIR="$(find build_dir/target-mips_24kc_musl -type d -name 'backports-5.15.92' -print -quit)"
+          test -n "$BACKPORTS_DIR"
+          BACKPORTS_SYMVERS="$BACKPORTS_DIR/Module.symvers"
+          test -s "$BACKPORTS_SYMVERS"
+          test -s "$BACKPORTS_DIR/net/wireless/cfg80211.ko"
+          export BACKPORTS_DIR BACKPORTS_SYMVERS
+          echo "Using SDK-built cfg80211 provider: $BACKPORTS_DIR"
+          grep -R -n 'cfg80211.ko' staging_dir/target-mips_24kc_musl/pkginfo
+
           make -j2 package/rtl8812eu/compile V=s 2>&1 | tee "$RUNNER_TEMP/driver-build.log"
 
       - name: Verify and stage package
