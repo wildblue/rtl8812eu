@@ -83,11 +83,11 @@ jobs:
           notes=$(printf '%s\n' \
             "Verified GL.iNet GL-AR300M NAND RTL8812EU package." \
             "" \
-            "- Development branch: `wb8812xx`" \
+            "- Development branch: wb8812xx" \
             "- Verified build run: $BUILD_RUN_ID" \
             "- Build commit: $build_sha" \
-            "- Kernel ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`" \
-            "- Target: `ath79/nand` (`mips_24kc`, big-endian)" \
+            "- Kernel ABI: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d" \
+            "- Target: ath79/nand (mips_24kc, big-endian)" \
             "" \
             "This release publishes the artifact from the successful development-branch build; the release workflow does not rebuild or bypass verification.")
           gh release create "$TAG_NAME" release-assets/* \
