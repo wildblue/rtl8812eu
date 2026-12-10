@@ -215,8 +215,12 @@ jobs:
           test -n "$headers"
           kernel_version="${headers#linux-headers-}"
           test -s "/lib/modules/$kernel_version/build/Makefile"
-          dkms add -m "$dkms_name" -v "$version" || true
-          dkms build -m "$dkms_name" -v "$version" -k "$kernel_version"
+          dkms status || true
+          if ! dkms build -m "$dkms_name" -v "$version" -k "$kernel_version"; then
+            echo "===== DKMS make.log: $dkms_name/$version on $kernel_version =====" >&2
+            cat "/var/lib/dkms/$dkms_name/$version/build/make.log" >&2 || true
+            exit 1
+          fi
           dkms install -m "$dkms_name" -v "$version" -k "$kernel_version"
           modinfo -k "$kernel_version" "$module"
           test -n "$(find "/lib/modules/$kernel_version" -type f -name "$module.ko" -print -quit)"
