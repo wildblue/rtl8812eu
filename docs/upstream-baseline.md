@@ -10,7 +10,7 @@ The repository's upstream references are immutable from this project's point of 
 | [lwfinger/rtw88](https://github.com/lwfinger/rtw88) | `master` | `f1dd7c3a5b87478ab23c3dbb1f8f0d6b82f3f71c` | Wi-Fi 5 mac80211 backport candidate |
 | [morrownr/rtw89](https://github.com/morrownr/rtw89) | `main` | `f2ce66eda6277e5505d5914a8a08454440518702` | Wi-Fi 6/7 mac80211 backport candidate |
 | [svpcom/wfb-ng](https://github.com/svpcom/wfb-ng) | `master` | `da907f3e3234d25050ac9e2ea97d5ba305488016` | Video/telemetry transport integration target |
-| [OpenIPC/firmware](https://github.com/OpenIPC/firmware) | `master` | To pin during board/toolchain selection | OpenIPC Buildroot integration and target definitions |
+| [OpenIPC/firmware](https://github.com/OpenIPC/firmware) | `master` | `461779fdb537c2e29b4046f4a540b0639d38f8f0` | OpenIPC Buildroot integration and target definitions |
 
 ## Audit observations at these pins
 
@@ -65,6 +65,20 @@ Before importing or redistributing any of these submodules, audit the individual
 - Its README describes supported CPU architectures including arm32v7, arm64v8, amd64, mips64le, s390x, ppc64le and i386, with Linux kernel >=4.x. This is the transport's stated support, not proof that every OpenIPC camera target can run it.
 - Source inspection: `src/rx.cpp` uses libpcap to capture the monitor interface and parses radiotap; `src/tx.cpp` uses `PF_PACKET/SOCK_RAW` and sends radiotap + MPDU.
 - A native Devourer backend is plausible: RX callback data can be converted to the radiotap form WFB-NG expects, and TX already has a radiotap + MPDU contract. The exact radiotap fields WFB-NG consumes and the metadata Devourer supplies still need a field-by-field map.
+
+
+### OpenIPC firmware target profiles
+
+At the pinned firmware commit `461779fdb537c2e29b4046f4a540b0639d38f8f0`, the following defconfigs were inspected:
+
+| Defconfig path | Blob SHA | Key facts |
+|---|---|---|
+| `br-ext-chip-hisilicon/configs/hi3516cv100_lite_defconfig` | `5ad8547373dc1a967c3ca5befa8cb86d736ca30c` | ARM; external `arm-openipc-linux-musleabi`; musl; C++ enabled; toolchain kernel headers 3.0 |
+| `br-ext-chip-hisilicon/configs/hi3516cv200_lite_defconfig` | `ebeca713d17ed9461f60b79ac13ef46b6c7db47f` | ARM; same external musl toolchain prefix; C++ enabled; toolchain kernel headers 4.9 |
+| `br-ext-chip-hisilicon/configs/hi3516cv200_neo_defconfig` | `63be80c235e53d0eb9e4542e0fbfff7af70ab15e` | ARM926EJ-S / ARMv5TE; reuses CV200 musl toolchain; toolchain headers remain 4.9 while using neo kernel sources |
+| `br-ext-chip-hisilicon/configs/hi3516ev300_neo_defconfig` | `51ce6e9480dece6c5caf14f4dda05c33aa043266` | Cortex-A7; external musl toolchain; C++ enabled; toolchain headers 4.9; neo kernel sources |
+
+These are configuration-level observations, not proof that the Devourer C++20 build works with the released toolchain or on the hardware. Exact compiler version, standard-library support, libusb package state, USB host-controller support, memory and runtime performance remain to be tested.
 
 ## Next pinning rules
 
