@@ -91,3 +91,15 @@ For each source update, record:
 - source-level, build-level and on-air validation status.
 
 Do not use a moving branch name alone as a reproducible build input.
+
+
+## Follow-up OpenIPC target audit — 2026-12-10
+
+The separate [OpenIPC legacy target profile](openipc-targets.md) document now records two actual camera Buildroot configurations from `OpenIPC/firmware@461779fdb537c2e29b4046f4a540b0639d38f8f0`:
+
+- Fullhan FH8852V200: ARMv6 / musl / `arm-openipc-linux-musleabi`, Linux 4.9.129, DWC2 host enabled as a module.
+- SigmaStar SSC338Q / Infinity6E: Cortex-A7 / glibc / `arm-openipc-linux-gnueabihf`, Linux 4.9.84, EHCI host enabled.
+
+Both defconfigs enable C++, but neither proves C++20 support. Both omit the Buildroot libusb package selection. The Devourer `src/RxPacket.h` public packet contract uses `std::span`, so a target compile/link probe is mandatory; the exact compiler and libstdc++ versions must be extracted from the downloaded OpenIPC toolchain archives.
+
+These are static configuration findings only. No cross-build, USB enumeration, radio initialization, monitor RX or packet injection is claimed.
