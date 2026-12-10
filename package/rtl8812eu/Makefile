@@ -16,18 +16,15 @@ PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz
 define KernelPackage/rtl8812eu
   SUBMENU:=Wireless Drivers
   TITLE:=Realtek RTL8812EU/RTL8822EU USB wireless driver
-  DEPENDS:=@TARGET_ath79 +kmod-usb-core
-  FILES:= \
-	$(PKG_BUILD_DIR)/compat/compat.ko \
-	$(PKG_BUILD_DIR)/net/wireless/cfg80211.ko \
-	$(PKG_BUILD_DIR)/8812eu.ko
-  AUTOLOAD:=$(call AutoProbe,compat cfg80211 8812eu)
+  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211
+  FILES:=$(PKG_BUILD_DIR)/8812eu.ko
+  AUTOLOAD:=$(call AutoProbe,8812eu)
 endef
 
 define KernelPackage/rtl8812eu/description
   Out-of-tree Realtek RTL8812EU/RTL8822EU USB WLAN driver.
-  Includes the matching cfg80211/compat backport modules built against
-  the GL.iNet GL-AR300M NAND kernel.
+  Uses the router's existing kmod-cfg80211 package for cfg80211/compat.
+  The driver is built against the matching 5.15.92 backports symbol set.
 endef
 
 define Build/Prepare
@@ -56,10 +53,6 @@ define Build/Compile
 	grep -q '[[:space:]]regulatory_set_wiphy_regd_sync[[:space:]]' "$(BACKPORTS_SYMVERS)"
 	test -s "$(BACKPORTS_DIR)/compat/compat.ko"
 	test -s "$(BACKPORTS_DIR)/net/wireless/cfg80211.ko"
-	mkdir -p "$(PKG_BUILD_DIR)/compat"
-	cp "$(BACKPORTS_DIR)/compat/compat.ko" "$(PKG_BUILD_DIR)/compat/compat.ko"
-	mkdir -p "$(PKG_BUILD_DIR)/net/wireless"
-	cp "$(BACKPORTS_DIR)/net/wireless/cfg80211.ko" "$(PKG_BUILD_DIR)/net/wireless/cfg80211.ko"
 	$(MAKE) -C "$(LINUX_DIR)" \
 		$(KERNEL_MAKE_FLAGS) \
 		M="$(PKG_BUILD_DIR)" \
