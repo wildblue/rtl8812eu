@@ -1,45 +1,56 @@
-# RTL8812EU driver — GL-AR300M NAND development
+# wb8812xx — Realtek USB WLAN driver packaging
 
-This repository contains the Realtek RTL8812EU/RTL8822EU Linux driver and the OpenWrt package work for the GL.iNet GL-AR300M NAND.
+This repository keeps the RTL8812AU and RTL8812EU driver sources on separate upstream-reference branches and maintains packaging, CI, verification, and release distribution on `main`.
 
-## Start here
+## Driver source branches
 
-**Development documentation index:** [docs/INDEX.md](docs/INDEX.md)
+These branches are source references. Packaging workflows check them out read-only; do not put packaging changes into the upstream source branches.
 
-For a new AI/developer session, read only these files first, in order:
+- [RTL8812AU source](https://github.com/wildblue/wb8812xx/tree/rtl8812au-svpcom) — upstream reference: [svpcom/rtl8812au](https://github.com/svpcom/rtl8812au)
+- [RTL8812EU source](https://github.com/wildblue/wb8812xx/tree/rtl8812eu-svpcom) — upstream reference: [svpcom/rtl8812eu](https://github.com/svpcom/rtl8812eu)
 
-1. [Session start and current handoff](docs/development.md)
-2. [Documentation index and reading rules](docs/INDEX.md)
-3. The specific build/package source or workflow relevant to the next action
+## Debian 12 and Ubuntu packages
 
-Do not load the archived logs or historical handoffs by default. They are retained for evidence and recovery, not as current instructions.
+The Debian workflow builds DKMS source packages for both drivers:
 
-## Current development target
+- Workflow: [Build and publish Debian DKMS packages](.github/workflows/build-debian-dkms.yml)
+- Package format: `.deb`
+- Debian package architecture: `all` (source package; not a precompiled x86-64 kernel module)
+- CI compile targets: Ubuntu 22.04 kernel headers and Debian 12 kernel headers
+- Distribution folder: [releases/RTL8812xx/x86-amd64/DEB](releases/RTL8812xx/x86-amd64/DEB)
+- Versioned complete source archives and SHA-256 manifests: [releases/RTL8812xx/sources](releases/RTL8812xx/sources)
 
-- Device: GL.iNet GL-AR300M NAND
-- Firmware: GL.iNet 4.3.31, OpenWrt 22.03.4
+Each package installs the driver source under `/usr/src` and registers it with DKMS. DKMS compiles a kernel module for the local kernel. A matching `linux-headers-<kernel-version>` package is required for every kernel that should build the driver. A successful package build alone is not evidence that every kernel version is supported; CI compilation results are the compatibility evidence.
+
+GitHub Releases use namespaced tags containing the driver, upstream DKMS version, and source commit. The source branch itself is never modified by packaging or release automation.
+
+## OpenWrt / GL.iNet GL-AR300M NAND
+
+The OpenWrt package work remains separate on [`ci/gl-ar300m-nand`](https://github.com/wildblue/wb8812xx/tree/ci/gl-ar300m-nand).
+
+- Firmware: GL.iNet 4.3.31 / OpenWrt 22.03.4
 - Target: `ath79/nand`
 - Kernel: `5.10.176`
 - Package architecture: `mips_24kc`
 - Required kernel package ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+- Intended distribution folder for verified IPKs: [releases/RTL8812xx/mips_24kc](releases/RTL8812xx/mips_24kc)
 
-The package is **not yet verified or installable on the target**. Never install or describe an artifact as compatible unless its exact kernel dependency and module checks match the router.
+**Current MIPS status:** the latest checked vendor-SDK run [#72](https://github.com/wildblue/wb8812xx/actions/runs/48576676893) compiled the driver but failed final package verification. The driver package declared `kmod-cfg80211` without the exact version the workflow expected. No IPK from that run is approved for installation or publication. The workflow must derive and verify the provider's actual package version rather than assume it.
 
-## Target kernel configuration
+The router package is not considered installable until its kernel dependency, module ELF architecture/endian, vermagic, module ownership, and package contents all pass strict checks against the router ABI. Never use forced dependency or architecture overrides.
 
-The complete captured Linux kernel configuration is maintained at [configs/gl-ar300m-nand-kernel.config](configs/gl-ar300m-nand-kernel.config). Its provenance, architecture checks, and current CI integration status are documented in [configs/README.md](configs/README.md). This is a kernel-level `.config`, not an OpenWrt top-level package configuration fragment. CI must not concatenate it into the firmware `.config`.
+## Repository layout and workflow ownership
 
-## Developer tools and external build guide
+- `main`: packaging workflows, release automation, documentation, and published distribution files.
+- `rtl8812au-svpcom`, `rtl8812eu-svpcom`: upstream source references.
+- `ci/gl-ar300m-nand`: OpenWrt GL-AR300M NAND build and verification work.
+- `releases/RTL8812xx`: validated packages and versioned source archives only.
 
-- [OpenWrt helper tools](docs/tools/README.md) — Termux/Linux ABI calculator and recursive config finder.
-- [ABI calculator](docs/tools/owrt-abi)
-- [Configuration candidate finder](docs/tools/owrt-config-find)
-- [External OpenWrt 22.03.4 build guide (PDF)](docs/external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) — upstream reference only; its ABI differs from the GL.iNet firmware ABI. See the [technical review](docs/development.md#8-helper-tools-and-external-build-guide).
+## Development documentation
 
-## Scope and safety
+The GL-AR300M technical handoff and supporting documentation are retained on the OpenWrt development branch:
 
-All active development for this target stays on branch `ci/gl-ar300m-nand`. Do not change router firmware, force-install packages, merge the branch, or publish a release unless the repository owner explicitly authorizes it.
-
-## Driver background
-
-The upstream driver feature and hardware notes are preserved in [the driver reference](docs/archive/upstream-driver-readme.md). The archive contains upstream-oriented usage material; it is not the current OpenWrt build handoff.
+- [Documentation index](https://github.com/wildblue/wb8812xx/blob/ci/gl-ar300m-nand/docs/INDEX.md)
+- [Development handoff](https://github.com/wildblue/wb8812xx/blob/ci/gl-ar300m-nand/docs/development.md)
+- [Build log](https://github.com/wildblue/wb8812xx/blob/ci/gl-ar300m-nand/docs/build-log.md)
+- [Captured GL-AR300M kernel configuration](https://github.com/wildblue/wb8812xx/blob/ci/gl-ar300m-nand/configs/gl-ar300m-nand-kernel.config)
