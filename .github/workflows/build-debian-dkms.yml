@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y build-essential bc dkms dpkg-dev libelf-dev linux-headers-generic
+          sudo apt-get install -y build-essential bc dkms dpkg-dev libelf-dev patch linux-headers-generic
 
       - name: Derive upstream version and build Debian package
         id: package
@@ -81,10 +81,21 @@ jobs:
           mkdir -p dist package-root/DEBIAN "package-root/usr/src/${dkms_name}-${version}"
           git -C source archive --format=tar HEAD | tar -xf - -C "package-root/usr/src/${dkms_name}-${version}"
           if [[ "$DRIVER_ID" == "rtl8812eu" ]]; then
-            test -s "${GITHUB_WORKSPACE}/packaging/patches/rtl8812eu-kernel-usbdrvwrap.patch"
-            patch --batch --forward -d "package-root/usr/src/${dkms_name}-${version}" -p1 < "${GITHUB_WORKSPACE}/packaging/patches/rtl8812eu-kernel-usbdrvwrap.patch"
-            grep -q 'RTW_USB_DRVWRAP' "package-root/usr/src/${dkms_name}-${version}/os_dep/linux/usb_intf.c"
-            grep -q 'struct usbdrv_wrap drvwrap;' "package-root/usr/src/${dkms_name}-${version}/Makefile"
+            patch_file="${GITHUB_WORKSPACE}/packaging/patches/rtl8812eu-kernel-usbdrvwrap.patch"
+            staged_source="package-root/usr/src/${dkms_name}-${version}"
+            echo "Checking RTL8812EU compatibility patch: $patch_file"
+            test -s "$patch_file"
+            command -v patch
+            if ! grep -q 'RTW_USB_DRVWRAP' "$staged_source/os_dep/linux/usb_intf.c"; then
+              echo "Validating patch applicability against staged upstream source..."
+              patch --dry-run --batch --forward --verbose -d "$staged_source" -p1 < "$patch_file"
+              echo "Applying Debian 12 USB driver compatibility patch..."
+              patch --batch --forward --verbose -d "$staged_source" -p1 < "$patch_file"
+            else
+              echo "Compatibility patch marker already present; skipping duplicate application."
+            fi
+            grep -q 'RTW_USB_DRVWRAP' "$staged_source/os_dep/linux/usb_intf.c"
+            grep -q 'struct usbdrv_wrap drvwrap;' "$staged_source/Makefile"
           fi
           git -C source archive --format=tar.gz --prefix="$source_prefix" HEAD > "dist/$source_archive"
 
