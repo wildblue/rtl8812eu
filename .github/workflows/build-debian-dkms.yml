@@ -98,13 +98,13 @@ jobs:
           cat > package-root/DEBIAN/postinst <<EOF
           #!/bin/sh
           set -e
-          if [ "$1" = configure ] && command -v dkms >/dev/null 2>&1; then
+          if [ "\$1" = configure ] && command -v dkms >/dev/null 2>&1; then
             dkms add -m "$dkms_name" -v "$version" || true
-            running_kernel="$(uname -r)"
-            if [ -e "/lib/modules/$running_kernel/build/Makefile" ]; then
-              dkms autoinstall -k "$running_kernel" || echo "WARNING: DKMS build failed for $running_kernel; inspect /var/lib/dkms." >&2
+            running_kernel="\$(uname -r)"
+            if [ -e "/lib/modules/\$running_kernel/build/Makefile" ]; then
+              dkms autoinstall -k "\$running_kernel" || echo "WARNING: DKMS build failed for \$running_kernel; inspect /var/lib/dkms." >&2
             else
-              echo "WARNING: matching headers for $running_kernel are missing; install linux-headers-$running_kernel and run dkms autoinstall." >&2
+              echo "WARNING: matching headers for \$running_kernel are missing; install linux-headers-$running_kernel and run dkms autoinstall." >&2
             fi
           fi
           exit 0
@@ -112,7 +112,7 @@ jobs:
           cat > package-root/DEBIAN/prerm <<EOF
           #!/bin/sh
           set -e
-          if command -v dkms >/dev/null 2>&1 && [ "$1" = remove ]; then
+          if command -v dkms >/dev/null 2>&1 && [ "\$1" = remove ]; then
             dkms remove -m "$dkms_name" -v "$version" --all || true
           fi
           exit 0
