@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - ci/gl-ar300m-nand
+      - wb8812xx
     paths:
       - ".github/workflows/build-gl-ar300m-nand.yml"
       - "package/rtl8812eu/**"
