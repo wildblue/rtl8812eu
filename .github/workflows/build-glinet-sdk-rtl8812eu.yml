@@ -220,10 +220,10 @@ jobs:
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
-          echo 'CONFIG_PACKAGE_kmod-cfg80211=m' >> .config
+          echo 'CONFIG_PACKAGE_kmod-cfg80211=y' >> .config
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
-          grep -q '^CONFIG_PACKAGE_kmod-cfg80211=m$' .config
+          grep -q '^CONFIG_PACKAGE_kmod-cfg80211=y$' .config
           grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
           make -j2 package/cfg80211-backport/compile V=s 2>&1 | tee "$RUNNER_TEMP/cfg80211-package-build.log"
           provider_info="$SDK_ROOT/staging_dir/target-mips_24kc_musl/pkginfo/kmod-cfg80211.provides"

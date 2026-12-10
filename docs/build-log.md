@@ -1,3 +1,13 @@
+## Vendor SDK run #70 — SDK package symbol type mismatch (2026-12-10)
+
+- Run [#70](https://github.com/wildblue/wb8812xx/actions/runs/48575837556), commit `dce3f41270324292228f2786007a372fb3a580b0`, completed with failure in **Prepare and compile driver package**. SDK download/checksum, extraction, kernel-tree checks, OpenWrt backports source verification, and the backports build all succeeded.
+- The actual failure occurred at the second `make defconfig`: the vendor SDK's existing `CONFIG_PACKAGE_kmod-cfg80211` symbol is a boolean, while the new `KernelPackage` definition tries to make it tristate. Kconfig reported `symbol value 'm' invalid for PACKAGE_kmod-cfg80211`; the workflow's `grep` expecting `=m` then failed. The same configuration output warned that `iw`, `iwinfo`, and `wireless-regdb` are not available in this stripped SDK.
+- The pinned backports modules did build. Run #70 hashes: `cfg80211.ko` `16c874b04265f8aa658c217a5de3f4dc4570731326a7437b0d3efdc2bb746f17`; `compat.ko` `6fa5fe8c2a9f7e4573063ab50f818d318680abbaab7163ef2a685d3126b09fb0`. These are CI-built candidate hashes, not yet compared with the router's installed files.
+- Corrective change: select the existing SDK package symbol as `y` rather than `m`, and remove the unavailable user-space dependencies from this **build-only** provider package. It remains built from the real `cfg80211.ko` and `compat.ko` files, creates the actual `kmod-cfg80211.provides` metadata, and is not included in the delivered RTL8812EU artifact.
+- No driver IPK was produced in run #70. The package is not ready for installation. Next run must prove that the provider package builds, that the driver-only package resolves its `cfg80211.ko` dependency, and that the final control metadata contains the exact installed provider version.
+
+---
+
 ## Vendor SDK package ownership review — run #64 and #66 (2026-12-10)
 
 - Downloaded and inspected run [#64](https://github.com/wildblue/wb8812xx/actions/runs/48412945294), commit `6f9e32b754e0413320b4698c5907b5bacde13a08`, artifact [16339452174](https://github.com/wildblue/wb8812xx/actions/runs/48412945294/artifacts/16339452174). The IPK control metadata reports `Architecture: mips_24kc` and exact kernel dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`. Its payload contains `8812eu.ko`, `cfg80211.ko`, and `compat.ko`; module vermagic is `5.10.176 mod_unload MIPS32_R2 32BIT`.
