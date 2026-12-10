@@ -1,45 +1,49 @@
-# RTL8812EU driver — GL-AR300M NAND development
+# wb8812xx — unified wireless video radio platform
 
-This repository contains the Realtek RTL8812EU/RTL8822EU Linux driver and the OpenWrt package work for the GL.iNet GL-AR300M NAND.
+**Goal:** make a broad range of USB Wi-Fi adapters usable for low-latency video links on OpenIPC cameras and embedded Linux SBCs, including platforms with older kernels.
+
+The project is moving beyond a single RTL8812EU kernel module. The long-term design is one application-facing radio platform with multiple chipset backends: userspace USB where that avoids fragile kernel backports, mac80211 drivers where they are the better fit, and legacy vendor drivers where necessary.
 
 ## Start here
 
-**Development documentation index:** [docs/INDEX.md](docs/INDEX.md)
+- **[Platform architecture and roadmap](docs/platform-architecture.md)** — mission, candidate backends, kernel/SoC strategy, WFB-NG integration, validation gates and milestones.
+- [Documentation index](docs/INDEX.md) — project documentation map.
+- [GL-AR300M development handoff](docs/development.md) — historical/current operational details for the existing RTL8812EU + OpenWrt 5.10.176 workstream.
+- [Parallel development model](docs/parallel-development.md) — branch ownership and integration rules.
 
-For a new AI/developer session, read only these files first, in order:
+## Initial candidate backends
 
-1. [Session start and current handoff](docs/development.md)
-2. [Documentation index and reading rules](docs/INDEX.md)
-3. The specific build/package source or workflow relevant to the next action
+| Path | Role |
+|---|---|
+| [OpenIPC Devourer](https://github.com/OpenIPC/devourer) | First userspace USB radio candidate; audit for older toolchains and WFB-NG integration |
+| [rtw88](https://github.com/lwfinger/rtw88) | Wi-Fi 5 mac80211 path for supported chipsets and kernels |
+| [rtw89](https://github.com/morrownr/rtw89) | Newer Wi-Fi 6/7 mac80211 path |
+| Legacy vendor drivers | Compatibility/fallback path where modern backends do not cover the hardware or kernel |
 
-Do not load the archived logs or historical handoffs by default. They are retained for evidence and recovery, not as current instructions.
+The objective is a common radio interface, **not an assumption that all chipsets can share one kernel module**. Monitor reception and packet injection are independent acceptance tests.
 
-## Current development target
+## Development branch model
 
-- Device: GL.iNet GL-AR300M NAND
-- Firmware: GL.iNet 4.3.31, OpenWrt 22.03.4
-- Target: `ath79/nand`
-- Kernel: `5.10.176`
-- Package architecture: `mips_24kc`
-- Required kernel package ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
+- `main`: public entry point and release branch.
+- `wb8812xx`: active project development and integration.
+- `rtl8812au-svpcom` and `rtl8812eu-svpcom`: pristine upstream reference branches; do not modify them.
+- Other historical/work branches remain available for recovery and evidence.
 
-The package is **not yet verified or installable on the target**. Never install or describe an artifact as compatible unless its exact kernel dependency and module checks match the router.
+All project changes should be made on `wb8812xx` or a clearly scoped development branch and integrated deliberately. Do not rewrite or merge upstream reference branches.
 
-## Target kernel configuration
+## Existing hardware baseline
 
-The complete captured Linux kernel configuration is maintained at [configs/gl-ar300m-nand-kernel.config](configs/gl-ar300m-nand-kernel.config). Its provenance, architecture checks, and current CI integration status are documented in [configs/README.md](configs/README.md). This is a kernel-level `.config`, not an OpenWrt top-level package configuration fragment. CI must not concatenate it into the firmware `.config`.
+The GL.iNet GL-AR300M NAND / OpenWrt 22.03.4 / Linux 5.10.176 work is retained as a known embedded build and ABI investigation target. Its required kernel package ABI is:
 
-## Developer tools and external build guide
+`5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
 
-- [OpenWrt helper tools](docs/tools/README.md) — Termux/Linux ABI calculator and recursive config finder.
-- [ABI calculator](docs/tools/owrt-abi)
-- [Configuration candidate finder](docs/tools/owrt-config-find)
-- [External OpenWrt 22.03.4 build guide (PDF)](docs/external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) — upstream reference only; its ABI differs from the GL.iNet firmware ABI. See the [technical review](docs/development.md#8-helper-tools-and-external-build-guide).
+This is one target, not a substitute for the wider OpenIPC kernel and SoC compatibility matrix. Consult [the platform roadmap](docs/platform-architecture.md) before extending the architecture.
 
 ## Scope and safety
 
-All active development for this target stays on branch `ci/gl-ar300m-nand`. Do not change router firmware, force-install packages, merge the branch, or publish a release unless the repository owner explicitly authorizes it.
+- Do not claim a chipset is supported solely because its source compiles.
+- Do not bypass kernel ABI, architecture, dependency, module or firmware checks.
+- Do not force-install packages or change router firmware as part of CI.
+- Preserve upstream source provenance, licenses and firmware attribution.
+- Test raw TX only on authorized channels, power levels and controlled links.
 
-## Driver background
-
-The upstream driver feature and hardware notes are preserved in [the driver reference](docs/archive/upstream-driver-readme.md). The archive contains upstream-oriented usage material; it is not the current OpenWrt build handoff.
