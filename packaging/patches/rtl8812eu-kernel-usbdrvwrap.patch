@@ -1,0 +1,15 @@
+--- a/Makefile
++++ b/Makefile
+@@ -2488,6 +2488,11 @@
+ 
+ ifneq ($(KERNELRELEASE),)
+ 
++# Detect the usb_driver wrapper field from the target kernel headers.
++# Kernel version checks are insufficient: stable kernels removed drvwrap
++# at different point releases (including Linux 6.1.188).
++ifneq ($(shell grep -sF 'struct usbdrv_wrap drvwrap;' $(srctree)/include/linux/usb.h),)
++ccflags-y += -DRTW_USB_DRVWRAP
++endif
++
+ ########### this part for *.mk ############################
+ include $(src)/hal/phydm/phydm.mk
