@@ -26,6 +26,8 @@ Each package installs the driver source under `/usr/src` and registers it with D
 
 GitHub Releases use namespaced tags containing the driver, upstream DKMS version, and source commit. The source branch itself is never modified by packaging or release automation.
 
+Packaging policy and the Debian 12 RTL8812EU compatibility patch are documented in [packaging/README.md](packaging/README.md). The EU patch is applied only to the staged `.deb` source tree; the upstream source branch and published pristine source archive are unchanged.
+
 ## OpenWrt / GL.iNet GL-AR300M NAND
 
 The OpenWrt package work remains separate on [`ci/gl-ar300m-nand`](https://github.com/wildblue/wb8812xx/tree/ci/gl-ar300m-nand).
@@ -37,7 +39,7 @@ The OpenWrt package work remains separate on [`ci/gl-ar300m-nand`](https://githu
 - Required kernel package ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`
 - Intended distribution folder for verified IPKs: [releases/RTL8812xx/mips_24kc](releases/RTL8812xx/mips_24kc)
 
-**Current MIPS status:** the latest checked vendor-SDK run [#72](https://github.com/wildblue/wb8812xx/actions/runs/48576676893) compiled the driver but failed final package verification. The driver package declared `kmod-cfg80211` without the exact version the workflow expected. No IPK from that run is approved for installation or publication. The workflow must derive and verify the provider's actual package version rather than assume it.
+**Current MIPS status:** run [#116](https://github.com/wildblue/wb8812xx/actions/runs/48580584718) is still in progress at the time of this update. The earlier vendor-SDK run [#72](https://github.com/wildblue/wb8812xx/actions/runs/48576676893) failed final package verification because the declared `kmod-cfg80211` dependency did not match the provider version expected by the workflow. No IPK is approved for installation or publication until run #116 completes and its artifact passes independent checks.
 
 The router package is not considered installable until its kernel dependency, module ELF architecture/endian, vermagic, module ownership, and package contents all pass strict checks against the router ABI. Never use forced dependency or architecture overrides.
 
