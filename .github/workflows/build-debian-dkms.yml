@@ -104,7 +104,7 @@ jobs:
             if [ -e "/lib/modules/\$running_kernel/build/Makefile" ]; then
               dkms autoinstall -k "\$running_kernel" || echo "WARNING: DKMS build failed for \$running_kernel; inspect /var/lib/dkms." >&2
             else
-              echo "WARNING: matching headers for \$running_kernel are missing; install linux-headers-$running_kernel and run dkms autoinstall." >&2
+              echo "WARNING: matching headers for \$running_kernel are missing; install linux-headers-\$running_kernel and run dkms autoinstall." >&2
             fi
           fi
           exit 0
