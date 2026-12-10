@@ -99,6 +99,21 @@ We therefore need a real target matrix rather than one generic label called "old
 
 The GL-AR300M remains a valuable reproducible Linux 5.10.176 build/ABI test target, but it is not representative of all OpenIPC camera architectures.
 
+### OpenIPC HiSilicon profiles inspected
+
+At OpenIPC firmware commit `461779fdb537c2e29b4046f4a540b0639d38f8f0`, these real Buildroot profiles are available:
+
+| Defconfig | CPU/toolchain facts | Kernel/toolchain headers | Why it matters |
+|---|---|---|---|
+| `hi3516cv100_lite_defconfig` | ARM; external `arm-openipc-linux-musleabi`; musl; C++ enabled | Linux kernel headers 3.0 | Strong legacy userspace compatibility candidate |
+| `hi3516cv200_lite_defconfig` | ARM; external `arm-openipc-linux-musleabi`; musl; C++ enabled | Linux kernel headers 4.9 | Representative older camera target |
+| `hi3516cv200_neo_defconfig` | ARM926EJ-S / ARMv5TE; reuses the CV200 musl toolchain | Toolchain headers remain 4.9 while the camera runs the newer neo kernel | Useful test of the same old CPU/toolchain across old and new kernels |
+| `hi3516ev300_neo_defconfig` | Cortex-A7 ARM; external musl toolchain; C++ enabled | Toolchain headers 4.9; neo kernel source | A more capable ARMv7 camera target |
+
+The defconfig files and their blob SHAs are recorded in [upstream-baseline.md](upstream-baseline.md). These are Buildroot configuration facts; the exact compiler version, C++20 library availability, USB controller and RAM budget still need to be checked from the downloaded toolchain and a real board.
+
+For a **software-only first cross-build**, `hi3516cv100_lite_defconfig` is the most demanding legacy candidate because it uses the ARM/musl toolchain with 3.0 kernel headers. For on-hardware validation, use the exact camera board available to the project rather than assuming a CV100 board is on hand.
+
 For every board we add, record:
 - SoC, CPU architecture and endianness.
 - Kernel release, vendor patches and kernel configuration.
