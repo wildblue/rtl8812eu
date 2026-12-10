@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/build-glinet-sdk-rtl8812eu.yml"
       - "package/rtl8812eu/**"
+      - "package/cfg80211-backport/Makefile"
 
 permissions:
   actions: read
@@ -23,6 +24,7 @@ jobs:
       SDK_URL: https://fw.gl-inet.com/releases/sdk/ar300m/sdk-ar300m-4.3.6.tar.xz
       SDK_SHA256: bfc4e931ee33695ea9b5ee0c0d18d397f5e164d3a863c7619058d27a7530fbf9
       EXPECTED_KERNEL: 5.10.176-1-bcd3946ab03a646ea54610bdb622252d
+      EXPECTED_CFG80211_PACKAGE_VERSION: 5.10.176+5.15.92-1-1
       OPENWRT_REV: 38ccc4768719c4a5f67e04383a299e17b6b825cb
       BACKPORTS_VERSION: 5.15.92-1
       BACKPORTS_SHA256: d518e3614a0a8b635e7b7febf2a3ee1645a95d953fd353920ceee22f159f26f1
@@ -177,8 +179,9 @@ jobs:
           SDK_ROOT: ${{ steps.sdk.outputs.root }}
         run: |
           set -euo pipefail
-          mkdir -p "$SDK_ROOT/package/rtl8812eu"
+          mkdir -p "$SDK_ROOT/package/rtl8812eu" "$SDK_ROOT/package/cfg80211-backport"
           cp -a package/rtl8812eu/. "$SDK_ROOT/package/rtl8812eu/"
+          cp -a package/cfg80211-backport/. "$SDK_ROOT/package/cfg80211-backport/"
           cd "$SDK_ROOT"
           # The vendor SDK currently ships duplicate feed declarations. Remove only
           # byte-identical duplicates; fail with both line numbers if definitions conflict.
@@ -217,9 +220,17 @@ jobs:
           make defconfig
           grep -q '^CONFIG_TARGET_ath79=y$' .config
           grep -q '^CONFIG_TARGET_ath79_nand=y$' .config
+          echo 'CONFIG_PACKAGE_kmod-cfg80211=m' >> .config
           echo 'CONFIG_PACKAGE_kmod-rtl8812eu=m' >> .config
           make defconfig
+          grep -q '^CONFIG_PACKAGE_kmod-cfg80211=m$' .config
           grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
+          make -j2 package/cfg80211-backport/compile V=s 2>&1 | tee "$RUNNER_TEMP/cfg80211-package-build.log"
+          provider_info="$SDK_ROOT/staging_dir/target-mips_24kc_musl/pkginfo/kmod-cfg80211.provides"
+          test -s "$provider_info"
+          grep -Fxq 'cfg80211.ko' "$provider_info"
+          grep -Fxq 'compat.ko' "$provider_info"
+          cp "$provider_info" "$RUNNER_TEMP/kmod-cfg80211.provides"
           make -j2 package/rtl8812eu/compile V=s 2>&1 | tee "$RUNNER_TEMP/driver-build.log"
 
       - name: Verify and stage package
@@ -238,7 +249,20 @@ jobs:
             grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
             exit 1
           fi
+          if ! grep -Fq "kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
+            echo "Wireless provider dependency mismatch. Expected kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" >&2
+            grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
+            exit 1
+          fi
           grep -F "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
+          grep -F "kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"
+
+          provider_ipk="$(find bin -type f -name "kmod-cfg80211_${EXPECTED_CFG80211_PACKAGE_VERSION}_mips_24kc.ipk" -print -quit)"
+          test -n "$provider_ipk"
+          tar -xzOf "$provider_ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/cfg80211-provider-control"
+          grep -Fq "Version: $EXPECTED_CFG80211_PACKAGE_VERSION" "$RUNNER_TEMP/cfg80211-provider-control"
+          provider_info="$SDK_ROOT/staging_dir/target-mips_24kc_musl/pkginfo/kmod-cfg80211.provides"
+          cp "$provider_info" "$RUNNER_TEMP/kmod-cfg80211.provides"
           # Resolve the package path before staging it outside the checkout.
           # This avoids collisions with source build artifacts under output/.
           case "$ipk" in
@@ -296,6 +320,16 @@ jobs:
             exit 1
           fi
           test -f "$module"
+          if find "$package_data" -type f \( -name cfg80211.ko -o -name compat.ko \) -print -quit | grep -q .; then
+            echo "The driver IPK must not bundle cfg80211.ko or compat.ko; those files are owned by kmod-cfg80211." >&2
+            exit 1
+          fi
+          module_count="$(find "$package_data" -type f -name '*.ko' | wc -l)"
+          test "$module_count" -eq 1
+          module_depends="$(modinfo -F depends "$module")"
+          printf '%s\n' "$module_depends" | tr ',' '\n' | grep -Fxq cfg80211
+          printf '%s\n' "$module_depends" | tr ',' '\n' | grep -Fxq usbcore
+          echo "Driver module dependencies: $module_depends"
           echo "=== Extracted module ==="
           file "$module"
           echo "=== ELF inspection tool ==="
@@ -314,7 +348,8 @@ jobs:
           modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
           grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
           cp -v -- "$module" "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$package_stage/"
-          printf 'SDK SHA-256: %s\nKernel package: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" > "$package_stage/build-info.txt"
+          printf 'SDK SHA-256: %s\nKernel package: %s\ncfg80211 package: %s\nBackports release: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" "$EXPECTED_CFG80211_PACKAGE_VERSION" "$BACKPORTS_VERSION" > "$package_stage/build-info.txt"
+          cp "$RUNNER_TEMP/cfg80211-provider-control" "$RUNNER_TEMP/kmod-cfg80211.provides" "$package_stage/"
 
       - name: Upload diagnostics and package
         if: always()
@@ -325,6 +360,9 @@ jobs:
             ${{ runner.temp }}/sdk-archive-info.txt
             ${{ runner.temp }}/sdk-environment.txt
             ${{ runner.temp }}/backports-build.log
+            ${{ runner.temp }}/cfg80211-package-build.log
+            ${{ runner.temp }}/cfg80211-provider-control
+            ${{ runner.temp }}/kmod-cfg80211.provides
             ${{ runner.temp }}/backports-sha256.txt
             ${{ runner.temp }}/driver-build.log
             ${{ runner.temp }}/control

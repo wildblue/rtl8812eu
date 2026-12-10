@@ -8,7 +8,7 @@ PKG_VERSION:=5.15.0.1
 PKG_RELEASE:=1
 
 PKG_SOURCE_PROTO:=git
-PKG_SOURCE_URL:=https://github.com/wildblue/rtl8812eu.git
+PKG_SOURCE_URL:=https://github.com/wildblue/wb8812xx.git
 PKG_SOURCE_VERSION:=ee861c39382b800947d7fd818b8b8c7dae813f2f
 PKG_SOURCE_SUBDIR:=$(PKG_NAME)-$(PKG_VERSION)
 PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz

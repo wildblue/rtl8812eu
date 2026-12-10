@@ -1,6 +1,6 @@
 # Development handoff — GL-AR300M NAND RTL8812EU
 
-_Last verified: 2026-12-09. Active branch: `ci/gl-ar300m-nand`._
+_Last verified: 2026-12-10. Active branch: `ci/gl-ar300m-nand`._
 
 > Operational source of truth for the next session. Chronological evidence belongs in [build-log.md](build-log.md); detailed SDK and ABI forensics are linked below.
 
@@ -24,15 +24,20 @@ _Last verified: 2026-12-09. Active branch: `ci/gl-ar300m-nand`._
 
 The firmware archive identity was validated by the firmware-extraction workflow. The required kernel package version is from the router's installed package metadata.
 
-**Status: BUILD AND ARTIFACT VERIFIED — runtime installation/testing still outstanding.** Vendor SDK run #64 passed all workflow steps. Its downloaded artifact was independently inspected: the IPK has architecture `mips_24kc`, exact dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`, and contains `8812eu.ko`, `cfg80211.ko`, and `compat.ko`. All three modules are ELF32 MIPS big-endian with vermagic `5.10.176 mod_unload MIPS32_R2 32BIT`. The separately staged `8812eu.ko` is byte-identical to the module extracted from the IPK. Artifact ZIP SHA-256: `ab8c768c5cd5d8004f0f4f71e55a2611e16c63c52bb4acbfc09cc4718c289329`; IPK SHA-256: `ab96f9cd347c267079a8549469bb0260169ca76f37a12116a98f5d022c4b90a4`; driver module SHA-256: `0f9540e568d01bb2c5d469a1b7ba83f2a22a8a80e7ccfc1f6ad4837cac61a90c`. This establishes a correctly targeted build artifact, not yet successful installation or Wi-Fi operation on the router. Next inspect package dependency/module ownership implications, then perform controlled installation/runtime testing with rollback. Never use `--force-depends` or `--force-architecture`.
+**Status: NOT YET READY FOR ROUTER INSTALLATION — package ownership correction is being implemented.** Vendor SDK run #64 passed its build and artifact checks, but inspection of the actual IPK showed that it bundles `8812eu.ko`, `cfg80211.ko`, and `compat.ko`. The AP1/AP2 dry-run logs show that the installed `kmod-cfg80211` package already owns `/lib/modules/5.10.176/cfg80211.ko` and `compat.ko`; its installed version is `5.10.176+5.15.92-1-1`. No installation was performed. **Do not install run #64's IPK**: it would duplicate files already owned by the installed wireless stack. Its IPK SHA-256 is `ab96f9cd347c267079a8549469bb0260169ca76f37a12116a98f5d022c4b90a4`; its driver module SHA-256 is `0f9540e568d01bb2c5d469a1b7ba83f2a22a8a80e7ccfc1f6ad4837cac61a90c`.
 
-Acceptance requires all of the following:
-1. Exact IPK dependency: `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
-2. Architecture `mips_24kc`.
-3. Embedded module is ELF32 MIPS big-endian.
-4. Module vermagic matches Linux 5.10.176 and the target build.
-5. The module inside the IPK is byte-identical to the independently inspected module.
-6. Downloaded artifact contents and checksums are independently verified.
+The next vendor SDK run (#66, commit `26508b8cbefd36333796ee7d2242cff81131b460`) compiled the driver but failed package assembly because the SDK could not resolve `cfg80211.ko` as a package-provided dependency. The backports modules themselves built successfully. The corrective design is to build a genuine `kmod-cfg80211` provider package inside the SDK from the pinned OpenWrt 22.03.4 backports `5.15.92-1` modules, solely to establish real package metadata; the delivered RTL8812EU IPK must contain **only `8812eu.ko`** and depend on the router's already-installed `kmod-cfg80211 (=5.10.176+5.15.92-1-1)`, `kmod-usb-core`, and the exact kernel package. The provider package is not part of the driver artifact and must not be installed over the router's existing package.
+
+The old run #64 artifact proves the driver ELF target and vermagic, but not compatibility with the router's already-installed cfg80211 binaries. Before installation, compare the CI-built `cfg80211.ko` and `compat.ko` SHA-256 values with the router's installed files. Never use `--force-depends` or `--force-architecture`.
+
+Acceptance for the replacement IPK:
+1. Exact kernel dependency: `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
+2. Exact wireless provider dependency: `kmod-cfg80211 (=5.10.176+5.15.92-1-1)`.
+3. Architecture `mips_24kc`.
+4. The payload contains `8812eu.ko` only; it must not contain `cfg80211.ko` or `compat.ko`.
+5. Driver module is ELF32 MIPS big-endian, has Linux 5.10.176 vermagic, and declares `usbcore,cfg80211` module dependencies.
+6. CI-built `cfg80211.ko` and `compat.ko` hashes match the modules owned by the router's installed `kmod-cfg80211`.
+7. Downloaded IPK and artifact contents/checksums are independently verified.
 
 ## 2. Current workstreams
 
@@ -40,38 +45,38 @@ See [parallel-development.md](parallel-development.md) for branch ownership and 
 
 | Path | Issue / branch | Current state | Next action |
 |---|---|---|---|
-| A — ABI reconstruction | [#3](https://github.com/wildblue/rtl8812eu/issues/3), `ci/gl-ar300m-nand` | Full OpenWrt run #74 ([48097721695](https://github.com/wildblue/rtl8812eu/actions/runs/48097721695)) failed during kernel compilation; its diagnostic artifact was analyzed successfully by ABI-analysis run #2 ([48239233831](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)). Generated CI ABI is `9d1155fa43593e4e80624b5d3e9933b3`, not the router ABI. | Continue source-level reconstruction. Do not start another expensive full build until the cause is corrected. |
-| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812eu/issues/4), vendor workflow on `ci/gl-ar300m-nand` | Run #64 passed build and strict package verification; the downloaded artifact and embedded modules were independently inspected. | Review package module ownership/dependencies, then test installation and runtime behavior on the GL-AR300M with a rollback plan. |
-| C — Driver/source audit | [#5](https://github.com/wildblue/rtl8812eu/issues/5) | Read-only compatibility audit; no speculative source patch. | Continue checking Linux 5.10 API compatibility, USB IDs and runtime assumptions. |
-| D — Artifact verifier | [#7](https://github.com/wildblue/rtl8812eu/issues/7), `work/package-verification` | Draft PR #8 adds strict IPK/module verification; 11 unit tests passed previously. No real IPK has been tested. | Keep isolated until review and a real candidate package exist. |
+| A — ABI reconstruction | [#3](https://github.com/wildblue/wb8812xx/issues/3), `ci/gl-ar300m-nand` | Full OpenWrt run #74 ([48097721695](https://github.com/wildblue/wb8812xx/actions/runs/48097721695)) failed during kernel compilation; its diagnostic artifact was analyzed successfully by ABI-analysis run #2 ([48239233831](https://github.com/wildblue/wb8812xx/actions/runs/48239233831)). Generated CI ABI is `9d1155fa43593e4e80624b5d3e9933b3`, not the router ABI. | Continue source-level reconstruction. Do not start another expensive full build until the cause is corrected. |
+| B — Vendor SDK | [#4](https://github.com/wildblue/rtl8812xx/issues/4), vendor workflow on `ci/gl-ar300m-nand` | Run #64 builds a valid driver module but its IPK duplicates `cfg80211.ko` and `compat.ko` already owned by installed `kmod-cfg80211`; run #66 fails because the SDK lacks provider package metadata for `cfg80211.ko`. | Build a real `kmod-cfg80211` provider from the pinned backports tree, then produce a driver-only IPK and compare provider-module hashes with the router. |
+| C — Driver/source audit | [#5](https://github.com/wildblue/wb8812xx/issues/5) | Read-only compatibility audit; no speculative source patch. | Continue checking Linux 5.10 API compatibility, USB IDs and runtime assumptions. |
+| D — Artifact verifier | [#7](https://github.com/wildblue/wb8812xx/issues/7), `work/package-verification` | Draft PR #8 adds strict IPK/module verification; 11 unit tests passed previously. No real IPK has been tested. | Keep isolated until review and a real candidate package exist. |
 | E — ABI forensic tooling | `ci/gl-ar300m-nand` | Analyzer run #2 succeeds and reports 134 active config differences; no single-symbol substitution reproduces the router ABI. Separate validator workflow still needs investigation. | Trace the differences to exact source inputs; do not guess at config changes. |
 
 ## 3. Verified technical findings
 ### Follow-up correction — archive member matcher
 
 - The first dynamic-member matcher committed for run #60 contained over-escaped dots in its extended regular expression. I caught this by inspecting the committed workflow text before relying on its result.
-- Corrected the matcher to use bracket expressions (`[.]`) in commit [048ff2fdb08f64120da3d02f190fecba8539757c](https://github.com/wildblue/rtl8812eu/commit/048ff2fdb08f64120da3d02f190fecba8539757c). Run #60 was already launched from the preceding commit; run #61 is the first run containing this corrected matcher.
+- Corrected the matcher to use bracket expressions (`[.]`) in commit [048ff2fdb08f64120da3d02f190fecba8539757c](https://github.com/wildblue/wb8812xx/commit/048ff2fdb08f64120da3d02f190fecba8539757c). Run #60 was already launched from the preceding commit; run #61 is the first run containing this corrected matcher.
 
 ## Vendor SDK run #59 — embedded payload member extraction (2026-12-09)
 
-- Run [#59](https://github.com/wildblue/rtl8812eu/actions/runs/48404232287), commit `e79d87dfa17099fbf43477f2a1a2c8011ff1c957`, completed with failure in `Verify and stage package`; diagnostic artifact [16334727420](https://github.com/wildblue/rtl8812eu/actions/runs/48404232287/artifacts/16334727420) uploaded successfully.
+- Run [#59](https://github.com/wildblue/wb8812xx/actions/runs/48404232287), commit `e79d87dfa17099fbf43477f2a1a2c8011ff1c957`, completed with failure in `Verify and stage package`; diagnostic artifact [16334727420](https://github.com/wildblue/wb8812xx/actions/runs/48404232287/artifacts/16334727420) uploaded successfully.
 - Driver compilation and IPK creation succeeded. Control metadata again reports `Architecture: mips_24kc` and exact dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
 - The artifact contains the control file and build logs, but not `rtl8812eu-data.tar.gz`, the extracted payload tree, or module-candidate report. The verifier therefore failed before payload inspection. The previous code assumed the embedded archive's exact member path was `./data.tar.gz`; the available job log does not conclusively expose the failing tar diagnostic, so record the member-path mismatch as the leading hypothesis, not a proven fact.
-- Updated the verifier in commit [9e2bf1f6903ee46a245f20a20992ab328d5bf1ea](https://github.com/wildblue/rtl8812eu/commit/9e2bf1f6903ee46a245f20a20992ab328d5bf1ea): stage the IPK before validation, record its file type and magic bytes, save the full outer archive member list, identify the actual `data.tar*` member name, and extract using that exact name. The archive index will also be uploaded even if later validation fails.
+- Updated the verifier in commit [9e2bf1f6903ee46a245f20a20992ab328d5bf1ea](https://github.com/wildblue/wb8812xx/commit/9e2bf1f6903ee46a245f20a20992ab328d5bf1ea): stage the IPK before validation, record its file type and magic bytes, save the full outer archive member list, identify the actual `data.tar*` member name, and extract using that exact name. The archive index will also be uploaded even if later validation fails.
 - Next: run #60 must get through payload extraction, locate the actual module, and complete ELF32/MIPS/big-endian and vermagic validation. The package remains **unverified**.
 
 
 ### Latest vendor SDK package verification — runs #54–#58
 
 - Runs #54–#58 successfully compile the RTL8812EU driver and create `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`. Run #58's control metadata confirms `Architecture: mips_24kc` and the exact dependency `kernel (=5.10.176-1-bcd3946ab03a646ea54610bdb622252d)`.
-- Run #58 ([48403029819](https://github.com/wildblue/rtl8812eu/actions/runs/48403029819), commit `3d85878417daebe95aa32edc0d1ca5f7e263c35c`) failed before payload extraction. The first inspection command was `tar -tvf "$ipk"`; it omitted `-z` even though the IPK is a gzip-compressed tar archive. The preceding `tar -xzOf` control extraction succeeded, and the absence of `rtl8812eu-data.tar.gz`, payload-tree and module-candidate files in artifact [16333834333](https://github.com/wildblue/rtl8812eu/actions/runs/48403029819/artifacts/16333834333) confirms the script stopped at that listing command.
-- Corrected the listing to `tar -tzvf "$ipk"` in commit [e79d87dfa17099fbf43477f2a1a2c8011ff1c957](https://github.com/wildblue/rtl8812eu/commit/e79d87dfa17099fbf43477f2a1a2c8011ff1c957). This is a verifier-command correction only; no build or compatibility gate was relaxed.
+- Run #58 ([48403029819](https://github.com/wildblue/wb8812xx/actions/runs/48403029819), commit `3d85878417daebe95aa32edc0d1ca5f7e263c35c`) failed before payload extraction. The first inspection command was `tar -tvf "$ipk"`; it omitted `-z` even though the IPK is a gzip-compressed tar archive. The preceding `tar -xzOf` control extraction succeeded, and the absence of `rtl8812eu-data.tar.gz`, payload-tree and module-candidate files in artifact [16333834333](https://github.com/wildblue/wb8812xx/actions/runs/48403029819/artifacts/16333834333) confirms the script stopped at that listing command.
+- Corrected the listing to `tar -tzvf "$ipk"` in commit [e79d87dfa17099fbf43477f2a1a2c8011ff1c957](https://github.com/wildblue/wb8812xx/commit/e79d87dfa17099fbf43477f2a1a2c8011ff1c957). This is a verifier-command correction only; no build or compatibility gate was relaxed.
 - Next: inspect run #59's outer archive and embedded `data.tar.gz`, locate the packaged `8812eu.ko`, and complete ELF32/MIPS/big-endian plus vermagic checks. Do not call the IPK installable until the artifact itself passes those checks.
 
 
 ### A. Vendor SDK build result and current blocker
 
-- Latest inspected driver build is vendor workflow run #9, [run ID 47616130949](https://github.com/wildblue/rtl8812eu/actions/runs/47616130949), commit `46116925df8c09938c3ab5d14d4163f17d45cc7a`.
+- Latest inspected driver build is vendor workflow run #9, [run ID 47616130949](https://github.com/wildblue/wb8812xx/actions/runs/47616130949), commit `46116925df8c09938c3ab5d14d4163f17d45cc7a`.
 - SDK archive checksum verification and extraction succeeded; Linux kernel 5.10.176 was found; RTL8812EU C source objects compiled.
 - MODPOST failed because cfg80211 exports were absent from the symbol inputs. Examples: `cfg80211_external_auth_request`, `cfg80211_rx_mgmt_khz`, `cfg80211_mgmt_tx_status`, `wiphy_new_nm`, and `wiphy_register`.
 - The kernel `Module.symvers` contains 11,620 lines. The run's staging-directory scan found no mac80211/backports development files. This is a wireless backports/symbol-input integration problem, not a driver C compilation failure.
@@ -126,7 +131,7 @@ This recipe is a source/build reference, not yet integrated into the vendor SDK 
 ### F. Full OpenWrt ABI analysis
 
 - Run #74 diagnostics produced CI `.config.set` hash `9d1155fa43593e4e80624b5d3e9933b3`, compared with required router ABI `bcd3946ab03a646ea54610bdb622252d`.
-- ABI-analysis run #2 ([48239233831](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831)) completed successfully and uploaded forensic artifact [16255706066](https://github.com/wildblue/rtl8812eu/actions/runs/48239233831/artifacts/16255706066).
+- ABI-analysis run #2 ([48239233831](https://github.com/wildblue/wb8812xx/actions/runs/48239233831)) completed successfully and uploaded forensic artifact [16255706066](https://github.com/wildblue/wb8812xx/actions/runs/48239233831/artifacts/16255706066).
 - Corrected report: 134 active-symbol differences between router runtime config and CI `.config.set`; no one-symbol substitution toward runtime values reproduces the required hash. Report attributes 108 differing active values to `.config.target` and 22 to `.config.override`.
 - The runtime `/proc/config.gz` is a post-configuration snapshot, not the original pre-normalization `.config.set`. It cannot by itself reconstruct the package ABI. See [abi-reconstruction.md](abi-reconstruction.md).
 - Separate validator workflow has failed without job records exposed by the Actions API; investigate its workflow-level configuration separately. This does not invalidate the successful ABI analyzer run.
@@ -156,6 +161,6 @@ This recipe is a source/build reference, not yet integrated into the vendor SDK 
 
 1. Read this handoff and [parallel-development.md](parallel-development.md).
 2. Inspect the latest GitHub Actions run and full terminal log before editing build logic.
-3. Vendor SDK run #64 is the first fully verified package artifact. Before router installation, review whether bundling `cfg80211.ko` and `compat.ko` conflicts with existing packages/modules; then prepare a controlled install and rollback procedure.
+3. Do not install vendor SDK run #64's IPK: it bundles `cfg80211.ko` and `compat.ko`, already owned by the router's installed `kmod-cfg80211`. Wait for the replacement driver-only IPK, verify its exact package dependencies and compare the CI-built cfg80211/compat hashes with the router before preparing a controlled install and rollback procedure.
 4. Keep ABI reconstruction independent; do not weaken the required kernel package hash.
 5. Update this handoff and [build-log.md](build-log.md) after each material result.
