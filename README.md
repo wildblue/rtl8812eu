@@ -8,6 +8,8 @@ These branches are source references. Packaging workflows check them out read-on
 
 - [RTL8812AU source](https://github.com/wildblue/wb8812xx/tree/rtl8812au-svpcom) — upstream reference: [svpcom/rtl8812au](https://github.com/svpcom/rtl8812au)
 - [RTL8812EU source](https://github.com/wildblue/wb8812xx/tree/rtl8812eu-svpcom) — upstream reference: [svpcom/rtl8812eu](https://github.com/svpcom/rtl8812eu)
+- [RTL8812EU future development branch](https://github.com/wildblue/wb8812xx/tree/rtl8812eu) — reserved placeholder; no upstream source attached.
+- [RTL8812CU future development branch](https://github.com/wildblue/wb8812xx/tree/rtl8812cu) — reserved placeholder; no upstream source attached.
 
 ## Debian 12 and Ubuntu packages
 
