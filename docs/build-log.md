@@ -1,3 +1,13 @@
+## Vendor SDK run #71 — missing SDK pkginfo directory (2026-12-10)
+
+- Run [#71](https://github.com/wildblue/wb8812xx/actions/runs/48576275244), commit `f8a6b35c493cd4a473b7b3d06fc56c0005b536d3`, completed with failure in **Prepare and compile driver package**. SDK download/checksum, extraction, backports source verification, and backports module compilation all succeeded.
+- The boolean selection `CONFIG_PACKAGE_kmod-cfg80211=y` was accepted; the previous invalid-`m` configuration failure is resolved. The build-only provider package reached its install-stamp rule and attempted to write `staging_dir/target-mips_24kc_musl/pkginfo/kmod-cfg80211.version`, but the stripped SDK had not created the `pkginfo` directory. The exact error was `No such file or directory`. The provider IPK and RTL8812EU IPK were not created.
+- Run #71 reproduced the same backports hashes as #70: `cfg80211.ko` `16c874b04265f8aa658c217a5de3f4dc4570731326a7437b0d3efdc2bb746f17`; `compat.ko` `6fa5fe8c2a9f7e4573063ab50f818d318680abbaab7163ef2a685d3126b09fb0`.
+- Corrective change: create the SDK's standard `staging_dir/target-mips_24kc_musl/pkginfo` directory before compiling the provider package. This creates no fake package metadata; it allows the normal OpenWrt package rules to write the package's version/provides records.
+- The package is still not ready for installation. Next run must complete the provider IPK build, generate `kmod-cfg80211.provides`, compile the driver package, and pass the exact kernel/provider dependency and driver-only payload checks.
+
+---
+
 ## Vendor SDK run #70 — SDK package symbol type mismatch (2026-12-10)
 
 - Run [#70](https://github.com/wildblue/wb8812xx/actions/runs/48575837556), commit `dce3f41270324292228f2786007a372fb3a580b0`, completed with failure in **Prepare and compile driver package**. SDK download/checksum, extraction, kernel-tree checks, OpenWrt backports source verification, and the backports build all succeeded.

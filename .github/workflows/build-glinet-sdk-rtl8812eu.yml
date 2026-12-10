@@ -225,6 +225,7 @@ jobs:
           make defconfig
           grep -q '^CONFIG_PACKAGE_kmod-cfg80211=y$' .config
           grep -q '^CONFIG_PACKAGE_kmod-rtl8812eu=m$' .config
+          mkdir -p "$SDK_ROOT/staging_dir/target-mips_24kc_musl/pkginfo"
           make -j2 package/cfg80211-backport/compile V=s 2>&1 | tee "$RUNNER_TEMP/cfg80211-package-build.log"
           provider_info="$SDK_ROOT/staging_dir/target-mips_24kc_musl/pkginfo/kmod-cfg80211.provides"
           test -s "$provider_info"
