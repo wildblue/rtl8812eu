@@ -21,7 +21,8 @@ PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz
 define KernelPackage/rtl8812eu
   SUBMENU:=Wireless Drivers
   TITLE:=Realtek RTL8812EU/RTL8822EU USB wireless driver
-  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211 (= $(CFG80211_PACKAGE_VERSION))
+  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211
+  EXTRA_DEPENDS:=kernel (=$(LINUX_VERSION)-$(LINUX_RELEASE)-$(LINUX_VERMAGIC)), kmod-cfg80211 (=$(CFG80211_PACKAGE_VERSION))
   FILES:=$(PKG_BUILD_DIR)/8812eu.ko
   AUTOLOAD:=$(call AutoProbe,8812eu)
   MODPARAMS.8812eu:=rtw_regd_src=1 rtw_tx_pwr_by_rate=0 rtw_tx_pwr_lmt_enable=0
