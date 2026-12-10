@@ -362,7 +362,7 @@ jobs:
             "Endianness: big-endian" \
             "OpenWrt revision: $OPENWRT_REVISION" \
             "Kernel package: $EXPECTED_KERNEL_PACKAGE_VERSION" \
-            "Driver source: wildblue/rtl8812eu@$GITHUB_SHA" \
+            "Driver source: wildblue/wb8812xx@$GITHUB_SHA" \
             "Module: 8812eu.ko" > "$GITHUB_WORKSPACE/output/build-info.txt"
 
       - name: Upload verified package
