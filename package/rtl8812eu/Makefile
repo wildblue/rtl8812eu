@@ -7,6 +7,11 @@ PKG_NAME:=rtl8812eu
 PKG_VERSION:=5.15.0.1
 PKG_RELEASE:=1
 
+# Match the version produced by package/cfg80211-backport. KernelPackage adds
+# LINUX_VERSION to this ABI version when it creates kmod-cfg80211.
+CFG80211_BACKPORT_VERSION:=5.15.92-1
+CFG80211_PACKAGE_VERSION:=$(LINUX_VERSION)+$(CFG80211_BACKPORT_VERSION)-1
+
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/wildblue/wb8812xx.git
 PKG_SOURCE_VERSION:=ee861c39382b800947d7fd818b8b8c7dae813f2f
@@ -16,7 +21,7 @@ PKG_SOURCE:=$(PKG_SOURCE_SUBDIR).tar.xz
 define KernelPackage/rtl8812eu
   SUBMENU:=Wireless Drivers
   TITLE:=Realtek RTL8812EU/RTL8822EU USB wireless driver
-  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211
+  DEPENDS:=@TARGET_ath79 +kmod-usb-core +kmod-cfg80211 (= $(CFG80211_PACKAGE_VERSION))
   FILES:=$(PKG_BUILD_DIR)/8812eu.ko
   AUTOLOAD:=$(call AutoProbe,8812eu)
   MODPARAMS.8812eu:=rtw_regd_src=1 rtw_tx_pwr_by_rate=0 rtw_tx_pwr_lmt_enable=0
