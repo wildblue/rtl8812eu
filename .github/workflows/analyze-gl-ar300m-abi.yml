@@ -3,7 +3,7 @@ name: Analyze GL-AR300M kernel ABI artifacts
 on:
   push:
     branches:
-      - ci/gl-ar300m-nand
+      - wb8812xx
     paths:
       - "analysis-trigger/run-74.trigger"
       - ".github/workflows/analyze-gl-ar300m-abi.yml"
@@ -13,7 +13,7 @@ on:
     types:
       - completed
     branches:
-      - ci/gl-ar300m-nand
+      - wb8812xx
   workflow_dispatch:
     inputs:
       run_id:
