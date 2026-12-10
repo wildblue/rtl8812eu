@@ -228,7 +228,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 
 ## Run #29 — include-guard correction under test (2026-12-03 01:46 Europe/Berlin)
 
-- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47006014950).
+- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47006014950).
 - Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
 - The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
 - Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
@@ -241,7 +241,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 - First fatal error: line 532 calls `cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0)`; staged `mac80211/net/cfg80211.h` declares the backports 5.15 function with four arguments (`dev`, `chandef`, `count`, `quiet`). The vendor code chooses the three-argument pre-5.11 branch because the base kernel reports 5.10.176, although the active cfg80211 API is backported from 5.15.
 - No driver link/MODPOST, ABI/ELF/vermagic verification, or package upload. Run #29 artifact list was empty.
 - Minimal correction: commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89` patches exactly one legacy channel-switch call in Build/Prepare to supply `false` for the backports API's quiet argument; exact match count and post-patch grep are enforced.
-- Push-triggered run #30 confirmed: ID `47013072552`, job status was `in_progress` at 2026-12-03 02:36 Europe/Berlin. [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). Await its complete logs and proceed from its first genuine result.
+- Push-triggered run #30 confirmed: ID `47013072552`, job status was `in_progress` at 2026-12-03 02:36 Europe/Berlin. [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47013072552). Await its complete logs and proceed from its first genuine result.
 - Still no successful RTL8812EU module and no inspected IPK.
 
 
@@ -257,7 +257,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 
 ## Run #31 — package built; verifier exposed stale expected kernel ABI (2026-12-03 09:38 Europe/Berlin)
 
-- GitHub confirmed push-triggered run #31 for commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`: run ID `47060341876`, job ID `144093971922`. [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47060341876).
+- GitHub confirmed push-triggered run #31 for commit `1ab4d4fdd4994d00868a6b76272c89abcca55ae0`: run ID `47060341876`, job ID `144093971922`. [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47060341876).
 - Complete job log retrieved and inspected (17,350,224 characters). Steps 1–10 passed. RTL8812EU compiled all objects, linked `8812eu.o`, passed MODPOST, linked `8812eu.ko`, and OpenWrt produced `kmod-rtl8812eu_5.10.176+5.15.0.1-1_mips_24kc.ipk`.
 - First genuine failure: verification step 11 rejected the package control dependency. Actual control metadata says `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; workflow expected `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`. This is a stale expected ABI constant, not a compiler or driver failure. Because the check stopped there, MIPS ELF endianness, vermagic, and artifact upload were not reached. Run #31 has no uploaded artifacts.
 - Minimal correction: update only `EXPECTED_KERNEL_PACKAGE_VERSION` in the workflow to the exact kernel ABI emitted by this pinned OpenWrt build. Preserve the strict exact dependency check; do not weaken it or accept a wildcard.
@@ -275,7 +275,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 
 ## Run #32 — ABI verifier whitespace mismatch (2026-12-03 10:21 Europe/Berlin)
 
-- Run ID: `47068483502`; job ID: `144121529443`; commit: `abb8ca7532e86f9ffd6216d56f1143039c423ae6`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
+- Run ID: `47068483502`; job ID: `144121529443`; commit: `abb8ca7532e86f9ffd6216d56f1143039c423ae6`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47068483502).
 - Complete job log retrieved and inspected (17,349,912 characters). OpenWrt preparation, host tools, MIPS toolchain, kernel compile, RTL8812EU object compilation, external link, MODPOST, `8812eu.ko` link, and IPK creation all passed.
 - First genuine failure: the package ABI verifier used `grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)"`, which incorrectly required a space after the equals sign. Actual OpenWrt control metadata is `Depends: kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158), ...`. The ABI value itself exactly matches the expected value; this is a verifier formatting bug, not an ABI mismatch.
 - Minimal patch plan: keep strict exact-version matching, but accept zero or more whitespace characters after `=` using an anchored token regex. No package Makefile changes are justified. After this check, continue with MIPS big-endian ELF, 5.10.176 vermagic, artifact upload, and actual artifact inspection.
@@ -284,7 +284,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 
 ## Run #33 — whitespace-tolerant ABI verifier under test (2026-12-03 10:22 Europe/Berlin)
 
-- GitHub confirmed push-triggered run #33: ID `47075451090`, job `144145376063`, workflow-fix commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- GitHub confirmed push-triggered run #33: ID `47075451090`, job `144145376063`, workflow-fix commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47075451090).
 - The verifier now uses an extended regular expression accepting optional whitespace after `=` while still matching the complete expected kernel ABI token.
 - At review time, setup, checkout, and dependency installation passed; OpenWrt source preparation was in progress. Target configuration, cache/toolchain/kernel, driver build, verification, and upload were pending. No new log/failure is available yet.
 - Do not infer the verifier fix has passed until run #33 reaches and completes step 11. If it passes, inspect MIPS ELF endianness and vermagic, then download and inspect the uploaded IPK.
@@ -292,7 +292,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 
 ## Run #33 — successful build, verification, download and IPK inspection (2026-12-03 13:46 Europe/Berlin)
 
-- Commit: `2ccceb23071234f85dd10d5db3074e566d1176a2`; run ID `47075451090`; job ID `144145376063`; [GitHub Actions run #33](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- Commit: `2ccceb23071234f85dd10d5db3074e566d1176a2`; run ID `47075451090`; job ID `144145376063`; [GitHub Actions run #33](https://github.com/wildblue/wb8812xx/actions/runs/47075451090).
 - The complete job log was retrieved (17,353,563 characters). All steps completed successfully: source preparation, target configuration, cache restore, host tools, MIPS toolchain, kernel build, RTL8812EU compile, external module link, MODPOST, final module link, ABI/ELF/vermagic verification, and artifact upload.
 - The previous run #32's first genuine failure was a whitespace-sensitive ABI grep. The package's exact ABI value was correct; OpenWrt formats the dependency without a space after `=`. Commit `2ccceb23071234f85dd10d5db3074e566d1176a2` fixed only the verifier expression to accept optional whitespace while retaining exact version matching. No package Makefile change was required.
 - Run #33 control metadata: `Package: kmod-rtl8812eu`; `Version: 5.10.176+5.15.0.1-1`; `Architecture: mips_24kc`; dependency `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`, `kmod-cfg80211`, and `kmod-usb-core`.
@@ -318,7 +318,7 @@ The connected GitHub integration can list Actions runs and retrieve complete log
 
 ## Latest re-check — 2026-12-03 20:42 Europe/Berlin (run #33, attempt 2)
 
-- Latest workflow attempt: run ID `47075451090`, run number 33, attempt 2; job ID `144325635967`; commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [GitHub Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- Latest workflow attempt: run ID `47075451090`, run number 33, attempt 2; job ID `144325635967`; commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [GitHub Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47075451090).
 - GitHub reports the job completed successfully. All substantive steps 1–8 and 10–12 passed; cache save was skipped because a cache was restored. RTL8812EU compile, module link/MODPOST, package creation, ABI/ELF/vermagic verification and artifact upload all passed.
 - Complete job log retrieved: 17,355,370 characters. The first genuine failure in the previous failed run remains run #32's whitespace-sensitive ABI grep; no new failure occurred in this successful attempt.
 - Control metadata: kernel dependency `kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158)`; architecture `mips_24kc`; dependencies `kmod-cfg80211`, `kmod-usb-core`.
