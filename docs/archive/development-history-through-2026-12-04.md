@@ -278,7 +278,7 @@ The recurring ChatGPT follow-up has been configured for daily review at an appro
 
 ## Run #29 — include-guard correction under test (2026-12-03 01:46 Europe/Berlin)
 
-- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47006014950).
+- GitHub confirmed push-triggered run #29: ID `47006014950`, commit `aad6a99d8b0a434e4cd0c616dfa37a40809a77ee`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47006014950).
 - Job `build`, ID `143911223731`, is `in_progress`. At inspection, steps 1–2 passed; step 3 (dependency installation) was in progress; source preparation, cached toolchain/kernel work, driver compilation, verification, and artifact upload had not yet run.
 - The include-guard correction is therefore confirmed to have triggered Actions, but it has not yet been validated by compilation. No successful build or IPK is claimed.
 - Next: inspect run #29's complete log after completion; verify whether the duplicate enum error is resolved, then continue from the first actual compiler/MODPOST/ABI/artifact result.
@@ -292,7 +292,7 @@ The recurring ChatGPT follow-up has been configured for daily review at an appro
 - Retrieved and inspected the complete 17.3 MB job log. Steps 1–9 passed, including OpenWrt source preparation, MIPS 24kc toolchain, Linux 5.10.176 kernel, and the backports symvers preflight/import. The include-guard fix worked: the prior duplicate `rfkill_hard_block_reasons` declaration did not recur.
 - The driver compiled many objects, reaching `os_dep/linux/ioctl_cfg80211.c`. First fatal error: `cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0)` has too few arguments for the staged OpenWrt cfg80211 5.15 backports declaration, which takes a fourth `bool quiet` argument. The external module sees the 5.15 header while the vendor driver's version conditional selects its 5.10 three-argument branch.
 - Corrective Makefile commit: `dd0820f1e457c59e5348d20426a0cbd8a5339e89`. Build/Prepare now makes an exact, occurrence-count-checked replacement of that one legacy call with the 5.11+ API form and `quiet=false`, and verifies the replacement. No unrelated source changes.
-- GitHub confirmed push-triggered run #30: ID `47013072552`, commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47013072552). At review time it was `in_progress`; its build result is not yet known.
+- GitHub confirmed push-triggered run #30: ID `47013072552`, commit `dd0820f1e457c59e5348d20426a0cbd8a5339e89`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47013072552). At review time it was `in_progress`; its build result is not yet known.
 - Run #29 artifacts: none. Driver compilation did not complete; MODPOST, kernel ABI, MIPS big-endian ELF, vermagic, package dependency verification, and IPK inspection remain pending.
 - No successful build or verified IPK is claimed.
 
@@ -318,7 +318,7 @@ A one-time review is scheduled for 2026-12-03 10:21:58 Europe/Berlin (automation
 
 ## Run #32 — ABI verifier whitespace mismatch (2026-12-03 10:21 Europe/Berlin)
 
-- Run ID: `47068483502`; job ID: `144121529443`; commit: `abb8ca7532e86f9ffd6216d56f1143039c423ae6`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47068483502).
+- Run ID: `47068483502`; job ID: `144121529443`; commit: `abb8ca7532e86f9ffd6216d56f1143039c423ae6`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47068483502).
 - Complete job log retrieved and inspected (17,349,912 characters). OpenWrt preparation, host tools, MIPS toolchain, kernel compile, RTL8812EU object compilation, external link, MODPOST, `8812eu.ko` link, and IPK creation all passed.
 - First genuine failure: the package ABI verifier used `grep -Fq "kernel (= $EXPECTED_KERNEL_PACKAGE_VERSION)"`, which incorrectly required a space after the equals sign. Actual OpenWrt control metadata is `Depends: kernel (=5.10.176-1-dfa12458efebcf50327079c65701d158), ...`. The ABI value itself exactly matches the expected value; this is a verifier formatting bug, not an ABI mismatch.
 - Minimal patch plan: keep strict exact-version matching, but accept zero or more whitespace characters after `=` using an anchored token regex. No package Makefile changes are justified. After this check, continue with MIPS big-endian ELF, 5.10.176 vermagic, artifact upload, and actual artifact inspection.
@@ -327,7 +327,7 @@ A one-time review is scheduled for 2026-12-03 10:21:58 Europe/Berlin (automation
 
 ## Run #33 — whitespace-tolerant ABI verifier under test (2026-12-03 10:22 Europe/Berlin)
 
-- GitHub confirmed push-triggered run #33: ID `47075451090`, job `144145376063`, workflow-fix commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [Actions run](https://github.com/wildblue/rtl8812eu/actions/runs/47075451090).
+- GitHub confirmed push-triggered run #33: ID `47075451090`, job `144145376063`, workflow-fix commit `2ccceb23071234f85dd10d5db3074e566d1176a2`; [Actions run](https://github.com/wildblue/wb8812xx/actions/runs/47075451090).
 - The verifier now uses an extended regular expression accepting optional whitespace after `=` while still matching the complete expected kernel ABI token.
 - At review time, setup, checkout, and dependency installation passed; OpenWrt source preparation was in progress. Target configuration, cache/toolchain/kernel, driver build, verification, and upload were pending. No new log/failure is available yet.
 - Do not infer the verifier fix has passed until run #33 reaches and completes step 11. If it passes, inspect MIPS ELF endianness and vermagic, then download and inspect the uploaded IPK.
