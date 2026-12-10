@@ -14,7 +14,7 @@ on:
 
 permissions:
   actions: read
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 180
     env:
       EXPECTED_KERNEL_PACKAGE_VERSION: "5.10.176-1-bcd3946ab03a646ea54610bdb622252d"
+      EXPECTED_CFG80211_PACKAGE_VERSION: "5.10.176+5.15.92-1-1"
       OPENWRT_REVISION: "38ccc4768719c4a5f67e04383a299e17b6b825cb"
       GL_INFRA_BUILDER_REVISION: "54419b12e8cc08116ab8c3138e93de00ccd2afe9"
     steps:
@@ -329,32 +330,49 @@ jobs:
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           make -j2 package/rtl8812eu/compile V=s
 
-      - name: Verify kernel ABI, module architecture and vermagic
+      - name: Verify IPK metadata, payload, kernel ABI and module
         shell: bash
         run: |
           set -euxo pipefail
           cd gl-infra-builder/openwrt-22.03/openwrt-22.03.4
           IPK="$(find bin -type f -name 'kmod-rtl8812eu_*.ipk' -print -quit)"
           test -n "$IPK"
-          # OpenWrt 22.03 ipkg-build emits a gzip-compressed tar containing
-          # debian-binary, data.tar.gz and control.tar.gz (not a Debian ar archive).
+          [[ "$(basename "$IPK")" == *"_mips_24kc.ipk" ]]
           test "$(tar -xzOf "$IPK" ./debian-binary)" = "2.0"
           tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/control"
-          if ! grep -Eq "kernel \\(=[[:space:]]*$EXPECTED_KERNEL_PACKAGE_VERSION\\)" "$RUNNER_TEMP/control"; then
-            echo "::error::Kernel ABI mismatch. Expected $EXPECTED_KERNEL_PACKAGE_VERSION"
-            cat "$RUNNER_TEMP/control"
+          grep -Fxq "Package: kmod-rtl8812eu" "$RUNNER_TEMP/control"
+          grep -Fxq "Architecture: mips_24kc" "$RUNNER_TEMP/control"
+          grep -Fq "kernel (=$EXPECTED_KERNEL_PACKAGE_VERSION)" "$RUNNER_TEMP/control"
+          grep -Fq "kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"
+          grep -Fq "kmod-usb-core" "$RUNNER_TEMP/control"
+
+          data_member="$(tar -tzf "$IPK" | grep -E '(^|/)data[.]tar[.]gz$' | head -n1)"
+          test -n "$data_member"
+          tar -xOf "$IPK" "$data_member" > "$RUNNER_TEMP/ipk-data.tar.gz"
+          mkdir -p "$RUNNER_TEMP/ipk-root"
+          tar -xzf "$RUNNER_TEMP/ipk-data.tar.gz" -C "$RUNNER_TEMP/ipk-root"
+          MODULE="$(find "$RUNNER_TEMP/ipk-root" -type f -name '8812eu.ko' -print -quit)"
+          test -n "$MODULE"
+          module_count="$(find "$RUNNER_TEMP/ipk-root" -type f -name '*.ko' | wc -l)"
+          test "$module_count" -eq 1
+          if find "$RUNNER_TEMP/ipk-root" -type f \( -name cfg80211.ko -o -name compat.ko \) -print -quit | grep -q .; then
+            echo "::error::Driver IPK contains cfg80211/compat modules owned by kmod-cfg80211."
             exit 1
           fi
-          MODULE="$(find build_dir -type f -name '8812eu.ko' -print -quit)"
-          test -n "$MODULE"
+          module_depends="$(modinfo -F depends "$MODULE")"
+          printf '%s\n' "$module_depends" | tr ',' '\n' | grep -Fxq cfg80211
+          printf '%s\n' "$module_depends" | tr ',' '\n' | grep -Fxq usbcore
+
           readelf -h "$MODULE" | tee "$RUNNER_TEMP/module-elf.txt"
           grep -Eq 'Machine:.*MIPS' "$RUNNER_TEMP/module-elf.txt"
           grep -qi 'big endian' "$RUNNER_TEMP/module-elf.txt"
           modinfo -F vermagic "$MODULE" | tee "$RUNNER_TEMP/vermagic.txt"
           grep -q '^5\.10\.176 ' "$RUNNER_TEMP/vermagic.txt"
+
           mkdir -p "$GITHUB_WORKSPACE/output"
           cp "$IPK" "$GITHUB_WORKSPACE/output/"
           cp "$MODULE" "$GITHUB_WORKSPACE/output/8812eu.ko"
+          cp "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/vermagic.txt" "$GITHUB_WORKSPACE/output/"
           printf '%s\n' \
             "Device: GL.iNet GL-AR300M NAND" \
             "Target: ath79/nand" \
@@ -362,8 +380,10 @@ jobs:
             "Endianness: big-endian" \
             "OpenWrt revision: $OPENWRT_REVISION" \
             "Kernel package: $EXPECTED_KERNEL_PACKAGE_VERSION" \
-            "Driver source: wildblue/rtl8812eu@$GITHUB_SHA" \
+            "cfg80211 package: $EXPECTED_CFG80211_PACKAGE_VERSION" \
+            "Driver source: wildblue/wb8812xx@$GITHUB_SHA" \
             "Module: 8812eu.ko" > "$GITHUB_WORKSPACE/output/build-info.txt"
+          (cd "$GITHUB_WORKSPACE/output" && sha256sum ./*.ipk > SHA256SUMS)
 
       - name: Upload verified package
         uses: actions/upload-artifact@v4
@@ -372,6 +392,35 @@ jobs:
           path: output/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Check out distribution branch
+        if: success()
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: distribution
+          fetch-depth: 0
+
+      - name: Publish verified IPK to main distribution folder
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="$GITHUB_WORKSPACE/distribution/releases/RTL8812xx/mips_24kc"
+          mkdir -p "$dest"
+          cp "$GITHUB_WORKSPACE/output/"*.ipk "$GITHUB_WORKSPACE/output/"*.txt "$GITHUB_WORKSPACE/output/SHA256SUMS" "$dest/"
+          cd "$GITHUB_WORKSPACE/distribution"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/RTL8812xx/mips_24kc
+          if git diff --cached --quiet; then
+            echo "The verified MIPS package is already published."
+          else
+            git commit -m "release: publish verified RTL8812EU mips_24kc IPK"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
 
       # Always report the terminal outcome to issue #1. This is in the build
       # workflow itself so it works on the development branch without merging
