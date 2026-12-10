@@ -232,6 +232,17 @@ jobs:
           grep -Fxq 'cfg80211.ko' "$provider_info"
           grep -Fxq 'compat.ko' "$provider_info"
           cp "$provider_info" "$RUNNER_TEMP/kmod-cfg80211.provides"
+          provider_ipk="$(find bin -type f -name 'kmod-cfg80211_*.ipk' -print -quit)"
+          test -n "$provider_ipk"
+          tar -xzOf "$provider_ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/cfg80211-provider-control"
+          provider_version="$(sed -n 's/^Version: //p' "$RUNNER_TEMP/cfg80211-provider-control" | head -n1)"
+          test -n "$provider_version"
+          if [ "$provider_version" != "$CFG80211_PACKAGE_VERSION" ]; then
+            echo "Built cfg80211 provider version $provider_version does not match the required target version $CFG80211_PACKAGE_VERSION" >&2
+            exit 1
+          fi
+          echo "CFG80211_PACKAGE_VERSION=$provider_version" >> "$GITHUB_ENV"
+          echo "Verified build-only cfg80211 provider version: $provider_version"
           make -j2 package/rtl8812eu/compile V=s 2>&1 | tee "$RUNNER_TEMP/driver-build.log"
 
       - name: Verify and stage package
@@ -250,18 +261,18 @@ jobs:
             grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
             exit 1
           fi
-          if ! grep -Fq "kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
-            echo "Wireless provider dependency mismatch. Expected kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" >&2
+          if ! grep -Fq "kmod-cfg80211 (=$CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"; then
+            echo "Wireless provider dependency mismatch. Expected kmod-cfg80211 (=$CFG80211_PACKAGE_VERSION)" >&2
             grep -E '^Depends:' "$RUNNER_TEMP/control" >&2 || true
             exit 1
           fi
           grep -F "kernel (=$EXPECTED_KERNEL)" "$RUNNER_TEMP/control"
-          grep -F "kmod-cfg80211 (=$EXPECTED_CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"
+          grep -F "kmod-cfg80211 (=$CFG80211_PACKAGE_VERSION)" "$RUNNER_TEMP/control"
 
           provider_ipk="$(find bin -type f -name "kmod-cfg80211_${EXPECTED_CFG80211_PACKAGE_VERSION}_mips_24kc.ipk" -print -quit)"
           test -n "$provider_ipk"
           tar -xzOf "$provider_ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/cfg80211-provider-control"
-          grep -Fq "Version: $EXPECTED_CFG80211_PACKAGE_VERSION" "$RUNNER_TEMP/cfg80211-provider-control"
+          grep -Fq "Version: $CFG80211_PACKAGE_VERSION" "$RUNNER_TEMP/cfg80211-provider-control"
           provider_info="$SDK_ROOT/staging_dir/target-mips_24kc_musl/pkginfo/kmod-cfg80211.provides"
           cp "$provider_info" "$RUNNER_TEMP/kmod-cfg80211.provides"
           # Resolve the package path before staging it outside the checkout.
@@ -349,7 +360,7 @@ jobs:
           modinfo -F vermagic "$module" | tee "$RUNNER_TEMP/module-vermagic.txt"
           grep -q '^5\.10\.176 ' "$RUNNER_TEMP/module-vermagic.txt"
           cp -v -- "$module" "$RUNNER_TEMP/control" "$RUNNER_TEMP/module-elf.txt" "$RUNNER_TEMP/module-vermagic.txt" "$package_stage/"
-          printf 'SDK SHA-256: %s\nKernel package: %s\ncfg80211 package: %s\nBackports release: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" "$EXPECTED_CFG80211_PACKAGE_VERSION" "$BACKPORTS_VERSION" > "$package_stage/build-info.txt"
+          printf 'SDK SHA-256: %s\nKernel package: %s\ncfg80211 package: %s\nBackports release: %s\n' "$SDK_SHA256" "$EXPECTED_KERNEL" "$CFG80211_PACKAGE_VERSION" "$BACKPORTS_VERSION" > "$package_stage/build-info.txt"
           cp "$RUNNER_TEMP/cfg80211-provider-control" "$RUNNER_TEMP/kmod-cfg80211.provides" "$package_stage/"
 
       - name: Upload diagnostics and package
