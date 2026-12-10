@@ -157,6 +157,9 @@ jobs:
           test -n "$headers"
           kernel_version="${headers#linux-headers-}"
           test -s "/lib/modules/$kernel_version/build/Makefile"
+          deb="$(find dist -maxdepth 1 -type f -name '*.deb' -print -quit)"
+          test -n "$deb"
+          sudo dpkg -i "$deb"
           sudo dkms add -m "$DKMS_NAME" -v "$DKMS_VERSION" || true
           sudo dkms build -m "$DKMS_NAME" -v "$DKMS_VERSION" -k "$kernel_version"
           sudo dkms install -m "$DKMS_NAME" -v "$DKMS_VERSION" -k "$kernel_version"
