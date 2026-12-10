@@ -112,7 +112,7 @@ At OpenIPC firmware commit `461779fdb537c2e29b4046f4a540b0639d38f8f0`, these rea
 
 The defconfig files and their blob SHAs are recorded in [upstream-baseline.md](upstream-baseline.md). These are Buildroot configuration facts; the exact compiler version, C++20 library availability, USB controller and RAM budget still need to be checked from the downloaded toolchain and a real board.
 
-For a **software-only first cross-build**, `hi3516cv100_lite_defconfig` is the most demanding legacy candidate because it uses the ARM/musl toolchain with 3.0 kernel headers. For on-hardware validation, use the exact camera board available to the project rather than assuming a CV100 board is on hand.
+The first cross-build target is now **Fullhan FH8852V200**: the project has this camera family available, and its real OpenIPC profile is ARMv6/musl with Linux 4.9.129 and DWC2 host support. **SigmaStar SSC338Q / Infinity6E** is the second target, using a distinct Cortex-A7/glibc hard-float toolchain and Linux 4.9.84. See [the audited OpenIPC target profiles](openipc-targets.md). The HiSilicon `hi3516cv100_lite_defconfig` remains a later software-only stress target for Linux 3.0 headers; it is not the first hardware target.
 
 For every board we add, record:
 - SoC, CPU architecture and endianness.
