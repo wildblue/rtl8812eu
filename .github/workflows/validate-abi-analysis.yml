@@ -3,7 +3,7 @@ name: Validate ABI reconstruction tooling
 on:
   push:
     branches:
-      - ci/gl-ar300m-nand
+      - wb8812xx
     paths:
       - "scripts/analyze-kernel-abi.py"
       - ".github/workflows/analyze-gl-ar300m-abi.yml"
