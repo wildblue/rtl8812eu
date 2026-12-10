@@ -80,6 +80,11 @@ jobs:
           source_prefix="${DRIVER_ID}-${version}-${short_sha}/"
           mkdir -p dist package-root/DEBIAN "package-root/usr/src/${dkms_name}-${version}"
           git -C source archive --format=tar HEAD | tar -xf - -C "package-root/usr/src/${dkms_name}-${version}"
+          if [[ "$DRIVER_ID" == "rtl8812eu" ]]; then
+            patch --batch --forward -d "package-root/usr/src/${dkms_name}-${version}" -p1 < packaging/patches/rtl8812eu-kernel-usbdrvwrap.patch
+            grep -q 'RTW_USB_DRVWRAP' "package-root/usr/src/${dkms_name}-${version}/os_dep/linux/usb_intf.c"
+            grep -q 'struct usbdrv_wrap drvwrap;' "package-root/usr/src/${dkms_name}-${version}/Makefile"
+          fi
           git -C source archive --format=tar.gz --prefix="$source_prefix" HEAD > "dist/$source_archive"
 
           cat > package-root/DEBIAN/control <<EOF
