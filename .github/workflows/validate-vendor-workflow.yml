@@ -3,7 +3,7 @@ name: Validate vendor SDK workflow syntax
 on:
   push:
     branches:
-      - work/vendor-sdk
+      - wb8812xx
     paths:
       - ".github/workflows/build-glinet-sdk-rtl8812eu.yml"
       - ".github/workflows/validate-vendor-workflow.yml"
