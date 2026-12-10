@@ -237,8 +237,8 @@ jobs:
           tar -xzOf "$provider_ipk" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/cfg80211-provider-control"
           provider_version="$(sed -n 's/^Version: //p' "$RUNNER_TEMP/cfg80211-provider-control" | head -n1)"
           test -n "$provider_version"
-          if [ "$provider_version" != "$CFG80211_PACKAGE_VERSION" ]; then
-            echo "Built cfg80211 provider version $provider_version does not match the required target version $CFG80211_PACKAGE_VERSION" >&2
+          if [ "$provider_version" != "$EXPECTED_CFG80211_PACKAGE_VERSION" ]; then
+            echo "Built cfg80211 provider version $provider_version does not match the required target version $EXPECTED_CFG80211_PACKAGE_VERSION" >&2
             exit 1
           fi
           echo "CFG80211_PACKAGE_VERSION=$provider_version" >> "$GITHUB_ENV"
