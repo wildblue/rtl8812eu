@@ -1,0 +1,97 @@
+name: Publish verified GL-AR300M package release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful build run ID from wb8812xx (must contain the verified package artifact)
+        required: true
+        type: string
+      tag_name:
+        description: Release tag to create (for example v0.1.0)
+        required: true
+        type: string
+      release_title:
+        description: Optional release title
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-release-${{ inputs.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Validate release inputs and source build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")"
+          echo "$run_json" | jq -e '
+            .head_branch == "wb8812xx" and
+            .conclusion == "success" and
+            .name == "Build GL-AR300M NAND RTL8812EU package"
+          ' >/dev/null
+          echo "Validated successful wb8812xx build run $BUILD_RUN_ID"
+          echo "Build commit: $(echo "$run_json" | jq -r '.head_sha')"
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG_NAME already exists."
+            exit 1
+          fi
+
+      - name: Download verified build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh run download "$BUILD_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name rtl8812eu-gl-ar300m-nand \
+            --dir release-assets
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.ipk' -print -quit)"
+          test -s release-assets/8812eu.ko
+          test -s release-assets/build-info.txt
+          echo "Release assets:"
+          ls -lh release-assets
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          TAG_NAME: ${{ inputs.tag_name }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          title="$RELEASE_TITLE"
+          if [[ -z "$title" ]]; then title="$TAG_NAME"; fi
+          build_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" --jq '.head_sha')"
+          notes=$(printf '%s\n' \
+            "Verified GL.iNet GL-AR300M NAND RTL8812EU package." \
+            "" \
+            "- Development branch: `wb8812xx`" \
+            "- Verified build run: $BUILD_RUN_ID" \
+            "- Build commit: $build_sha" \
+            "- Kernel ABI: `5.10.176-1-bcd3946ab03a646ea54610bdb622252d`" \
+            "- Target: `ath79/nand` (`mips_24kc`, big-endian)" \
+            "" \
+            "This release publishes the artifact from the successful development-branch build; the release workflow does not rebuild or bypass verification.")
+          gh release create "$TAG_NAME" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target main \
+            --title "$title" \
+            --notes "$notes"
