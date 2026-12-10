@@ -1,16 +1,17 @@
 # Documentation index
 
-This page is the navigation map for the RTL8812EU / GL-AR300M NAND project. It is intentionally short so a new AI or developer session can orient itself without loading the full project history.
+This page is the navigation map for the **wb8812xx unified wireless video radio platform**. It is intentionally short so a new AI or developer session can orient itself without loading the full project history.
 
 ## Start a new session
 
 Read these in order:
 
-1. **[Development handoff](development.md)** — authoritative hardware facts, current build state, immediate next action, safety boundaries, and acceptance criteria.
-2. **This index** — documentation map and context-loading rules.
-3. **[Current build log](build-log.md)** — concise recent run ledger.
+1. **[Platform architecture and roadmap](platform-architecture.md)** — current project mission, implementation strategy, candidate backends, platform matrix, integration plan and acceptance gates.
+2. **[This index](INDEX.md)** — documentation map and context-loading rules.
+3. **[GL-AR300M development handoff](development.md)** — detailed operational facts for the existing RTL8812EU / OpenWrt 5.10.176 workstream.
+4. **[Current build log](build-log.md)** — run ledger when continuing that build workstream.
 
-Then inspect only the source file, workflow step, or helper script needed for the next task.
+The platform architecture document defines the overall project direction. The GL-AR300M handoff remains the detailed record for that specific legacy workstream; do not treat it as the full project roadmap.
 
 ### Preserve context-window capacity
 
@@ -23,34 +24,42 @@ Then inspect only the source file, workflow step, or helper script needed for th
 
 ## Active documentation
 
+- [Platform architecture and roadmap](platform-architecture.md) — authoritative project mission, userspace/kernel backend strategy, OpenIPC targets, WFB-NG integration and milestones.
 - [Parallel development operating model](parallel-development.md) — active workstreams, isolated branches, scheduling, and integration gates.
 
 | File | Purpose | When to read |
 |---|---|---|
-| [development.md](development.md) | Single current operational handoff and source of truth | Every new development session |
+| [platform-architecture.md](platform-architecture.md) | Overall project architecture and roadmap | Every new project session |
+| [development.md](development.md) | Operational handoff for the existing GL-AR300M RTL8812EU workstream | When continuing that build/package work |
 | [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) | GL.iNet 4.3.6 SDK archive, kernel tree, Termux host limits and config-generation findings | When working on the vendor SDK path |
 | [abi-reconstruction.md](abi-reconstruction.md) | Kernel package ABI provenance and forensic analysis | When investigating kernel config hashes |
-| [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing CI |
-| [INDEX.md](INDEX.md) | Documentation navigation and reading policy | When locating project documentation |
+| [build-log.md](build-log.md) | Compact run ledger and immediate build evidence | Before/after reviewing legacy CI |
+| [parallel-development.md](parallel-development.md) | Branch/workstream ownership and integration rules | When splitting or integrating work |
 | [tools/README.md](tools/README.md) | Termux/Linux ABI and configuration discovery utilities | Installing and using helper scripts |
 | [tools/owrt-abi](tools/owrt-abi) | ABI calculator | Checking candidate `.config.set` files |
 | [tools/owrt-config-find](tools/owrt-config-find) | Recursive configuration candidate finder | Searching SDK/build trees |
 | [external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf](external/OpenWrt_22.03.4_GL-AR300M_rtl8812eu_Build_Guide.pdf) | Owner-supplied upstream OpenWrt build guide; ABI caveat documented in handoff | General build reference only |
 | [../README.md](../README.md) | Repository front page and scope | First-time repository orientation |
 | [hardware/gl-ar300m-uboot-environment.md](hardware/gl-ar300m-uboot-environment.md) | Owner-supplied U-Boot environment snapshot, boot/network settings, and recovery-command safety notes | Hardware/bootloader reference only; never treat captured flash commands as instructions |
-| [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | Actual GitHub Actions build pipeline and completion notifier | When diagnosing CI or status notifications |
+| [../.github/workflows/build-gl-ar300m-nand.yml](../.github/workflows/build-gl-ar300m-nand.yml) | Actual GitHub Actions build pipeline and completion notifier | When diagnosing legacy CI |
 | [../configs/README.md](../configs/README.md) | Provenance, classification, and integration status of the captured kernel configuration | When working on kernel config/ABI integration |
 | [../configs/gl-ar300m-nand-kernel.config](../configs/gl-ar300m-nand-kernel.config) | Complete captured Linux 5.10.176 kernel `.config` for the GL-AR300M NAND | Kernel config reference and comparison |
 | [../package/rtl8812eu/Makefile](../package/rtl8812eu/Makefile) | OpenWrt package recipe | When diagnosing driver build/package behavior |
 | [../scripts/import-firmware-package-selections.py](../scripts/import-firmware-package-selections.py) | Firmware opkg inventory importer | When changing firmware package selection reconstruction |
 
-## Tools and external references
+## External upstream candidates
 
-Helper scripts are documented in [tools/README.md](tools/README.md). The external build guide is stored unchanged under [external/](external/).
+These repositories are audited as sources; do not copy or modify them until the platform roadmap's provenance and integration gates are satisfied.
+
+- [OpenIPC Devourer](https://github.com/OpenIPC/devourer) — userspace Realtek/MediaTek radio library.
+- [rtw88](https://github.com/lwfinger/rtw88) — Realtek Wi-Fi 5 mac80211 backport.
+- [rtw89](https://github.com/morrownr/rtw89) — Realtek Wi-Fi 6/7 mac80211 backport.
+- [WFB-NG](https://github.com/svpcom/wfb-ng) — low-latency raw-Wi-Fi video/telemetry transport.
+- [OpenIPC firmware](https://github.com/OpenIPC/firmware) — camera firmware and Buildroot platform integration.
 
 ## Archive
 
-Archived files are retained unchanged as historical evidence. They are not current instructions and may contain superseded status, stale schedules, or obsolete next steps. Always prefer the active handoff and latest run data.
+Archived files are retained unchanged as historical evidence. They are not current instructions and may contain superseded status, stale schedules, or obsolete next steps. Always prefer the active platform architecture and the latest workstream-specific run data.
 
 | Archived file | Original purpose | Retrieval reason |
 |---|---|---|
@@ -62,8 +71,9 @@ Archived files are retained unchanged as historical evidence. They are not curre
 
 ## File ownership rules
 
-- **README.md:** short public repository overview and entry links; no running task diary.
-- **development.md:** current facts, status, next action, constraints, and acceptance criteria; no chronological history.
+- **README.md:** short public project overview and entry links; no running task diary.
+- **platform-architecture.md:** overall project direction, backend decisions and milestones.
+- **development.md:** operational facts and current state for the GL-AR300M RTL8812EU workstream.
 - **build-log.md:** concise run ledger; no duplicated full development narrative.
 - **INDEX.md:** navigation and context-loading rules only.
 - **archive/**: immutable historical copies; do not edit to represent current state.
