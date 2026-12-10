@@ -39,7 +39,7 @@ Risks and questions:
 - A userspace process must own/detach/claim the USB interface. This can conflict with existing kernel drivers or other userspace services.
 - The API is not automatically a Linux monitor-mode network interface. WFB-NG integration likely needs a native radio backend or a carefully designed adapter/daemon; do not assume a `wlan0` interface appears.
 - Per-chip support varies from measured to compile-only/unbenchmarked. Preserve those distinctions.
-- Firmware and license/provenance of each vendored hardware table/blob must be audited before redistribution.
+- The current repository uses multiple vendor-source git submodules under `reference/`; each submodule commit, license and firmware/table provenance must be audited separately before redistribution.
 
 Initial decision: audit Devourer first; do not copy, fork, or modify its implementation until its current architecture, license/provenance, target build requirements and WFB-NG integration path are documented.
 
@@ -112,13 +112,20 @@ For every board we add, record:
 
 WFB-NG's current hardware documentation officially identifies RTL8812AU and RTL8812EU as supported Realtek adapters and says other Realtek variants such as 8812BU and 8812CU are not officially supported by its author. Its model is raw Wi-Fi in monitor mode, with packet injection for TX.
 
-We must not assume Devourer's userspace API can be substituted transparently for the kernel monitor interface WFB-NG currently uses. The integration audit must determine the cleanest boundary:
+**The first source inspection has now established the actual integration seam:**
+- WFB-NG RX currently opens the selected interface through libpcap (`pcap_create`, `pcap_activate`) and parses the received radiotap header.
+- WFB-NG TX currently opens Linux `PF_PACKET/SOCK_RAW` sockets and sends a radiotap header followed by the 802.11 MPDU.
+- Devourer's `IRadio::StartRxLoop` delivers a parsed `Packet`: `Packet::Data` is the raw 802.11 MPDU and `Packet::RxAtrib` carries rate, bandwidth, signal, FCS and related metadata.
+- Devourer's `IRadio::send_packet` accepts a radiotap header plus 802.11 MPDU, so the TX data contract is conceptually close to WFB-NG's existing packet format.
 
-1. Native WFB-NG radio backend using a stable project radio API.
-2. A small userspace bridge/daemon, only if latency, copy overhead and scheduling are acceptable.
-3. A kernel/mac80211 backend where WFB-NG's existing interface is the better fit.
+This makes a **native WFB-NG radio backend** a credible first integration experiment. It is not a drop-in link operation: WFB-NG's RX path would need to consume Devourer's callback and synthesize the radiotap metadata WFB expects, while its TX path would call `IRadio::send_packet` instead of writing to `PF_PACKET`. The conversion must preserve rate/bandwidth, channel, signal, FCS/corrupt-frame semantics and timing as applicable. We must inspect the exact fields WFB consumes before designing that adapter.
 
-The preferred design is a documented radio interface that separates the video transport from chipset details. The first prototype should measure end-to-end latency and CPU cost rather than adding an abstraction layer without evidence.
+The integration audit must compare:
+1. Native WFB-NG radio backend using a small stable radio API (preferred hypothesis).
+2. A userspace bridge/daemon, only if latency, copy overhead and scheduling are acceptable.
+3. A kernel/mac80211 backend where WFB-NG's existing pcap/PF_PACKET path is the better fit.
+
+Do not modify upstream WFB-NG yet. Prototype the radio boundary in a separate integration branch or local patch series and measure end-to-end latency, CPU, packet loss and operational complexity.
 
 ## Capability and validation model
 
@@ -227,5 +234,9 @@ Do not relocate the current RTL8812EU source/package tree until a buildable repl
 - rtw89 backport: https://github.com/morrownr/rtw89
 - WFB-NG: https://github.com/svpcom/wfb-ng
 - WFB-NG Wi-Fi hardware notes: https://github.com/svpcom/wfb-ng/wiki/WiFi-hardware
+- WFB-NG RX implementation: https://github.com/svpcom/wfb-ng/blob/master/src/rx.cpp
+- WFB-NG TX implementation: https://github.com/svpcom/wfb-ng/blob/master/src/tx.cpp
+- Devourer radio interface: https://github.com/OpenIPC/devourer/blob/master/src/IRadio.h
+- Devourer RX packet contract: https://github.com/OpenIPC/devourer/blob/master/src/RxPacket.h
 - OpenIPC source layout: https://github.com/OpenIPC/wiki/blob/master/en/source-code.md
 - OpenIPC legacy-camera/new-kernel update (2026-11-06): https://openipc.org/news/linux-7-0-on-abandoned-camera-chips
