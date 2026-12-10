@@ -7,10 +7,11 @@ This page is the navigation map for the **wb8812xx unified wireless video radio 
 Read these in order:
 
 1. **[Platform architecture and roadmap](platform-architecture.md)** — current project mission, implementation strategy, candidate backends, kernel/SoC strategy, WFB-NG integration, validation gates and milestones.
-2. **[Upstream source baseline](upstream-baseline.md)** — exact upstream commits and initial audit observations.
-3. **[This index](INDEX.md)** — documentation map and context-loading rules.
-4. **[GL-AR300M development handoff](development.md)** — detailed operational facts for the existing RTL8812EU / OpenWrt 5.10.176 workstream.
-5. **[Current build log](build-log.md)** — run ledger when continuing that build workstream.
+2. **[OpenIPC legacy target profiles](openipc-targets.md)** — audited FH8852V200 and SSC338Q Buildroot, CPU, ABI, kernel and USB configurations.
+3. **[Upstream source baseline](upstream-baseline.md)** — exact upstream commits and initial audit observations.
+4. **[This index](INDEX.md) — documentation map and context-loading rules.
+5. **[GL-AR300M development handoff](development.md) — detailed operational facts for the existing RTL8812EU / OpenWrt 5.10.176 workstream.
+6. **[Current build log](build-log.md) — run ledger when continuing that build workstream.
 
 The platform architecture document defines the overall project direction. The GL-AR300M handoff remains the detailed record for that specific legacy workstream; do not treat it as the full project roadmap.
 
@@ -26,12 +27,14 @@ The platform architecture document defines the overall project direction. The GL
 ## Active documentation
 
 - [Platform architecture and roadmap](platform-architecture.md) — authoritative project mission, userspace/kernel backend strategy, OpenIPC targets, WFB-NG integration and milestones.
+- [OpenIPC legacy target profiles](openipc-targets.md) — actual Fullhan FH8852V200 and SigmaStar SSC338Q target configurations.
 - [Upstream source baseline](upstream-baseline.md) — exact source pins, licenses, and initial upstream audit findings.
 - [Parallel development operating model](parallel-development.md) — active workstreams, isolated branches, scheduling, and integration gates.
 
 | File | Purpose | When to read |
 |---|---|---|
 | [platform-architecture.md](platform-architecture.md) | Overall project architecture and roadmap | Every new project session |
+| [openipc-targets.md](openipc-targets.md) | Audited legacy camera Buildroot profiles and compatibility gates | Before selecting a cross-build target |
 | [upstream-baseline.md](upstream-baseline.md) | Pinned upstream commits and source audit notes | Before source imports, updates or integration work |
 | [development.md](development.md) | Operational handoff for the existing GL-AR300M RTL8812EU workstream | When continuing that build/package work |
 | [sdk-4.3.6-inspection.md](sdk-4.3.6-inspection.md) | GL.iNet 4.3.6 SDK archive, kernel tree, Termux host limits and config-generation findings | When working on the vendor SDK path |
