@@ -19,6 +19,7 @@ jobs:
   build:
     name: Build ${{ matrix.driver }} Debian package
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -177,6 +178,7 @@ jobs:
   debian12-compile:
     name: Compile ${{ matrix.id }} on Debian 12
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
     container: debian:12
     needs: build
     strategy:
